@@ -1,6 +1,8 @@
+#include <array>
 #include <cstddef>
 #include <filesystem>
 #include <optional>
+#include <span>
 #include <system_error>
 #include <utility>
 
@@ -10,6 +12,7 @@
 #include <QFont>
 #include <QImage>
 #include <QPainter>
+#include <QSizeF>
 #include <QString>
 #include <QStringConverter>
 #include <QTemporaryDir>
@@ -29,6 +32,7 @@
 #include "render/game_stylesheet.h"
 #include "render/stylesheet.h"
 #include "render/text.h"
+#include "render/text_line.h"
 
 using namespace aoui;
 namespace fs = std::filesystem;
@@ -83,6 +87,7 @@ private slots:
         QVERIFY(render::measureText(text, {90, 32}, 1).clippedHeight);
         QVERIFY(!render::measureText(text, {90, 200}, 1).clippedHeight);
     }
+    void containerMeasuresEachRowInItsOwnBox();
     void resolvesPlaceholderAndInlineStyle();
     void defaultTagSubstitutesWhenNoTaggedValue();
     void invalidWhenNoFormatFile();
@@ -108,6 +113,44 @@ private slots:
     void textFileRoundTripsEncoding();
     void inlineEditTargetsAreWidgetLocalOnly();
 };
+
+void TestText::containerMeasuresEachRowInItsOwnBox() {
+    const std::array lines{
+        render::TextLine{
+            .text = QStringLiteral("one two three four"),
+            .markup = QStringLiteral(
+                R"(<html aligny="bottom"><r name="x"><html color="0xFFFF0000" fontsize="22">one two three four</html></r></html>)")},
+        render::TextLine{.text = QStringLiteral("plain"),
+                         .markup = QStringLiteral("<html>plain</html>")}};
+    render::TextContext context;
+    context.runtimeLines = [&lines](const model::Widget&) {
+        return std::span<const render::TextLine>{lines};
+    };
+    model::WidgetTextContainer container;
+    container.elementsInterval = 7;
+    const auto text = render::resolveContainerText(container, context);
+    QCOMPARE(text.rows.size(), lines.size());
+    const auto& first = text.rows.front();
+    QCOMPARE(first.style.color, QColor(Qt::red));
+    QCOMPARE(first.style.pixelSize, 22);
+    const QSizeF narrow{100, 400};
+    const auto height = render::measureText(first, narrow, 1.0F).fullHeight;
+    QVERIFY(height > render::measureText(first, {400, 400}, 1.0F).fullHeight);
+    const auto all = render::measureText(text, narrow, 1.0F);
+    QCOMPARE(all.fullHeight,
+             height + 7.0 + render::measureText(text.rows.back(), narrow, 1.0F).fullHeight);
+    QVERIFY(all.visible.top() < height);
+    QVERIFY(!all.clippedHeight);
+    const auto clipped = render::measureText(text, {100, height}, 1.0F);
+    QVERIFY(clipped.clippedHeight);
+    QVERIFY(!clipped.visible.isEmpty());
+    QCOMPARE(clipped.fullHeight, all.fullHeight);
+    container.elementFixedSize = 64.0F;
+    const auto fixed = render::resolveContainerText(container, context);
+    const auto measured = render::measureText(fixed, {400, 400}, 1.0F);
+    QCOMPARE(measured.fullHeight, 135.0);
+    QVERIFY(measured.visible.top() > 0.0 && measured.visible.top() < 64.0);
+}
 
 // A format file with a placeholder + inline style resolves to the substituted
 // value (read from a second UTF-16 file) carrying the parsed color/size/align.

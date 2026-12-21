@@ -454,6 +454,13 @@ def check_release(root):
         assert b"Trace.lua" in archive.read(prefix + DESC)
     main = demo / "Main.lua"
     check = ["--check-release", demo, "--tag", "v1.2.3"]
+    forge = demo / "forge.json"
+    forge.write_text(json.dumps({"type": "Library", "name": "Example"}))
+    invoke(0, *check)
+    forge.write_text(json.dumps({"type": "Addon", "ScriptFileRefs": {},
+                                 "require": {"Owner/Library": "v1"}}))
+    assert b"Missing or stale revision" in invoke(1, *check)
+    forge.unlink()
     main.write_text('local settings = {version = "1.2.3"}')
     assert b"Missing Lua VERSION" in invoke(1, *check)
     main.write_text('local VERSION="1.2.3"\nlocal settings={version="1.1", VERSION="3.0"}')

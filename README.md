@@ -10,9 +10,13 @@
 аннотированных агрегатных структур управлять и (де)сериализацией XDB, и инспектором свойств —
 заменяя рантайм-рефлексию C# и машинерию `TypeDescriptor` / `PropertyGrid`.
 
-**[Скачать v0.49.0](https://github.com/Hersir612/AllodsAddonStudio/releases/v0.49.0)** ·
+**[Скачать v0.50.0](https://github.com/Hersir612/AllodsAddonStudio/releases/v0.50.0)** ·
 Windows x64 (установщик, портативный ZIP, подписанное автообновление) ·
 Linux x64 (tar.gz, glibc 2.44 или новее).
+
+**v0.50.0** — [менеджер зависимостей Forge](docs/USER_GUIDE.md#зависимости-forge)
+для GitHub и GitLab, [живое дерево виджетов](docs/USER_GUIDE.md#живое-дерево)
+и [проверки семи проектов Alfa-ao](tests/alfa_ao/README.md).
 
 **v0.49.0** — первый выпуск под именем Allods Addon Studio. Запуск через `aas.exe` в Windows или `./aas` в Linux. Старая команда продолжает работать. При первом запуске редактор переносит настройки, темы, плагины, макросы и автосохранения. Если основной сервер обновлений недоступен, редактор обращается к [зеркалу на GitHub](https://github.com/Hersir612/AllodsAddonStudio/releases). Оба источника предоставляют один и тот же подписанный пакет.
 
@@ -204,7 +208,7 @@ cmake --build build-win -j12
 
 Готовые сборки (инсталлятор/zip для Windows, tar.gz для Linux) прикреплены к каждому
 [релизу](https://github.com/Hersir612/AllodsAddonStudio/releases) —
-[новейший — **v0.49.0**](https://github.com/Hersir612/AllodsAddonStudio/releases/v0.49.0).
+[новейший — **v0.50.0**](https://github.com/Hersir612/AllodsAddonStudio/releases/v0.50.0).
 
 ## Структура
 
@@ -263,7 +267,7 @@ src/
                         каталог инструментов как данные, диспетчер tools/*
   update/               автообновление: проверка релизов + Ed25519-подпись пакетов
   updater/              standalone-хелпер применения обновления (Windows)
-tests/                  QTest-сьюты (144 сьюта ctest: serialization / sound / text / inspector /
+tests/                  QTest-сьюты (145 наборов CTest: serialization / sound / text / inspector /
                         validator / prototypes / offscreen / lsp / locator / pak /
                         texture_probe / emu_container / emu_world_items / emu_combat / ...)
 third_party/
@@ -486,7 +490,7 @@ GPL-3.0-only WITH Qt-GPL-exception-1.0**. Полный реестр третье
 - Корпус приёмки: официальные сэмплы и четыре реальных аддона (ModernUI, ModernBossMod,
   ModernScrollingBattleText, ModernDamageMeter). Найденные им дефекты чинились в аддонах.
 
-Проверено **144 сьютами ctest**, безголовыми рендер-скриншотами и загрузкой **реальных аддонов**
+Проверено **145 наборами CTest**, безголовыми рендер-скриншотами и загрузкой **реальных аддонов**
 (ModernUI, UniverseMeter, Universe, официальные образцы).
 
 ### Безголовые хуки (тестирование / скриншоты)

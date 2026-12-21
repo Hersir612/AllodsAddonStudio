@@ -112,19 +112,24 @@ public:
     [[nodiscard]] bool playScenario(CombatScript script);
     [[nodiscard]] const CombatDirector& combat() const { return *combat_; }
 
+    // Only the GUI asks for a preview. The CLI keeps its original cost and output.
+    void enablePreviews() { previews_ = true; }
+    [[nodiscard]] const QString& emitter() const { return emitter_; }
     // One event that crossed from one addon to another, and how often.
     struct Crossing {
         QString event;
         QString from;
         QString to;
         int times = 0;
+        QString latest{};
     };
     [[nodiscard]] const std::vector<Crossing>& crossings() const { return crossings_; }
 
 private:
     AddonSet() = default;
 
-    void note(const QString& event, const QString& from, const QString& to);
+    void note(const QString& event, const QString& from, const QString& to, const QString& latest);
+    QString emitter_;
     void deliverPending();
 
     // One event on its way from the addon that sent it to everybody.
@@ -156,6 +161,7 @@ private:
     std::vector<Member> members_;
     std::vector<Crossing> crossings_;
     LogSink sink_;
+    bool previews_ = false;
 };
 
 } // namespace aoui::emu

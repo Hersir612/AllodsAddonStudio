@@ -177,8 +177,10 @@ public:
         QString from;
         QString to;
         int times = 0;
+        QString latest{};
     };
     [[nodiscard]] std::vector<Crossing> crossings() const;
+    [[nodiscard]] QString logSource() const;
     void stop();
     void pause();
     void resume();

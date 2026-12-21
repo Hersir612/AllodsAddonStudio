@@ -340,8 +340,11 @@ void layoutInto(const model::Widget& w, const Rect& parent, Layout& out, const L
                 SubtreeDraw drawn, Lock inheritedLock, std::optional<Rect> clip,
                 std::optional<Affine2> carried) {
     // Resolve placement through the prototype chain (+ sizing), then lay it out.
-    const model::WidgetPlacementXY pl = effectivePlacement(w);
+    auto pl = effectivePlacement(w);
     const auto [rx, rw] = calcAxis(pl.X, parent.x, parent.x + parent.w, opt.pixelScale);
+    if (pl.Y.Sizing == model::WidgetSizing::WIDGET_SIZING_INTERNAL && opt.run.intrinsicHeight)
+        if (const auto height = opt.run.intrinsicHeight(w, rw))
+            pl.Y.Size = detail::limitDynamicSize(pl.Y, *height);
     const auto [ry, rh] = calcAxis(pl.Y, parent.y, parent.y + parent.h, opt.pixelScale);
     layoutNode(w, Rect{.x = rx, .y = ry, .w = rw, .h = rh}, parent, out, opt, drawn,
                inheritedLock, clip, carried);
@@ -515,9 +518,8 @@ void layoutNode(const model::Widget& w, const Rect& calculated, const Rect& pare
                                                      : elementExtent(*element, window, growth.axis,
                                                                      opt.pixelScale));
             const ContainerFlow flow =
-                containerFlow(extents,
-                              growth.axis == GrowthAxis::Vertical ? window.h : window.w,
-                              effectiveElementsInterval(w));
+                containerFlow(extents, growth.axis == GrowthAxis::Vertical ? window.h : window.w,
+                              effectiveElementsInterval(w), fixedExtent(w));
             const float offset = flow.clamp(state.offset);
             arranged.reserve(state.elements.size());
             // ContainerFlow::spans is parallel to the element list by contract,

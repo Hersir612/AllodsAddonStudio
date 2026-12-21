@@ -3,15 +3,19 @@
 #include <algorithm>
 #include <map>
 #include <optional>
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <utility>
 
+#include <QList>
 #include <QString>
 #include <QStringList>
 #include <QStringView>
 
 #include "model/widget.h"
+#include "render/container_arrange.h"
+#include "render/text_line.h"
 
 // What a running addon has written into its text widgets: SetVal( tag, value )
 // per widget and the lines a text container has been pushed.
@@ -61,14 +65,22 @@ public:
 
     // A container's lines, oldest first -- the chat/log idiom (PushBackText,
     // PopFront when the element limit is reached).
-    void pushBack(const model::Widget& widget, const QString& line) {
-        lines_[&widget].append(line);
+    void pushBack(const model::Widget& widget, render::TextLine line) {
+        auto& lines = lines_[&widget];
+        const int limit = render::elementLimit(widget);
+        lines.append(std::move(line));
+        if (limit > 0 && lines.size() > limit && render::rotates(widget))
+            lines.removeFirst();
     }
     // The other end of the chat/log idiom: a line put at the TOP, which is how
     // a newest-first log is written. Symmetrical with pushBack rather than a
     // reversed traversal, because the container draws them in list order.
-    void pushFront(const model::Widget& widget, const QString& line) {
-        lines_[&widget].prepend(line);
+    void pushFront(const model::Widget& widget, render::TextLine line) {
+        auto& lines = lines_[&widget];
+        const int limit = render::elementLimit(widget);
+        lines.prepend(std::move(line));
+        if (limit > 0 && lines.size() > limit && render::rotates(widget))
+            lines.removeLast();
     }
 
     // One line taken out by its place, which RemoveAt names. Out of range is a
@@ -97,9 +109,9 @@ public:
     // the end appends rather than being refused: the client's own example
     // computes one from a count, and a container that dropped the line would
     // lose text nobody could tell was lost.
-    void insertLine(const model::Widget& widget, int position, const QString& line) {
-        QStringList& lines = lines_[&widget];
-        lines.insert(std::clamp(position, 0, static_cast<int>(lines.size())), line);
+    void insertLine(const model::Widget& widget, int position, render::TextLine line) {
+        auto& lines = lines_[&widget];
+        lines.insert(std::clamp(position, 0, static_cast<int>(lines.size())), std::move(line));
     }
 
     void clearLines(const model::Widget& widget) { lines_.erase(&widget); }
@@ -109,18 +121,26 @@ public:
         return it == lines_.end() ? 0 : static_cast<int>(it->second.size());
     }
 
-    // What the renderer should show for `tag` on this widget, or nullopt to
-    // fall back to the descriptor. A container answers with its lines joined,
-    // whatever tag is asked for: its format file has one placeholder and the
-    // lines are its whole content.
+    [[nodiscard]] std::span<const render::TextLine> linesOf(const model::Widget& widget) const {
+        if (const auto it = lines_.find(&widget); it != lines_.end())
+            return it->second;
+        return {};
+    }
+
+    // Plain text for scripts and inspectors. The renderer uses linesOf to keep
+    // styles and element boundaries, including embedded newlines.
     [[nodiscard]] std::optional<QString> value(const model::Widget& widget,
                                                QStringView tag) const {
         if (const auto byWidget = tags_.find(&widget); byWidget != tags_.end())
             if (const auto byTag = byWidget->second.find(tag.toString());
                 byTag != byWidget->second.end())
                 return byTag->second;
-        if (const auto lines = lines_.find(&widget); lines != lines_.end())
-            return lines->second.join(u'\n');
+        if (const auto lines = lines_.find(&widget); lines != lines_.end()) {
+            QStringList labels;
+            for (const auto& line : lines->second)
+                labels << line.text;
+            return labels.join(u'\n');
+        }
         return std::nullopt;
     }
 
@@ -152,7 +172,8 @@ public:
             for (const auto& [tag, value] : byTag)
                 out << value;
         for (const auto& [widget, lines] : lines_)
-            out << lines;
+            for (const auto& line : lines)
+                out << line.text;
         return out;
     }
 
@@ -160,7 +181,7 @@ private:
     std::unordered_map<const model::Widget*, std::unordered_map<QString, QString>> tags_;
     std::unordered_map<const model::Widget*, std::map<QString, QString>> markup_;
     std::unordered_map<const model::Widget*, QString> plain_;
-    std::unordered_map<const model::Widget*, QStringList> lines_;
+    std::unordered_map<const model::Widget*, QList<render::TextLine>> lines_;
 };
 
 } // namespace aoui::emu

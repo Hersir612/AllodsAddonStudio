@@ -365,6 +365,7 @@ void failureCapture(emu::AddonRuntime& runtime, const QString& path) {
         render::layoutWidget(*root, screen.screenWidth(), screen.screenHeight(), options);
     auto context = render::contextFromAddon(runtime.sandboxAddon());
     context.runtimeValue = runtime.textHook();
+    context.runtimeLines = runtime.linesHook();
     context.runtimeFormat = runtime.formatHook();
     const QSize size(qRound(screen.geometry().realWidth), qRound(screen.geometry().realHeight));
     render::OffscreenRenderer renderer;

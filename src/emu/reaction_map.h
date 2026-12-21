@@ -22,7 +22,8 @@
 namespace aoui::emu {
 
 enum class ReactionTrigger : std::uint8_t {
-    Click,       // left click on the button's variant
+    Click, // left click on the button's variant
+    MiddleClick,
     RightClick,  // right click on it
     DoubleClick, // double click on it
     Pointing,    // the cursor entering or leaving the widget
@@ -104,6 +105,7 @@ static_assert(!std::derived_from<model::WidgetButtonVariant, model::Widget>,
         case ReactionTrigger::WheelDown:
             return detail::inheritedString(widget, &model::Widget::reactionWheelDown);
         case ReactionTrigger::Click:
+        case ReactionTrigger::MiddleClick:
         case ReactionTrigger::RightClick:
         case ReactionTrigger::DoubleClick: {
             const model::WidgetButtonVariant* const variant =
@@ -112,6 +114,8 @@ static_assert(!std::derived_from<model::WidgetButtonVariant, model::Widget>,
                 return {};
             if (trigger == ReactionTrigger::Click)
                 return variant->Reaction;
+            if (trigger == ReactionTrigger::MiddleClick)
+                return variant->reactionWheelClick;
             return trigger == ReactionTrigger::RightClick ? variant->ReactionRightClick
                                                           : variant->reactionDblClick;
         }
@@ -169,10 +173,10 @@ struct DeclaredReaction {
     std::vector<DeclaredReaction> out;
     const auto collect = [&out](this const auto& self, const model::Widget& widget) -> void {
         for (const ReactionTrigger trigger :
-             {ReactionTrigger::Click, ReactionTrigger::RightClick, ReactionTrigger::DoubleClick,
-              ReactionTrigger::Pointing, ReactionTrigger::WheelUp, ReactionTrigger::WheelDown,
-              ReactionTrigger::Enter, ReactionTrigger::Escape, ReactionTrigger::Changed,
-              ReactionTrigger::FocusChanged})
+             {ReactionTrigger::Click, ReactionTrigger::MiddleClick, ReactionTrigger::RightClick,
+              ReactionTrigger::DoubleClick, ReactionTrigger::Pointing, ReactionTrigger::WheelUp,
+              ReactionTrigger::WheelDown, ReactionTrigger::Enter, ReactionTrigger::Escape,
+              ReactionTrigger::Changed, ReactionTrigger::FocusChanged})
             if (const std::string_view name = reactionFor(widget, trigger); !name.empty())
                 out.push_back(DeclaredReaction{
                     .widget = &widget, .trigger = trigger, .name = std::string(name)});

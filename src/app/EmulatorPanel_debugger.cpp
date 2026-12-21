@@ -1,22 +1,3 @@
-#include "app/EmulatorPanel.h"
-
-#include <QClipboard>
-#include <QApplication>
-#include <QCheckBox>
-#include <QPlainTextEdit>
-#include <QDialog>
-#include <QDir>
-#include <QFileInfo>
-#include <QHBoxLayout>
-#include <QMenu>
-#include <QLabel>
-#include <QLineEdit>
-#include <QPushButton>
-#include <QSignalBlocker>
-#include <QTabWidget>
-#include <QTreeWidget>
-#include <QVBoxLayout>
-
 #include <algorithm>
 #include <cstddef>
 #include <initializer_list>
@@ -25,10 +6,29 @@
 #include <utility>
 #include <vector>
 
+#include <QApplication>
+#include <QCheckBox>
+#include <QClipboard>
+#include <QDialog>
+#include <QDir>
+#include <QFileInfo>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMenu>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QSignalBlocker>
+#include <QTabWidget>
+#include <QTreeWidget>
+#include <QVBoxLayout>
+
 #include "app/BreakpointDialog.h"
+#include "app/EmulatorPanel.h"
 #include "app/EmulatorSession.h"
-#include "app/emulator_panel_detail.h"
+#include "app/LuaHighlighter.h"
 #include "app/OutputPane.h"
+#include "app/emulator_panel_detail.h"
 #include "app/issue.h"
 #include "app/value_format.h"
 #include "emu/debug_report.h" // breakKindLabel: the tooltip's "kind" row
@@ -375,6 +375,18 @@ QTreeWidgetItem* EmulatorPanel::addVariableRow(QTreeWidgetItem* parent, QTreeWid
     row->setData(0, kVarTypeRole, QString::fromStdString(value.type));
     row->setData(0, kVarRawRole, QString::fromStdString(value.value));
     if (value.ref > 0) {
+        constexpr int kMaxLevels = 16;
+        int depth = 0;
+        for (const auto* at = parent; at; at = at->parent()) {
+            const bool cycle = at->data(0, kVarRefRole).toInt() == value.ref;
+            if (cycle || ++depth >= kMaxLevels) {
+                // Keep the marker when switching number or string formats.
+                row->setData(0, kVarTypeRole, {});
+                row->setText(columns - 1,
+                             cycle ? tr("↩ %1 (cycle)").arg(at->text(0)) : tr("… (depth limit)"));
+                return row;
+            }
+        }
         // An arrow without children: what is behind it is read on the click
         // that opens it, and not before.
         row->setData(0, kVarRefRole, value.ref);
@@ -926,6 +938,7 @@ void EmulatorPanel::showVariableMenu(QTreeWidget* tree, const QPoint& where) {
         // Modeless and read-only: text to keep beside the run, or to paste into
         // a bug report, that outlives this stop.
         auto* viewer = new QPlainTextEdit(variablesAsText(tree));
+        new LuaHighlighter(viewer->document());
         viewer->setAttribute(Qt::WA_DeleteOnClose);
         viewer->setWindowTitle(tree == m_watches ? tr("Watches") : tr("Variables"));
         viewer->setReadOnly(true);

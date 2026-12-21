@@ -10,6 +10,7 @@
 #include <vector>
 
 #include <QAction>
+#include <QComboBox>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
@@ -26,6 +27,7 @@
 #include <QSpinBox>
 #include <QStringList>
 #include <QTextBlock>
+#include <QTextBlockFormat>
 #include <QTextCharFormat>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -230,6 +232,13 @@ OutputPane::OutputPane(QLatin1StringView settingsGroup, QWidget* parent)
 
     auto* toolbar = new QHBoxLayout;
     toolbar->setSpacing(2);
+    m_sources = new QComboBox(this);
+    m_sources->setObjectName("outputSources");
+    m_sources->setToolTip(tr("Filter by addon"));
+    m_sources->addItem(tr("All addons"));
+    m_sources->hide();
+    connect(m_sources, &QComboBox::currentIndexChanged, this, [this] { refilter(); });
+    toolbar->addWidget(m_sources);
     toolbar->addWidget(m_filterEdit, 1);
     toolbar->addWidget(m_optionsBtn);
     toolbar->addWidget(m_categoriesBtn);
@@ -368,7 +377,17 @@ QString OutputPane::plainText() const { return m_view->toPlainText(); }
 
 QPlainTextEdit* OutputPane::view() const { return m_view; }
 
-void OutputPane::append(const OutputLine& line) {
+bool OutputPane::acceptsSource(const QTextBlock& block) const {
+    return m_sources->currentIndex() <= 0 ||
+           block.blockFormat().property(QTextFormat::UserProperty).toString() ==
+               m_sources->currentData().toString();
+}
+
+void OutputPane::append(const OutputLine& line, const QString& source) {
+    if (!source.isEmpty() && m_sources->findData(source) < 0) {
+        m_sources->addItem(source, source);
+        m_sources->show();
+    }
     QTextDocument* const doc = m_view->document();
     QScrollBar* const bar = m_view->verticalScrollBar();
     const bool atBottom = bar->value() >= bar->maximum();
@@ -396,6 +415,10 @@ void OutputPane::append(const OutputLine& line) {
                 ++m_discarded;
             cursor.insertBlock();
         }
+        QTextBlockFormat format;
+        if (!source.isEmpty())
+            format.setProperty(QTextFormat::UserProperty, source);
+        cursor.setBlockFormat(format);
         const QString& part = parts.at(p);
         if (p == 0)
             cursor.insertText(QTime::currentTime().toString(QStringLiteral("[hh:mm:ss] ")), base);
@@ -432,6 +455,10 @@ void OutputPane::grayOutOldContent() {
 
 void OutputPane::clear() {
     m_view->clear();
+    m_sources->setCurrentIndex(0);
+    while (m_sources->count() > 1)
+        m_sources->removeItem(m_sources->count() - 1);
+    m_sources->hide();
     m_discarded = 0;
     updateDiscardedLabel();
 }
@@ -493,12 +520,13 @@ void OutputPane::refilter() {
         passThrough ? std::vector<bool>() : output::visibleLines(*m_filter, texts, states);
     std::size_t i = 0;
     for (QTextBlock block = doc->firstBlock(); block.isValid(); block = block.next(), ++i)
-        block.setVisible(passThrough || (i < visible.size() && visible.at(i)));
+        block.setVisible(acceptsSource(block) &&
+                         (passThrough || (i < visible.size() && visible.at(i))));
     applyVisibility();
 }
 
 void OutputPane::showNewBlocks(int firstBlockNumber) {
-    if (!m_filter || m_filter->isPassThrough())
+    if (!m_filter || (m_filter->isPassThrough() && m_sources->currentIndex() == 0))
         return;
     const FilterSpec& spec = m_filter->spec();
     if (spec.before > 0 || spec.after > 0) {
@@ -510,7 +538,7 @@ void OutputPane::showNewBlocks(int firstBlockNumber) {
     const QTextDocument* const doc = m_view->document();
     for (QTextBlock block = doc->findBlockByNumber(firstBlockNumber); block.isValid();
          block = block.next())
-        block.setVisible(m_filter->passes(block.text(), block.userState()));
+        block.setVisible(acceptsSource(block) && m_filter->passes(block.text(), block.userState()));
     applyVisibility();
 }
 

@@ -5,6 +5,8 @@
 
 #include <QString>
 
+#include "render/text_line.h"
+
 struct lua_State;
 
 namespace aoui::emu {
@@ -48,6 +50,9 @@ struct ValuedTextContents {
 };
 
 [[nodiscard]] ValuedTextContents readTextValue(lua_State* L, const QString& tag, int index);
+
+// Snapshot both representations before the caller can mutate the Lua object.
+[[nodiscard]] std::optional<render::TextLine> valuedLineAt(lua_State* L, int index);
 
 // Read the visible label of a ValuedText, or the value of a SetVal argument.
 [[nodiscard]] std::optional<QString> resolvedValuedTextAt(lua_State* L, int index);

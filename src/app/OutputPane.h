@@ -13,6 +13,8 @@
 class QAction;
 class QLabel;
 class QLineEdit;
+class QComboBox;
+class QTextBlock;
 class QPlainTextEdit;
 class QSpinBox;
 class QToolButton;
@@ -50,7 +52,7 @@ public:
     explicit OutputPane(QWidget* parent = nullptr);
     OutputPane(QLatin1StringView settingsGroup, QWidget* parent);
 
-    void append(const OutputLine& line);
+    void append(const OutputLine& line, const QString& source = {});
     void grayOutOldContent();
     void clear();
 
@@ -94,6 +96,8 @@ private:
     void updateDiscardedLabel();
     [[nodiscard]] QString key(QLatin1StringView leaf) const; // "<group>/<leaf>" in QSettings
 
+    [[nodiscard]] bool acceptsSource(const QTextBlock& block) const;
+    QComboBox* m_sources = nullptr;
     View* m_view = nullptr;
     QLineEdit* m_filterEdit = nullptr;
     QToolButton* m_optionsBtn = nullptr;

@@ -37,6 +37,7 @@
 #include "emu/prepared_sandbox.h"
 #include "emu/sandbox_layout.h"
 #include "emu/stock_interface.h"
+#include "emu/text_container.h"
 #include "emu/text_formats.h"
 #include "emu/text_values.h"
 #include "emu/valued_text.h"
@@ -638,7 +639,10 @@ int wGetName(lua_State* L) {
 }
 
 int wSetName(lua_State* L) {
-    checkWidget(L, 1).Name = luaL_checkstring(L, 2);
+    auto& widget = checkWidget(L, 1);
+    if (bindingOf(L).registry().isInternal(widget))
+        return luaL_error(L, "SetName: cannot rename an internal widget");
+    widget.Name = luaL_checkstring(L, 2);
     return 0;
 }
 
@@ -703,11 +707,68 @@ enum class StockVerdict : std::uint8_t { Mapped, Unmapped, NotInTheClient };
     return QStringLiteral("no map of the client's '%2' was captured, so '%1' in it is a stand-in");
 }
 
+// A text container has two addressable panels even without a border resource.
+// Create them only on a child query. The snapshot owns both, and the registry
+// marks them as engine internals so a script cannot detach or destroy them.
+void ensureTextPanels(const WidgetBinding& binding, model::Widget& parent) {
+    const auto* const container = dynamic_cast<const model::WidgetTextContainer*>(&parent);
+    auto* const snapshot = binding.snapshot();
+    if (!container || !snapshot)
+        return;
+    auto& registry = binding.registry();
+    auto* border = findChild(registry, parent, "__Border", false);
+    if (!border) {
+        const auto* resource = render::containerBorder(parent);
+        if (resource) {
+            for (auto* child : WidgetRegistry::childrenOf(parent))
+                if (child == resource) {
+                    border = child;
+                    border->Name = "__Border";
+                    break;
+                }
+        }
+        if (!border) {
+            auto panel = std::make_unique<model::WidgetPanel>();
+            panel->Name = "__Border";
+            panel->TransparentInput = true;
+            panel->PickChildrenOnly = true;
+            panel->Placement.X.Align = model::WidgetAlign::WIDGET_ALIGN_BOTH;
+            panel->Placement.Y.Align = model::WidgetAlign::WIDGET_ALIGN_BOTH;
+            border = dynamic_cast<model::Widget*>(snapshot->adopt(std::move(panel)));
+            if (!border || !registry.reparent(*border, parent))
+                return;
+        }
+        registry.linkInternal(*border, parent);
+    }
+    if (findChild(registry, *border, "__Content", false))
+        return;
+    auto panel = std::make_unique<TextContainerContent>(*container);
+    panel->Name = "__Content";
+    panel->TransparentInput = true;
+    panel->PickChildrenOnly = true;
+    panel->Placement.X.Align = model::WidgetAlign::WIDGET_ALIGN_BOTH;
+    panel->Placement.Y.Sizing = model::WidgetSizing::WIDGET_SIZING_INTERNAL;
+    auto* const content = dynamic_cast<model::Widget*>(snapshot->adopt(std::move(panel)));
+    if (content && registry.reparent(*content, *border))
+        registry.linkInternal(*content, *border);
+}
+
+void prepareTextLookup(const WidgetBinding& binding, model::Widget& parent, std::string_view name,
+                       Recursion depth) {
+    if (name != "__Border" && name != "__Content")
+        return;
+    ensureTextPanels(binding, parent);
+    if (depth == Recursion::Deep)
+        for (auto* child : WidgetRegistry::childrenOf(parent))
+            prepareTextLookup(binding, *child, name, depth);
+}
+
 int wGetChildChecked(lua_State* L) {
     model::Widget& widget = checkWidget(L, 1);
     const char* const name = luaL_checkstring(L, 2);
     WidgetBinding& binding = bindingOf(L);
     const Recursion deep = wantsRecursive(L, 3) ? Recursion::Deep : Recursion::One;
+    prepareTextLookup(binding, widget, name, deep);
     // Inside the client's own interface the children exist before anyone asks:
     // Universe reaches for Main's MainScreenControl3D on its very first line to
     // hang world markers off it, and Healer walks Plates/Party. Building them
@@ -748,12 +809,14 @@ int wGetChildChecked(lua_State* L) {
 int wGetChildUnchecked(lua_State* L) {
     model::Widget& widget = checkWidget(L, 1);
     const Recursion deep = wantsRecursive(L, 3) ? Recursion::Deep : Recursion::One;
+    const char* const name = luaL_checkstring(L, 2);
+    prepareTextLookup(bindingOf(L), widget, name, deep);
     // The asymmetry this closes: GetChildChecked used to MINT a stock child and
     // GetChildUnchecked did not, so an addon feature-detecting a widget the
     // client really has got nil and took the branch for a client without it.
     bindingOf(L).materialiseStockChildren(widget, deep);
-    model::Widget* const child = findChildAround(bindingOf(L), widget, luaL_checkstring(L, 2),
-                                                 deep == Recursion::Deep);
+    model::Widget* const child =
+        findChildAround(bindingOf(L), widget, name, deep == Recursion::Deep);
     if (child == nullptr)
         return 0;
     pushWidget(L, *child);
@@ -762,6 +825,7 @@ int wGetChildUnchecked(lua_State* L) {
 
 int wGetNamedChildren(lua_State* L) {
     model::Widget& widget = checkWidget(L, 1);
+    ensureTextPanels(bindingOf(L), widget);
     // Same reason as above: a stock form used to answer with the children some
     // earlier GetChildChecked happened to mint, which is a list of what the
     // addon already knew rather than of what the client has.
@@ -837,7 +901,15 @@ int wGetPlacementPlain(lua_State* L) {
     const model::Widget& widget = checkWidget(L, 1);
     // Prototype-merged: the engine hands scripts the placement the widget
     // actually has, not the half of it its own XDB happens to spell out.
-    const model::WidgetPlacementXY placement = render::inheritedPlacement(widget);
+    auto placement = render::inheritedPlacement(widget);
+    const auto& binding = bindingOf(L);
+    if (binding.registry().isInternal(widget) &&
+        (widget.Name == "__Border" || widget.Name == "__Content")) {
+        if (const auto rect = binding.layout().rectOf(widget)) {
+            placement.X.Size = rect->w;
+            placement.Y.Size = rect->h;
+        }
+    }
     lua_newtable(L);
     pushAxis(L, placement.X, 'X');
     pushAxis(L, placement.Y, 'Y');

@@ -214,11 +214,14 @@ void TestEmuWorldWall::theClientsTableExtensionsAreThere() {
     // UniverseMeter: its AddonBase caches it as an upvalue, so a stripped dump
     // could only say "attempt to call upvalue ''". Counting the hash part is the
     // whole point -- # would answer 2 here.
-    const auto runtime = start(QStringLiteral(
-        "local mixed = { 'a', 'b', named = 1, other = 2 }\n"
-        "assert(table.nkeys(mixed) == 4, tostring(table.nkeys(mixed)))\n"
-        "assert(table.nkeys({}) == 0, 'an empty table has no keys')\n"
-        "assert(table.nkeys(table.clone(mixed)) == 4, 'clone lost keys')\n"));
+    const auto runtime =
+        start(QStringLiteral("local mixed = { 'a', 'b', named = 1, other = 2 }\n"
+                             "assert(table.isempty({}) and not table.isempty(mixed))\n"
+                             "assert(not table.isempty({[false] = false}))\n"
+                             "assert(not table.isempty({[47] = true}))\n"
+                             "assert(table.nkeys(mixed) == 4, tostring(table.nkeys(mixed)))\n"
+                             "assert(table.nkeys({}) == 0, 'an empty table has no keys')\n"
+                             "assert(table.nkeys(table.clone(mixed)) == 4, 'clone lost keys')\n"));
     QVERIFY2(m_error.isEmpty(), qPrintable(m_error));
     QCOMPARE(logOf(*runtime), QStringList());
 }

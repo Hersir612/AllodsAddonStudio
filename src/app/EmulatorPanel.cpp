@@ -1,28 +1,8 @@
 #include "app/EmulatorPanel.h"
 
-#include <QCheckBox>
-#include <QComboBox>
-#include <QDoubleSpinBox>
-#include <QCursor>
-#include <QLatin1StringView>
-#include <QPlainTextEdit>
-#include <QFileDialog>
-#include <QHBoxLayout>
-#include <QHeaderView>
-#include <QLabel>
-#include <QLineEdit>
-#include <QSaveFile>
-#include <QSettings>
-#include <QPushButton>
-#include <QToolBar>
-#include <QToolTip>
-#include <QTabWidget>
-#include <QTreeWidget>
-#include <QVBoxLayout>
-
 #include <algorithm>
-#include <cstdint>
 #include <cstddef>
+#include <cstdint>
 #include <initializer_list>
 #include <memory>
 #include <ranges>
@@ -31,19 +11,40 @@
 #include <utility>
 #include <vector>
 
+#include <QCheckBox>
+#include <QComboBox>
+#include <QCursor>
+#include <QDoubleSpinBox>
+#include <QFileDialog>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QLabel>
+#include <QLatin1StringView>
+#include <QLineEdit>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QSaveFile>
+#include <QSettings>
+#include <QTabWidget>
+#include <QTextDocument>
+#include <QToolBar>
+#include <QToolTip>
+#include <QTreeWidget>
+#include <QVBoxLayout>
+
 #include "app/BreakpointDialog.h"
 #include "app/EmulatorSession.h"
-#include "app/emulator_panel_detail.h"
 #include "app/OutputPane.h"
 #include "app/cost_delegate.h"
+#include "app/emulator_panel_detail.h"
 #include "app/event_completer.h"
 #include "emu/addon_runtime.h"
 #include "emu/combat_director.h"
-#include "emu/lua_vm.h"
 #include "emu/combat_script.h"
+#include "emu/lua_vm.h"
 #include "emu/reaction_bus.h"
-#include "emu/run_report.h"
 #include "emu/reaction_map.h"
+#include "emu/run_report.h"
 #include "model/widget.h"
 
 namespace aoui::app {
@@ -53,6 +54,8 @@ namespace {
 [[nodiscard]] QString triggerLabel(emu::ReactionTrigger trigger) {
     switch (trigger) {
         case emu::ReactionTrigger::Click: return EmulatorPanel::tr("click");
+        case emu::ReactionTrigger::MiddleClick:
+            return EmulatorPanel::tr("middle click");
         case emu::ReactionTrigger::RightClick: return EmulatorPanel::tr("right click");
         case emu::ReactionTrigger::DoubleClick: return EmulatorPanel::tr("double click");
         case emu::ReactionTrigger::Pointing: return EmulatorPanel::tr("hover");
@@ -122,6 +125,7 @@ EmulatorPanel::EmulatorPanel(QWidget* parent)
     buildProfileTab(*tabs);
     buildDebuggerTab(*tabs);
     buildConsoleTab(*tabs);
+    buildLiveTreeTab(*tabs);
 
     refreshWorld();
     refreshProfile();
@@ -336,8 +340,9 @@ void EmulatorPanel::buildCrossingsTab(QTabWidget& tabs) {
     crossingsColumn->setContentsMargins(0, 0, 0, 0);
     m_crossings->setObjectName(QStringLiteral("emuCrossings"));
     m_crossings->setUniformRowHeights(true);
-    m_crossings->setColumnCount(4);
-    m_crossings->setHeaderLabels({tr("Event"), tr("From"), tr("To"), tr("Times")});
+    m_crossings->setColumnCount(5);
+    m_crossings->setHeaderLabels(
+        {tr("Event"), tr("From"), tr("To"), tr("Times"), tr("Last payload")});
     m_crossings->setToolTip(tr("Events one addon sent and another received. Empty with a "
                                "single addon running: there is nobody to cross to"));
     crossingsColumn->addWidget(m_crossings, 1);
@@ -463,6 +468,7 @@ void EmulatorPanel::setActions(const std::vector<QAction*>& actions) {
 
 void EmulatorPanel::setSession(EmulatorSession* session) {
     m_session = session;
+    resetLiveTree();
     if (m_session == nullptr)
         return;
     // Adopted, not imposed. The session may already carry what somebody chose
@@ -486,6 +492,8 @@ void EmulatorPanel::setSession(EmulatorSession* session) {
                 refreshCrossings();
                 refreshWindowChoice();
             });
+    connect(m_session, &EmulatorSession::shownMemberChanged, this, &EmulatorPanel::resetLiveTree);
+    connect(m_session, &EmulatorSession::stateChanged, this, &EmulatorPanel::resetLiveTree);
     connect(m_session, &EmulatorSession::screenResized, this, &EmulatorPanel::refreshWindowChoice);
     connect(m_session, &EmulatorSession::startWindowChanged, this,
             &EmulatorPanel::refreshWindowChoice);
@@ -643,15 +651,26 @@ void EmulatorPanel::focusChatLine() {
 }
 
 void EmulatorPanel::refreshCrossings() {
-    m_crossings->clear();
-    if (m_session == nullptr)
+    if (m_session == nullptr || !m_session->isSet()) {
+        m_crossings->clear();
         return;
-    for (const EmulatorSession::Crossing& crossing : m_session->crossings()) {
-        auto* const row = new QTreeWidgetItem(m_crossings);
+    }
+    const auto crossings = m_session->crossings();
+    if (std::cmp_less(crossings.size(), m_crossings->topLevelItemCount()))
+        m_crossings->clear();
+    int index = 0;
+    for (const auto& crossing : crossings) {
+        auto* row = m_crossings->topLevelItem(index++);
+        if (!row)
+            row = new QTreeWidgetItem(m_crossings);
         row->setText(0, crossing.event);
         row->setText(1, crossing.from);
         row->setText(2, crossing.to);
         row->setText(3, QString::number(crossing.times));
+        if (row->text(4) != crossing.latest) {
+            row->setText(4, crossing.latest);
+            row->setToolTip(4, Qt::convertFromPlainText(crossing.latest));
+        }
     }
 }
 

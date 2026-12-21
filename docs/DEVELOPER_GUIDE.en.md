@@ -512,7 +512,7 @@ src/
                           sent itself, the count of pictureless textures, the cursor
                           only when it is not "default") -- what --json prints and
                           what milestones compare against
-tests/                  144 ctest suites (serialization / sound / text / inspector /
+tests/                  145 CTest suites (serialization / sound / text / inspector /
                         texture_preview / layout_pick / codeedit / lsp / locator /
                         emu_panel / docks / measure / script_check / lua_vm / emu_addon /
                         graph_snapshot / emu_widget / emu_container / emu_effects /
@@ -1224,6 +1224,31 @@ order. Publish changes to the open document in `ready`. Rollback requires a
 running process and cannot protect against power loss. Tests `tasks`,
 `addon_document` and `gui_async` cover cancellation, graph isolation and opening,
 saving and running an addon.
+
+### Dependencies and compatibility
+
+The dock and `--deps` share a change plan. The parser reads `files` or
+`ScriptFileRefs`, preserves equal-priority order and resolves the `require`
+graph. Keys in `aas.sources` map project names to hosts. Installation opens the
+ZIP for a commit, reads declared resources only and records file SHA-256 values
+in `aasHashes`. The `execute.unpack` list names files. No install scripts run.
+`FileBatch` checks original content and rolls back on failure. The
+`cli_dependencies` test is offline. The last command requires GitHub access
+and the client. It runs the original `TestTextContainer/test.lua` and executes
+each of the 45 commented `var_dump/UnitTest.lua` examples in a fresh Lua VM.
+The offline tests `emu_widget`, `emu_world_wall` and `emu_world_roster` also
+cover text container height, `table.isempty` and the numeric title lookup. [Corpus details](../tests/alfa_ao/README.md).
+
+For mixed rows, `emu_widget` passes Lua values through `TextContext::runtimeLines`
+and checks pixel colours. The `text` test checks bounds and height after
+wrapping and clipping.
+
+```sh
+ctest --test-dir build -R cli_dependencies --output-on-failure
+ctest --test-dir build -R '^(text|emu_widget)$' --output-on-failure
+python3 tests/check_dependencies.py build/aas ../LibAce-Allods ../oUF-Allods
+tests/alfa_ao/run.sh build/aas "$GAME_ROOT/data/Mods/SampleCommon" "$GAME_ROOT"
+```
 
 ## 9. Testing & headless
 

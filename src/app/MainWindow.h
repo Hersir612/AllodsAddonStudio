@@ -539,6 +539,7 @@ private:
     void buildEditorPropertiesAndOutputDocks();
     void buildResourceDocks();
     void buildSearchIssuesAndCorpusDocks();
+    void buildDependenciesDock();
     void buildEmulatorDock();
     void wireEmulatorSession();
     // wireEmulatorSession() in its two halves.
@@ -809,6 +810,7 @@ private:
     ads::CDockWidget* m_usagesDock = nullptr;
     ads::CDockWidget* m_searchDock = nullptr;
     ads::CDockWidget* m_issuesDock = nullptr;
+    ads::CDockWidget* m_dependenciesDock = nullptr;
     ads::CDockWidget* m_corpusDock = nullptr;
     ads::CDockWidget* m_referenceDock = nullptr;
     ads::CDockWidget* m_apiHelpDock = nullptr;

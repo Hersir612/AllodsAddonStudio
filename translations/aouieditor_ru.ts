@@ -584,6 +584,10 @@
         <source>%1 changed on disk. No files were replaced.</source>
         <translation>Файл %1 изменился на диске. Замена отменена.</translation>
     </message>
+    <message>
+        <source>Lua source is too large to analyze</source>
+        <translation>Исходный код Lua слишком велик для анализа</translation>
+    </message>
 </context>
 <context>
     <name>RunCursors</name>
@@ -1346,6 +1350,74 @@
 </context>
 <context>
     <name>aoui::app::EmulatorPanel</name>
+    <message>
+        <source>Find widget, ID, path or DnD…</source>
+        <translation>Найти виджет, ID, путь или DnD…</translation>
+    </message>
+    <message>
+        <source>Copy path</source>
+        <translation>Копировать путь</translation>
+    </message>
+    <message>
+        <source>Export JSON…</source>
+        <translation>Экспорт JSON…</translation>
+    </message>
+    <message>
+        <source>ID</source>
+        <translation>ID</translation>
+    </message>
+    <message>
+        <source>Visible</source>
+        <translation>Видимость</translation>
+    </message>
+    <message>
+        <source>x, y, w, h</source>
+        <translation>x, y, ширина, высота</translation>
+    </message>
+    <message>
+        <source>Owner ID</source>
+        <translation>ID владельца</translation>
+    </message>
+    <message>
+        <source>DnD</source>
+        <translation>DnD</translation>
+    </message>
+    <message>
+        <source>XDB</source>
+        <translation>XDB</translation>
+    </message>
+    <message>
+        <source>Export live tree</source>
+        <translation>Экспорт живого дерева</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>Да</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Нет</translation>
+    </message>
+    <message>
+        <source>Live tree</source>
+        <translation>Живое дерево</translation>
+    </message>
+    <message>
+        <source>↩ %1 (cycle)</source>
+        <translation>↩ %1 (цикл)</translation>
+    </message>
+    <message>
+        <source>… (depth limit)</source>
+        <translation>… (ограничение глубины)</translation>
+    </message>
+    <message>
+        <source>middle click</source>
+        <translation>средняя кнопка мыши</translation>
+    </message>
+    <message>
+        <source>Last payload</source>
+        <translation>Последние данные</translation>
+    </message>
     <message>
         <source>Trade invite</source>
         <translation>Входящий обмен</translation>
@@ -3343,6 +3415,10 @@
 </context>
 <context>
     <name>aoui::app::MainWindow</name>
+    <message>
+        <source>Dependencies</source>
+        <translation>Зависимости</translation>
+    </message>
     <message>
         <source>Prepare Allods Open Addons release…</source>
         <translation>Подготовить выпуск для Allods Open Addons…</translation>
@@ -7043,6 +7119,14 @@ Import with these names?</source>
         <source>File is outside the open addon: %1</source>
         <translation>Файл находится за пределами открытого аддона: %1</translation>
     </message>
+    <message>
+        <source>Plugins: loaded %1, menu %2, rows %3, guarded %4, async %5, panel %6, hook %7, unloaded %8, queued log %9, previous run ignored %10%11</source>
+        <translation>Загружено плагинов %1, меню %2, строк %3, проверка доступа %4, асинхронно %5, панель %6, обработчик %7, выгружено %8, журнал в очереди %9, предыдущий запуск пропущен %10%11</translation>
+    </message>
+    <message>
+        <source>RunCursor Drag: cancelled on member switch %1, cancelled on leaving Play %2</source>
+        <translation>Перетаскивание курсором отменено при смене аддона %1, при выходе из режима запуска %2</translation>
+    </message>
 </context>
 <context>
     <name>aoui::app::McpService</name>
@@ -7260,6 +7344,14 @@ Import with these names?</source>
 </context>
 <context>
     <name>aoui::app::OutputPane</name>
+    <message>
+        <source>Filter by addon</source>
+        <translation>Фильтр по аддону</translation>
+    </message>
+    <message>
+        <source>All addons</source>
+        <translation>Все аддоны</translation>
+    </message>
     <message>
         <location filename="../src/app/OutputPane.cpp" line="+95"/>
         <source>Editor</source>
@@ -10938,6 +11030,117 @@ They can also be dropped onto this panel.</source>
     <message>
         <source>Scanning addon files…</source>
         <translation>Сканирование файлов аддона…</translation>
+    </message>
+</context>
+<context>
+    <name>Dependencies</name>
+    <message>
+        <source>Check</source>
+        <translation>Проверить</translation>
+    </message>
+    <message>
+        <source>Create forge.json</source>
+        <translation>Создать forge.json</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Установить</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Добавить</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Обновить</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>Restore offline</source>
+        <translation>Восстановить из кеша</translation>
+    </message>
+    <message>
+        <source>Undo last operation</source>
+        <translation>Отменить последнюю операцию</translation>
+    </message>
+    <message>
+        <source>owner/repo or project URL</source>
+        <translation>Владелец/репозиторий или URL проекта</translation>
+    </message>
+    <message>
+        <source>Tag (optional)</source>
+        <translation>Тег (необязательно)</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Предпросмотр</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Применить</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Библиотека</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Версия</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation>Источник</translation>
+    </message>
+    <message>
+        <source>Revision</source>
+        <translation>Ревизия</translation>
+    </message>
+    <message>
+        <source>Preview changes before applying. Double-click a library to open its repository.</source>
+        <translation>Просмотрите изменения перед применением. Двойной щелчок по библиотеке открывает её репозиторий.</translation>
+    </message>
+    <message>
+        <source>Open an addon first.</source>
+        <translation>Сначала откройте аддон.</translation>
+    </message>
+    <message>
+        <source>Reading dependencies…</source>
+        <translation>Чтение зависимостей…</translation>
+    </message>
+    <message>
+        <source>Dependencies</source>
+        <translation>Зависимости</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Готово</translation>
+    </message>
+    <message>
+        <source>Preview cancelled</source>
+        <translation>Предпросмотр отменён</translation>
+    </message>
+    <message>
+        <source>Save edits, stop the emulator and preview the current addon.</source>
+        <translation>Сохраните изменения, остановите эмулятор и откройте предпросмотр для текущего аддона.</translation>
+    </message>
+    <message>
+        <source>Tag changed</source>
+        <translation>Тег изменился</translation>
+    </message>
+    <message>
+        <source>The same tag points to a different commit. Accept the new revision?</source>
+        <translation>Теперь этот тег указывает на другой коммит. Принять новую ревизию?</translation>
+    </message>
+    <message>
+        <source>Apply dependencies</source>
+        <translation>Применить изменения зависимостей</translation>
+    </message>
+    <message>
+        <source>Changes applied. Check the addon to refresh the list.</source>
+        <translation>Изменения применены. Выполните проверку, чтобы обновить список.</translation>
     </message>
 </context>
 </TS>

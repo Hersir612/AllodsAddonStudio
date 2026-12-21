@@ -74,6 +74,7 @@ private slots:
     void init();
 
     void clickOnAButtonSendsTheReactionItDeclares();
+    void middleClickSurvivesReplay();
     void onlyTheMouseHandlerCanClearItsActivePanel();
     void savedPanelsRestoreTheirSlots_data();
     void savedPanelsRestoreTheirSlots();
@@ -206,6 +207,21 @@ void TestEmuReaction::clickOnAButtonSendsTheReactionItDeclares() {
     const auto rmb = start(subscribe("button_rmb"));
     QVERIFY(rmb->click(120.0F, 115.0F, AddonRuntime::MouseButton::Right));
     QCOMPARE(logOf(*rmb), QStringList({QStringLiteral("button_rmb|Button|true|120|115|1")}));
+}
+
+void TestEmuReaction::middleClickSurvivesReplay() {
+    m_button->Variants.front().reactionWheelClick = "button_mmb";
+    const auto registration = subscribe("button_mmb") + subscribe("button_click");
+    const auto recorded = start(registration);
+    QVERIFY2(m_error.isEmpty(), qPrintable(m_error));
+    QVERIFY(recorded->click(120.0F, 115.0F, AddonRuntime::MouseButton::Middle));
+    QCOMPARE(logOf(*recorded), QStringList{QStringLiteral("button_mmb|Button|true|120|115|1")});
+    const auto journal = emu::InputJournal::fromText(recorded->journal().toText());
+    QVERIFY(journal.has_value());
+    const auto replayed = start(registration);
+    QVERIFY2(m_error.isEmpty(), qPrintable(m_error));
+    replayed->replay(*journal);
+    QCOMPARE(logOf(*recorded), logOf(*replayed));
 }
 
 void TestEmuReaction::onlyTheMouseHandlerCanClearItsActivePanel() {

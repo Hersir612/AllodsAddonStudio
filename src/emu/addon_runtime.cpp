@@ -13,7 +13,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -42,6 +41,7 @@
 #include "emu/host_chat.h"
 #include "emu/host_common.h"
 #include "emu/host_world.h"
+#include "emu/indexing.h"
 #include "emu/input_journal.h"
 #include "emu/load_report.h"
 #include "emu/lua_string.h"
@@ -53,6 +53,7 @@
 #include "emu/screen_geometry.h"
 #include "emu/script_loader.h"
 #include "emu/seam.h"
+#include "emu/text_container.h"
 #include "emu/text_groups.h"
 #include "emu/texture_ids.h"
 #include "emu/widget_binding.h"
@@ -66,6 +67,7 @@
 #include "model/widget_enums.h"
 #include "model/widget_types.h"
 #include "render/addon_context.h"
+#include "render/container_arrange.h"
 #include "render/inherit.h"
 #include "render/layout.h"
 #include "render/scene_build.h"
@@ -81,23 +83,6 @@ namespace {
 // `= mainForm`'s graph does not flood the log.
 constexpr const char* kInspectKey = "aoui.inspect";
 constexpr int kInspectDepth = 3;
-
-// The client's common scripts, in dependency order: AddonBase's globals come
-// first, then the class system, then WidgetCore (which turns `mainForm` into
-// its TWidget tree), then the base classes and the event/reaction dispatch
-// built on them. Kept as an explicit list rather than a directory scan so a
-// client update cannot silently reorder the bootstrap.
-constexpr std::array kCommonScriptManifest{
-    "CoreScripts/AddonBase.lua",
-    "CoreScripts/AddonBaseUserMods.lua",
-    "CoreScripts/ClassesImplementation.lua",
-    "CoreScripts/WidgetCoreUserMods.lua",
-    "CoreScripts/WidgetBaseClasses.lua",
-    "CoreScripts/AdvancedHandlersUserMods.lua",
-    "Scripts/EscapeSequencePlugInUserMods.lua",
-    "Scripts/WidgetFactory.lua",
-    "Scripts/WidgetDynamicList.lua",
-};
 
 // The ET_* constant an effect kind reports itself as, as the docs name them.
 // A function with no default: adding a kind without teaching this stops the
@@ -155,9 +140,8 @@ constexpr std::array kCommonScriptManifest{
 
 void AddonRuntime::runCommonScripts(const std::filesystem::path& dir, LoadReport& report) {
     for (const char* const relative : kCommonScriptManifest) {
-        const std::filesystem::path path = dir / std::filesystem::path(relative);
-        std::error_code ec;
-        if (!std::filesystem::is_regular_file(path, ec))
+        const auto path = commonScriptPath(dir, relative);
+        if (path.empty())
             continue; // an optional part of the set; the addon may not need it
         const auto bytes = readScriptBytes(path);
         if (!bytes)
@@ -333,6 +317,9 @@ AddonRuntime::create(LogSink sink, std::shared_ptr<GlobalConstants> constants) {
                                           .colours = self->colours_,
                                           .textures = self->textures_,
                                           .formats = self->formats_});
+    self->layout_.setIntrinsicHeight([self](const model::Widget& widget, float width) {
+        return self->intrinsicHeight(widget, width);
+    });
     self->binding_->setStockStateNotifier(
         [self](const QString& name, WidgetBinding::AddonState state) {
             self->bus_->fire("EVENT_ADDON_LOAD_STATE_CHANGED",
@@ -537,16 +524,12 @@ void AddonRuntime::setUpStage(model::UIAddon& addon, const Options& options) {
 AddonRuntime::AddonRuntime() = default;
 AddonRuntime::~AddonRuntime() = default;
 
-void AddonRuntime::captureText() {
-    if (!qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
-        binding_->publishTextBounds({});
-        return;
-    }
-    WidgetBinding::TextBounds bounds;
+render::TextContext& AddonRuntime::runtimeTextContext() {
     if (!textContext_) {
         textContext_ =
             std::make_unique<render::TextContext>(render::contextFromAddon(sandboxAddon_));
         textContext_->runtimeValue = textHook();
+        textContext_->runtimeLines = linesHook();
         // The sandbox owns immutable descriptor files for the run. Fetch a
         // template once, but resolve its live tags, style and scale each frame.
         using Templates = std::unordered_map<const model::Widget*, QString>;
@@ -567,6 +550,45 @@ void AddonRuntime::captureText() {
             return it->second;
         };
     }
+    textContext_->styles = styles_.effective();
+    return *textContext_;
+}
+
+std::optional<float> AddonRuntime::intrinsicHeight(const model::Widget& widget, float width) {
+    const auto* container = dynamic_cast<const model::WidgetTextContainer*>(&widget);
+    if (const auto* content = dynamic_cast<const TextContainerContent*>(&widget))
+        container = &content->container.get();
+    if (!container || render::growthOf(render::effectiveArrangement(*container)).axis !=
+                          render::GrowthAxis::Vertical)
+        return std::nullopt;
+    const auto count = values_.lineCount(*container);
+    if (count == 0)
+        return 0.0F;
+    const auto withGaps = [count, container](double rows) -> std::optional<float> {
+        const double total = rows + static_cast<double>(count - 1) *
+                                        double{render::effectiveElementsInterval(*container)};
+        if (!std::isfinite(total))
+            return std::nullopt;
+        return base::saturateToFloat(std::max(0.0, total));
+    };
+    if (const auto fixed = render::fixedExtent(*container))
+        return withGaps(static_cast<double>(count) * std::max(0.0, double{*fixed}));
+    if (!qobject_cast<QGuiApplication*>(QCoreApplication::instance()) || !(width > 0.0F))
+        return std::nullopt;
+    const auto text = render::resolveContainerText(*container, runtimeTextContext());
+    const auto scale = layout_.geometry().pixelsPerUnit();
+    // GlyphBlock computes every row before applying its vertical clip.
+    const auto metrics = render::measureText(text, {double{width}, 1.0}, scale);
+    return base::saturateToFloat(metrics.fullHeight / double{scale});
+}
+
+void AddonRuntime::captureText() {
+    if (!qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
+        binding_->publishTextBounds({});
+        return;
+    }
+    WidgetBinding::TextBounds bounds;
+    const auto& context = runtimeTextContext();
     const auto scale = layout_.geometry().pixelsPerUnit();
     render::LayoutOptions options;
     options.run = canvasHooks();
@@ -578,7 +600,7 @@ void AddonRuntime::captureText() {
         const auto quad = render::textQuad(item);
         if (!quad)
             continue;
-        const auto text = render::resolveTextFor(widget, *textContext_, item.rect, options);
+        const auto text = render::resolveTextFor(widget, context, item.rect, options);
         const auto rect =
             render::measureText(text, {double{item.rect.w}, double{item.rect.h}}, scale).visible;
         if (rect.isEmpty())
@@ -753,7 +775,7 @@ void AddonRuntime::declareMainForm() {
 void AddonRuntime::detectEncoding(const std::vector<ScriptFile>& scripts) {
     std::vector<QByteArray> sources;
     for (const ScriptFile& script : scripts)
-        if (!script.path.empty() && script.kind == ChunkKind::Source)
+        if (!script.common && !script.path.empty() && script.kind == ChunkKind::Source)
             if (const auto bytes = readScriptBytes(script.path))
                 sources.emplace_back(bytes->data(), static_cast<qsizetype>(bytes->size()));
     setScriptEncoding(vm_->state(), detectScriptEncoding(sources));
@@ -857,11 +879,15 @@ void AddonRuntime::runAddonScripts(const std::vector<ScriptFile>& scripts, LoadR
     for (const ScriptFile& script : scripts) {
         if (script.path.empty()) {
             ++report.scriptsMissing;
-            report.errors.push_back(
-                ScriptError{.chunk = script.href,
-                            .line = 0,
-                            .message = QStringLiteral("script not found on disk"),
-                            .traceback = {}});
+            report.errors.push_back(ScriptError{
+                .chunk = script.href,
+                .line = 0,
+                .message =
+                    script.common
+                        ? QStringLiteral(
+                              "SampleCommon script unavailable (check --common or game root)")
+                        : QStringLiteral("script not found on disk"),
+                .traceback = {}});
             continue;
         }
         const auto bytes = readScriptBytes(script.path);
@@ -904,6 +930,8 @@ void AddonRuntime::runAddonScripts(const std::vector<ScriptFile>& scripts, LoadR
         lua_setfield(L, LUA_REGISTRYINDEX, kLoadingScript);
         if (!ran)
             report.errors.push_back(std::move(ran.error()));
+        else if (script.common)
+            ++report.commonScriptsRun;
         else
             ++report.scriptsRun;
     }
@@ -976,7 +1004,7 @@ LoadReport AddonRuntime::loadAddon(model::UIAddon& addon, const Options& options
     // Read the script list off the copy when there is one, so a script that
     // edits it cannot reach the document.
     const model::UIAddon& scriptSource = sandboxAddon_ != nullptr ? *sandboxAddon_ : addon;
-    const std::vector<ScriptFile> scripts = scriptsOf(scriptSource);
+    const std::vector<ScriptFile> scripts = scriptsOf(scriptSource, options.commonScriptsDir);
 
     // The encoding of the addon's plain strings (emu/lua_string.h), decided
     // from its own sources before the first chunk -- common or its own --
@@ -1025,6 +1053,8 @@ namespace {
 
 [[nodiscard]] ReactionTrigger triggerFor(AddonRuntime::MouseButton button,
                                          AddonRuntime::ClickKind kind) {
+    if (button == AddonRuntime::MouseButton::Middle)
+        return ReactionTrigger::MiddleClick;
     if (button == AddonRuntime::MouseButton::Right)
         return ReactionTrigger::RightClick;
     return kind == AddonRuntime::ClickKind::Double ? ReactionTrigger::DoubleClick
@@ -1167,7 +1197,7 @@ bool AddonRuntime::click(float vx, float vy, MouseButton button, ClickKind kind,
                     .verb = InputEntry::Verb::Click,
                     .a = static_cast<double>(vx),
                     .b = static_cast<double>(vy),
-                    .c = button == MouseButton::Right ? 1 : 0,
+                    .c = std::to_underlying(button),
                     .d = kind == ClickKind::Double ? 1 : 0,
                     .e = modifiers});
     // Press and release with nothing in between. No cursor moved, so a drag-only
@@ -1185,7 +1215,7 @@ bool AddonRuntime::press(float vx, float vy, MouseButton button, ClickKind kind,
                     .verb = InputEntry::Verb::Press,
                     .a = static_cast<double>(vx),
                     .b = static_cast<double>(vy),
-                    .c = button == MouseButton::Right ? 1 : 0,
+                    .c = std::to_underlying(button),
                     .d = kind == ClickKind::Double ? 1 : 0,
                     .e = modifiers});
     return doPress(vx, vy, button, kind, modifiers);
@@ -1197,7 +1227,7 @@ void AddonRuntime::release(float vx, float vy, MouseButton button, int modifiers
                     .verb = InputEntry::Verb::Release,
                     .a = static_cast<double>(vx),
                     .b = static_cast<double>(vy),
-                    .c = button == MouseButton::Right ? 1 : 0,
+                    .c = std::to_underlying(button),
                     .d = outside == CursorOutside::Yes ? 1 : 0,
                     .e = modifiers});
     doRelease(vx, vy, button, modifiers, outside);
@@ -1298,7 +1328,8 @@ bool AddonRuntime::deliverClick(float vx, float vy, MouseButton button, ClickKin
         trigger = ReactionTrigger::Click;
         target = resolveTarget(vx, vy, trigger);
     }
-    if (clientHud_ && (target == nullptr || !binding_->clientOwner(*target).isEmpty()) &&
+    if (button != MouseButton::Middle && clientHud_ &&
+        (target == nullptr || !binding_->clientOwner(*target).isEmpty()) &&
         clientHud_->click(layout_.pickAt(vx, vy), button == MouseButton::Right, vx, vy, modifiers))
         return true;
     // A track click selects the nearest step. Only user input fires
@@ -1977,7 +2008,7 @@ void AddonRuntime::replay(const InputJournal& journal) {
     }
     for (const InputEntry& entry : journal.entries()) {
         journal_.record(entry);
-        const auto button = entry.c == 1 ? MouseButton::Right : MouseButton::Left;
+        const auto button = enumAt(entry.c, MouseButton::Middle).value_or(MouseButton::Left);
         const auto kind = entry.d == 1 ? ClickKind::Double : ClickKind::Single;
         switch (entry.verb) {
             case InputEntry::Verb::Step:

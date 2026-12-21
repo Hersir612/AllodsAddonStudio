@@ -103,6 +103,7 @@
 #include "app/addon_context.h"
 #include "app/addon_settings_key.h"
 #include "app/autosave.h"
+#include "app/dependencies.h"
 #include "app/doc_stats.h"
 #include "app/dock_util.h"
 #include "app/fading_indicator.h"
@@ -582,10 +583,15 @@ void MainWindow::buildMenu() {
     saveAs->setShortcuts(
         standardKeyOr(QKeySequence::SaveAs, QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S)));
     file->addAction(tr("Prepare Allods Open Addons release…"), this, [this] {
-        if (const auto* addon = dynamic_cast<const model::UIAddon*>(m_doc->root()))
+        if (const auto* addon = dynamic_cast<const model::UIAddon*>(m_doc->root())) {
+            const auto problems = deps::validate(io::toQString(addon->directory));
+            if (!problems.empty()) {
+                QMessageBox::warning(this, tr("Dependencies"), problems.join(u'\n'));
+                return;
+            }
             editManifest(this, io::toQString(addon->directory), QString::fromStdString(addon->Name),
                          QString::fromStdString(addon->userAddonInfo.author));
-        else
+        } else
             QMessageBox::information(this, tr("Publication"), tr("Open an addon first."));
     });
     file->addAction(tr("&Export Addon…"), this, &MainWindow::exportAddon);

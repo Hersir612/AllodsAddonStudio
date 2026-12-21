@@ -953,19 +953,24 @@ QRhiTexture* RenderView::textTextureFor(const model::Widget* widget,
     const int hPx = std::clamp(static_cast<int>(std::lround(rectH * scale)), 1, 4096);
     const int fontPx = std::max(
         1, static_cast<int>(std::lround(static_cast<float>(text.style.pixelSize) * scale)));
-    // The <rs> spans are part of what is drawn: a SetClassVal that recolours
-    // one of them must rebuild the texture as surely as a new text does.
-    std::size_t spansKey = 0;
-    for (const render::TextSpan& span : text.spans)
-        spansKey = qHashMulti(spansKey, span.start, span.length, span.style.families.join(u','),
+    // Row boundaries and styles can change while joined text stays identical.
+    const auto hashBlock = [](std::size_t seed, const render::ResolvedText& block) {
+        const auto& style = block.style;
+        seed = qHashMulti(seed, block.text, style.families.join(u','), style.pixelSize,
+                          style.color.rgba(), static_cast<int>(style.alignX | style.alignY),
+                          style.wrap, style.outline, style.shadow, style.bold, style.italic,
+                          style.lineSpacing, style.showClippedSymbol, style.showClippedLine,
+                          style.ellipsis);
+        for (const auto& span : block.spans)
+            seed = qHashMulti(seed, span.start, span.length, span.style.families.join(u','),
                               span.style.pixelSize, span.style.color.rgba(), span.style.bold,
                               span.style.italic);
-    const std::size_t key =
-        qHashMulti(0, text.text, text.style.families.join(u','), fontPx, text.style.color.rgba(),
-                   static_cast<int>(text.style.alignX | text.style.alignY), text.style.wrap,
-                   text.style.outline, text.style.shadow, text.style.bold, text.style.italic, wPx,
-                   hPx, spansKey, text.style.lineSpacing * scale, text.style.showClippedSymbol,
-                   text.style.showClippedLine, text.style.ellipsis);
+        return seed;
+    };
+    auto key = hashBlock(
+        qHashMulti(0, wPx, hPx, scale, text.rowInterval, text.rowExtent.value_or(-1.0F)), text);
+    for (const auto& row : text.rows)
+        key = hashBlock(key, row);
     const auto it = m_textTextures.find(TextKey{.widget = widget, .wPx = wPx, .hPx = hPx});
     if (it != m_textTextures.end()) {
         it->second.lastUsedFrame = m_frameIndex;

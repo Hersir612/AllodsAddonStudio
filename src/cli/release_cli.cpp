@@ -18,6 +18,7 @@
 #include <QXmlStreamReader>
 
 #include "app/addon_export.h"
+#include "app/dependencies.h"
 #include "app/manifest.h"
 #include "base/fs_util.h"
 #include "cli/common.h"
@@ -274,6 +275,7 @@ int checkRelease(const QStringList& args) {
     if (!addon || QString::fromStdString(addon->Name) != folder ||
         QString::fromStdString(addon->userAddonInfo.version) != version)
         errors << "XDB name or version mismatch";
+    errors << app::deps::validate(io::toQString(root));
     checkResources(manifest, source, version, errors);
     if (!errors.isEmpty())
         return finish();

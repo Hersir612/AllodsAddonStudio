@@ -574,6 +574,7 @@ render::TextContext EmulatorSession::shownTextContext() {
         context = std::make_unique<render::TextContext>(
             contextFromAddon(run->sandboxAddon(), &run->styles().effective()));
         context->runtimeValue = run->textHook();
+        context->runtimeLines = run->linesHook();
         context->runtimeFormat = run->formatHook();
     } else {
         context->styles = run->styles().effective();
@@ -581,13 +582,22 @@ render::TextContext EmulatorSession::shownTextContext() {
     return *context;
 }
 
+QString EmulatorSession::logSource() const {
+    if (m_set)
+        return m_set->emitter();
+    return m_runtime ? m_runtime->addonSysName() : QString{};
+}
+
 std::vector<EmulatorSession::Crossing> EmulatorSession::crossings() const {
     std::vector<Crossing> out;
     if (m_set == nullptr)
         return out;
     for (const emu::AddonSet::Crossing& one : m_set->crossings())
-        out.push_back(Crossing{.event = one.event, .from = one.from, .to = one.to,
-                               .times = one.times});
+        out.push_back(Crossing{.event = one.event,
+                               .from = one.from,
+                               .to = one.to,
+                               .times = one.times,
+                               .latest = one.latest});
     return out;
 }
 
@@ -618,6 +628,7 @@ bool EmulatorSession::startTogether(model::UIAddon& primary,
         return false;
     }
 
+    m_set->enablePreviews();
     m_gameTextures = gameTexturesFor(primary.directory);
     options.clipPolicy = clipPolicyFor(m_clipFidelity);
     options.fixtureJson = chosen.fixtureJson;

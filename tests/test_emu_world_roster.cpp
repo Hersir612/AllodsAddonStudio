@@ -1480,6 +1480,8 @@ void TestEmuWorldRoster::unitReadersAnswerFromTheRosterAndNotUniformly() {
         "assert(unit.GetVeteranRank(mob) == nil, 'a mob has a veteran rank')\n"
         "local kind = ENUM_PLAYER_REGALIA_TITLE\n"
         "local titles = avatar.GetRegaliaList(kind)\n"
+        "assert(kind == 0 and avatar.GetRegaliaList(0)[1] == titles[1])\n"
+        "assert(avatar.GetRegaliaList(-1) == nil and avatar.GetRegaliaList(3) == nil)\n"
         "assert(#titles == 2 and apitype(titles[1]) == 'TitleId')\n"
         "assert(userMods.FromWString(titles[1]:GetInfo().name) == 'Покоритель Тэпа')\n"
         "assert(titles[1] ~= titles[2])\n"

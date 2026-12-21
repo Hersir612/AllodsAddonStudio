@@ -1531,6 +1531,14 @@ int unitGetFairyInfo(lua_State* L) {
 void installWorldUnitLibraries(LuaVm& vm) {
     lua_State* const L = vm.state();
 
+    // PlayerRegalia lists title, banner, portrait in this order. The upstream
+    // var_dump example passes 0 for titles. Use the same ordinal for a literal,
+    // a named constant and the type reported by EVENT_PLAYER_REGALIA_CHANGED.
+    for (const auto& [at, regalia] : std::views::enumerate(kRegalia))
+        vm.declareGlobal(regalia.type, [at](lua_State* state) {
+            lua_pushinteger(state, static_cast<lua_Integer>(at));
+        });
+
     installLibrary(
         L, "object",
         {{"IsPet", unitIsPet},

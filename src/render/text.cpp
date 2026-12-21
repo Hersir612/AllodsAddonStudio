@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <utility>
@@ -15,9 +16,11 @@
 #include "model/widget_enums.h"
 #include "model/widget_types.h"
 #include "render/button_state.h"
+#include "render/container_arrange.h"
 #include "render/font_alias.h"
 #include "render/game_stylesheet.h"
 #include "render/inherit.h"
+#include "render/text_line.h"
 
 namespace aoui::render {
 
@@ -171,7 +174,8 @@ ResolvedText resolveFormatMarkup(const QString& xml, const Substitute& substitut
 
     QXmlStreamReader xr(xml);
     QString out;
-    bool rootSeen = false;
+    enum class Element : std::uint8_t { Other, Value, Styled };
+    std::vector<Element> elements;
     // True while `out` ends in white space that came from the MARKUP (or in a
     // <br/>): the next piece of markup must not add another.
     bool markupSpaceLast = true;
@@ -226,60 +230,60 @@ ResolvedText resolveFormatMarkup(const QString& xml, const Substitute& substitut
     };
     while (!xr.atEnd()) {
         switch (xr.readNext()) {
-            case QXmlStreamReader::StartElement:
-                if (!rootSeen) {
-                    rootSeen = true;
-                    const QXmlStreamAttributes attrs = xr.attributes();
-                    // The element's own name is a class too (<header>, <button>,
-                    // <body>): the widest, so `class` and the attributes follow.
-                    detail::applyClassProps(rt.style, ctx.styles.properties(xr.name()), ctx.fonts);
-                    if (attrs.hasAttribute(QStringLiteral("class")))
-                        detail::applyClassProps(
-                            rt.style, ctx.styles.properties(attrs.value(QStringLiteral("class"))),
-                            ctx.fonts);
-                    detail::applyInlineAttrs(rt.style, attrs, ctx.fonts); // inline overrides class
-                } else if (xr.name() == u"r") {
-                    const QString value = substitute(xr.attributes().value(QStringLiteral("name")));
-                    append(value);
-                    if (!value.isEmpty())
-                        markupSpaceLast = false;
-                } else if (xr.name() == u"br") {
-                    appendBreak();
-                } else if (xr.name() != u"rs" && ctx.styles.contains(xr.name())) {
-                    // A class used as an element (<tip_red>, <Neutral>): a span
-                    // in that class's style over the one around it. A name the
-                    // sheet does not know stays transparent, as it always was.
-                    TextStyle style = open.empty() ? rt.style : open.back();
-                    detail::applyClassProps(style, ctx.styles.properties(xr.name()), ctx.fonts);
-                    detail::applyInlineAttrs(style, xr.attributes(), ctx.fonts);
-                    open.push_back(std::move(style));
-                } else if (xr.name() == u"rs") {
-                    // A styled span: its class (or the one a run switched it
-                    // to with SetClassVal) over the style around it.
-                    const QXmlStreamAttributes attrs = xr.attributes();
-                    const QStringView declared = attrs.value(QStringLiteral("class"));
-                    QString klass = declared.toString();
-                    if (classFor)
-                        if (const std::optional<QString> live = classFor(declared))
-                            klass = *live;
-                    TextStyle style = open.empty() ? rt.style : open.back();
-                    if (!klass.isEmpty()) {
-                        detail::applyClassProps(style, ctx.styles.properties(klass), ctx.fonts);
-                        if (!firstSpan.has_value())
-                            firstSpan = style;
-                    }
-                    open.push_back(std::move(style));
+        case QXmlStreamReader::StartElement: {
+            const auto name = xr.name();
+            const auto attrs = xr.attributes();
+            elements.push_back(Element::Other);
+            if (elements.size() == 1) {
+                detail::applyClassProps(rt.style, ctx.styles.properties(name), ctx.fonts);
+                detail::applyClassProps(rt.style, ctx.styles.properties(attrs.value(u"class")),
+                                        ctx.fonts);
+                detail::applyInlineAttrs(rt.style, attrs, ctx.fonts);
+            } else if (name == u"r") {
+                elements.back() = Element::Value;
+                const QString value = substitute(attrs.value(u"name"));
+                append(value);
+                if (!value.isEmpty())
+                    markupSpaceLast = false;
+            } else if (name == u"br") {
+                appendBreak();
+            } else if (name == u"rs" || name == u"span" || name == u"log" || name == u"html" ||
+                       ctx.styles.contains(name)) {
+                elements.back() = Element::Styled;
+                TextStyle style = open.empty() ? rt.style : open.back();
+                if (name != u"rs")
+                    detail::applyClassProps(style, ctx.styles.properties(name), ctx.fonts);
+                QString klass = attrs.value(u"class").toString();
+                if (name == u"rs" && classFor) {
+                    const auto key = attrs.value(u"name");
+                    if (const auto live = classFor(key.isEmpty() ? QStringView{klass} : key))
+                        klass = *live;
+                }
+                if (!klass.isEmpty())
+                    detail::applyClassProps(style, ctx.styles.properties(klass), ctx.fonts);
+                detail::applyInlineAttrs(style, attrs, ctx.fonts);
+                if (!klass.isEmpty() && !firstSpan)
+                    firstSpan = style;
+                open.push_back(std::move(style));
+            }
+            break;
+        }
+            case QXmlStreamReader::EndElement:
+                if (!elements.empty()) {
+                    if (elements.back() == Element::Styled)
+                        open.pop_back();
+                    elements.pop_back();
                 }
                 break;
-            case QXmlStreamReader::EndElement:
-                // Mirrors the two pushes above: an <rs>, or a class element.
-                // The root is never on the stack, so its end pops nothing.
-                if (!open.empty() && xr.name() != u"r" && xr.name() != u"br" &&
-                    (xr.name() == u"rs" || ctx.styles.contains(xr.name())))
-                    open.pop_back();
-                break;
             case QXmlStreamReader::Characters:
-                appendMarkup(xr.text());
+                // Expanded ValuedText keeps the substituted data inside <r>.
+                // Preserve repeated spaces, newlines and escaped literal markup.
+                if (!elements.empty() && elements.back() == Element::Value) {
+                    append(xr.text());
+                    markupSpaceLast = false;
+                } else {
+                    appendMarkup(xr.text());
+                }
                 break;
             default:
                 break;
@@ -449,13 +453,77 @@ ResolvedText resolveButtonText(const model::WidgetButton& button, const TextCont
     return resolveFormat(caption.format, substitute, style, ctx);
 }
 
+namespace {
+
+[[nodiscard]] ResolvedText resolveLine(const TextLine& line, const QString& format, QStringView tag,
+                                       const model::WidgetTextStyle& style,
+                                       const TextContext& ctx) {
+    // WStrings use the container's format once per row. ValuedText already
+    // contains all its substitutions, including any nested markup.
+    const auto& xml = line.markup ? *line.markup : format;
+    if (xml.isEmpty()) {
+        ResolvedText plain;
+        plain.text = line.text;
+        plain.valid = !plain.text.isEmpty();
+        plain.style.wrap = true;
+        detail::applyClassProps(plain.style, ctx.styles.properties(kDefaultTextClass), ctx.fonts);
+        return plain;
+    }
+    return resolveFormatMarkup(
+        xml,
+        [&](QStringView key) {
+            if (line.markup)
+                return QString{};
+            return tag.isEmpty() || key == tag ? line.text : ctx.caption(key);
+        },
+        style, ctx);
+}
+
+} // namespace
+
 ResolvedText resolveContainerText(const model::WidgetTextContainer& c, const TextContext& ctx) {
-    const QString tag = QString::fromStdString(c.defaultTag);
+    const model::TextRef* file = &c.formatFileRef;
+    QString tag;
+    for (const auto* widget : prototypeChain(c)) {
+        const auto* container = dynamic_cast<const model::WidgetTextContainer*>(widget);
+        if (!container)
+            continue;
+        if (file->empty() && !container->formatFileRef.empty())
+            file = &container->formatFileRef;
+        if (tag.isEmpty())
+            tag = QString::fromStdString(container->defaultTag);
+    }
     model::WidgetTextStyle style;
     style.multiline = true;
     style.wrapText = true;
+    if (ctx.runtimeLines) {
+        const auto lines = ctx.runtimeLines(c);
+        ResolvedText block;
+        if (lines.empty())
+            return block;
+        block.rows.reserve(lines.size());
+        block.rowInterval = effectiveElementsInterval(c);
+        if (growthOf(effectiveArrangement(c)).axis == GrowthAxis::Vertical)
+            block.rowExtent = fixedExtent(c);
+        QString format;
+        if (!file->empty() &&
+            std::ranges::any_of(lines, [](const auto& line) { return !line.markup; }))
+            format = readTextFile(file->fullPath());
+        for (const auto& line : lines) {
+            auto row = resolveLine(line, format, tag, style, ctx);
+            if (!block.rows.empty())
+                block.text += u'\n';
+            block.text += row.text;
+            block.valid |= row.valid;
+            block.rows.push_back(std::move(row));
+        }
+        return block;
+    }
+    if (const auto size = fixedExtent(c);
+        size && growthOf(effectiveArrangement(c)).axis == GrowthAxis::Vertical)
+        style.lineSpacing = *size + effectiveElementsInterval(c);
     return resolveFormat(
-        c.formatFileRef,
+        *file,
         [&ctx, &c, tag](QStringView name) {
             // The lines a run pushed are the container's whole content.
             if (ctx.runtimeValue)

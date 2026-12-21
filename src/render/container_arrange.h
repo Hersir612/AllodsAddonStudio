@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -76,6 +77,30 @@ struct Growth {
     return 0.0F;
 }
 
+[[nodiscard]] inline int elementLimit(const model::Widget& w) {
+    for (const auto* step : prototypeChain(w))
+        if (const auto* c = dynamic_cast<const model::WidgetContainer*>(step);
+            c && c->elementsLimit)
+            return std::max(0, *c->elementsLimit);
+    return 0;
+}
+
+[[nodiscard]] inline bool rotates(const model::Widget& w) {
+    for (const auto* step : prototypeChain(w))
+        if (const auto* c = dynamic_cast<const model::WidgetTextContainer*>(step);
+            c && c->rotateOnLimit)
+            return *c->rotateOnLimit;
+    return false;
+}
+
+[[nodiscard]] inline std::optional<float> fixedExtent(const model::Widget& w) {
+    for (const auto* step : prototypeChain(w))
+        if (const auto* c = dynamic_cast<const model::WidgetContainer*>(step);
+            c && c->elementFixedSize)
+            return c->elementFixedSize;
+    return {};
+}
+
 // One element's place in the flow, measured from the start edge in the growth
 // direction. Kept direction-agnostic on purpose: the scroll arithmetic is then
 // the same for all four arrangements, and only the final mapping to screen
@@ -111,12 +136,14 @@ struct ContainerFlow {
 // Extents in, spans out: no widgets and no rectangles, so the part that is
 // easiest to get subtly wrong is the part that can be checked on its own.
 [[nodiscard]] inline ContainerFlow containerFlow(std::span<const float> extents,
-                                                 float viewportLength, float interval) {
+                                                 float viewportLength, float interval,
+                                                 std::optional<float> fixed = {}) {
     ContainerFlow flow;
     flow.viewportLength = viewportLength;
     flow.spans.reserve(extents.size());
     float cursor = 0.0F;
-    for (const float extent : extents) {
+    for (const float natural : extents) {
+        const float extent = fixed.value_or(natural);
         const float length = extent > 0.0F ? extent : 0.0F; // NaN and negatives collapse
         flow.spans.push_back(ElementSpan{.start = cursor, .length = length});
         cursor += length + interval;

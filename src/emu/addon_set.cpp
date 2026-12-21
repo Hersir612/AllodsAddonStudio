@@ -1,6 +1,7 @@
 #include "emu/addon_set.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <memory>
@@ -8,6 +9,9 @@
 #include <utility>
 #include <vector>
 
+#include <QJsonValue>
+#include <QScopedValueRollback>
+#include <QStringList>
 #include <lua.hpp>
 
 #include "emu/addon_runtime.h"
@@ -23,6 +27,8 @@
 #include "emu/peer_widgets.h"
 #include "emu/widget_binding.h"
 #include "emu/world_fixture.h"
+#include "emu/wstring.h"
+#include "io/lua_text.h"
 #include "model/ui_addon.h"
 
 namespace aoui::emu {
@@ -52,7 +58,12 @@ std::unique_ptr<AddonSet> AddonSet::create(WorldFixture fixture, LogSink sink) {
 }
 
 std::expected<LoadReport, QString> AddonSet::add(model::UIAddon& addon, RunOptions options) {
-    auto runtime = AddonRuntime::create(sink_, constants_);
+    const QString from = QString::fromStdString(addon.Name);
+    const auto logWithSource = [this, from](const LogLine& line) {
+        const QScopedValueRollback emitting(emitter_, from);
+        sink_(line);
+    };
+    auto runtime = AddonRuntime::create(sink_ ? LogSink{logWithSource} : LogSink{}, constants_);
     if (!runtime)
         return std::unexpected(runtime.error());
     AddonRuntime& raw = **runtime;
@@ -75,7 +86,6 @@ std::expected<LoadReport, QString> AddonSet::add(model::UIAddon& addon, RunOptio
     // delivered at the first tick, by which time everybody is in. Held in a
     // bus, it would have reached whoever happened to be loaded already, and the
     // answer would depend on the order the set was built in.
-    const QString from = QString::fromStdString(addon.Name);
     raw.bus().setBroadcaster([this, from](const std::string& event, lua_State* source,
                                           int payloadIndex) {
         lua_State* const pen = holding_->state();
@@ -140,6 +150,59 @@ void AddonSet::seal() {
         member.runtime->binding().setPeerAddons(names);
 }
 
+namespace {
+
+// The holding VM has a private copy without metatables or cycles. Read only
+// raw fields and never invoke sender code. The key must survive lua_next.
+[[nodiscard]] QString preview(lua_State* state, int at, int depth, int& remaining) {
+    constexpr int kDepth = 4;
+    constexpr int kString = 160;
+    const auto quote = [](const QString& text) {
+        return QString::fromUtf8(QJsonValue(text).toJson(QJsonValue::JsonFormat::Compact));
+    };
+    switch (lua_type(state, at)) {
+    case LUA_TBOOLEAN:
+        return lua_toboolean(state, at) != 0 ? "true" : "false";
+    case LUA_TNUMBER:
+        return QString::number(lua_tonumber(state, at));
+    case LUA_TSTRING: {
+        std::size_t length = 0;
+        const auto* raw = lua_tolstring(state, at, &length);
+        const auto size = std::min<std::size_t>(kString, length);
+        return quote(io::decodeLuaBytes({raw, static_cast<qsizetype>(size)}).text) +
+               (length > size ? "…" : "");
+    }
+    case LUA_TUSERDATA:
+        if (const auto text = asWString(state, at))
+            return "WString(" + quote(text->left(kString)) + ")";
+        return "userdata";
+    case LUA_TTABLE: {
+        if (depth >= kDepth || lua_checkstack(state, 4) == 0)
+            return "…";
+        QStringList fields;
+        lua_pushnil(state);
+        while (lua_next(state, at) != 0) {
+            if (remaining <= 0) {
+                fields.append("…");
+                lua_pop(state, 2);
+                break;
+            }
+            --remaining;
+            const int top = lua_gettop(state);
+            const auto key = preview(state, top - 1, depth + 1, remaining);
+            fields.append(key + " = " + preview(state, top, depth + 1, remaining));
+            lua_pop(state, 1);
+        }
+        fields.sort();
+        return "{" + fields.join(", ") + "}";
+    }
+    default:
+        return "nil";
+    }
+}
+
+} // namespace
+
 // Hands everything sent since the last tick to every addon in the set --
 // including the sender, because "из пользовательского - только
 // пользовательским" includes the one that sent it, and an addon pinging itself
@@ -163,11 +226,14 @@ void AddonSet::deliverPending() {
     for (const Pending& item : due) {
         lua_rawgeti(pen, LUA_REGISTRYINDEX, item.payload);
         const int payloadIndex = lua_gettop(pen);
+        constexpr int kPreviewFields = 24;
+        int remaining = kPreviewFields;
+        const QString latest = previews_ ? preview(pen, payloadIndex, 0, remaining) : QString{};
         for (Member& to : members_)
             // It went through the same limits on the way in, so the way out
             // cannot refuse: a copy of a copy is the same shape.
             if (to.runtime->bus().holdFrom(item.event, pen, payloadIndex).ok())
-                note(QString::fromStdString(item.event), item.from, to.name);
+                note(QString::fromStdString(item.event), item.from, to.name, latest);
         lua_pop(pen, 1);
         luaL_unref(pen, LUA_REGISTRYINDEX, item.payload);
     }
@@ -175,14 +241,18 @@ void AddonSet::deliverPending() {
         member.runtime->bus().releaseHeld();
 }
 
-void AddonSet::note(const QString& event, const QString& from, const QString& to) {
+void AddonSet::note(const QString& event, const QString& from, const QString& to,
+                    const QString& latest) {
     const auto same = std::ranges::find_if(crossings_, [&](const Crossing& seen) {
         return seen.event == event && seen.from == from && seen.to == to;
     });
-    if (same == crossings_.end())
-        crossings_.push_back(Crossing{.event = event, .from = from, .to = to, .times = 1});
-    else
+    if (same == crossings_.end()) {
+        crossings_.push_back(
+            Crossing{.event = event, .from = from, .to = to, .times = 1, .latest = latest});
+    } else {
         ++same->times;
+        same->latest = latest;
+    }
 }
 
 std::int64_t AddonSet::nowMs() const {

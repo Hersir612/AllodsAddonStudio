@@ -19,18 +19,21 @@ namespace aoui::model {
 class UIRelatedTexts : public XdbObject {
 public:
     AOUI_XDB(UIRelatedTexts)
+    std::string mergePolicy;
     std::vector<UITextResource> items;
 };
 
 class UIRelatedTextures : public XdbObject {
 public:
     AOUI_XDB(UIRelatedTextures)
+    std::string mergePolicy;
     std::vector<UITextureResource> Items;
 };
 
 class UIRelatedSounds : public XdbObject {
 public:
     AOUI_XDB(UIRelatedSounds)
+    std::string mergePolicy;
     std::vector<UISoundResource> Items;
 };
 
@@ -49,6 +52,7 @@ public:
 class UIRelatedWidgets : public XdbObject {
 public:
     AOUI_XDB(UIRelatedWidgets)
+    std::string mergePolicy;
     std::vector<UIWidgetResource> items;
 };
 

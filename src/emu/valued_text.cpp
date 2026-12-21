@@ -23,6 +23,7 @@
 #include "emu/wstring.h"
 #include "model/value_types.h"
 #include "render/text.h"
+#include "render/text_line.h"
 
 namespace aoui::emu {
 namespace {
@@ -117,7 +118,10 @@ enum class Output : std::uint8_t { Compact, Indented };
         if (token == QXmlStreamReader::StartElement) {
             const auto attrs = xml.attributes();
             const auto key = attrs.value(QStringLiteral("name")).toString();
-            const auto style = box.values.find(QStringLiteral("rs:") + key);
+            // Some formats use <rs name="key">, others <rs class="key">.
+            const auto classKey =
+                key.isEmpty() ? attrs.value(QStringLiteral("class")).toString() : key;
+            const auto style = box.values.find(QStringLiteral("rs:") + classKey);
             const bool replaceClass = xml.name() == u"rs" && style != box.values.end();
             writer.writeStartElement(xml.name());
             for (const auto& attr : attrs)
@@ -151,6 +155,14 @@ void validateExpansion(const Box& box, TextBudget& budget) {
 }
 
 void setNested(Box& box, const QString& key, const Box& child, TextBudget& budget) {
+    // SetPlainText carries literal data. Re-parsing its synthetic <html>
+    // wrapper as a template would collapse spaces and embedded newlines.
+    if (child.plain) {
+        budget.charge(child.plain->size());
+        box.values[key] = *child.plain;
+        box.markup.erase(key);
+        return;
+    }
     // Limit expansion before resolving the same substitutions to visible text.
     auto markup = expanded(child, Output::Compact, budget);
     box.values[key] = resolved(child);
@@ -643,6 +655,15 @@ QString rewriteTagAttributes(lua_State* L, const QString& markup, int firstArgum
     out += markup.mid(from);
     budget.check(out.size());
     return out;
+}
+
+std::optional<render::TextLine> valuedLineAt(lua_State* L, int index) {
+    const auto* box = boxAt(L, index);
+    if (!box)
+        return std::nullopt;
+    TextBudget budget{.state = L};
+    auto markup = box->plain ? QString{} : expanded(*box, Output::Compact, budget);
+    return render::TextLine{.text = resolved(*box), .markup = std::move(markup)};
 }
 
 std::optional<QString> resolvedValuedTextAt(lua_State* L, int index) {

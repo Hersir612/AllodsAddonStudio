@@ -65,6 +65,7 @@ struct WidgetButtonVariant {
     WidgetButtonState StateDisabled{};
     std::string Reaction{};
     std::string ReactionRightClick{};
+    std::string reactionWheelClick{};
     std::string reactionDblClick{};
     std::optional<bool> ReactionOnUp{};
     Ref<WidgetSoundBase> soundOver{};

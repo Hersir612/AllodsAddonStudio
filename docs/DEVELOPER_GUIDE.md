@@ -534,7 +534,7 @@ src/
                           вычетом отправленных самим прогоном, число картинок-
                           пустышек, курсор — только если не "default") — то, что
                           читает --json и с чем сравнивают вехи
-tests/                  144 сьюта ctest (serialization / sound / text / inspector /
+tests/                  145 наборов CTest (serialization / sound / text / inspector /
                         texture_preview / layout_pick / codeedit / lsp / locator /
                         emu_panel / docks / measure / script_check / lua_vm / emu_addon /
                         graph_snapshot / emu_widget / emu_container / emu_effects /
@@ -1223,6 +1223,31 @@ App-слой разложен на компоненты: `MainWindow` — **ко
 `ready`. Откат рассчитан на работающий процесс и не защищает от отключения питания.
 Тесты `tasks`, `addon_document` и `gui_async` проверяют отмену, копирование графа
 и цепочку открытия, сохранения и запуска.
+
+### Зависимости и совместимость
+
+GUI и `--deps` используют общий план изменений. Разбор читает `files` или
+`ScriptFileRefs`, учитывает порядок при равных приоритетах и собирает дерево
+`require`. Ключи `aas.sources` сопоставляют проект с хостом. Установка берёт
+ZIP по SHA, читает только объявленные ресурсы и записывает SHA-256 файлов в
+`aasHashes`. `execute.unpack` перечисляет файлы. Сценарии установки не запускаются.
+`FileBatch` проверяет исходное содержимое и откатывает пакет при ошибке.
+Тест `cli_dependencies` работает без сети. Последняя команда ниже требует
+GitHub и установленного клиента. Она запускает исходный `TestTextContainer/test.lua`
+и каждый из 45 закомментированных примеров `var_dump/UnitTest.lua` в отдельной
+Lua-машине. Высоту контейнера, `table.isempty` и доступ к титулам по индексу 0
+также проверяют автономные тесты `emu_widget`, `emu_world_wall` и `emu_world_roster`. [Описание корпуса](../tests/alfa_ao/README.md).
+
+Для проверки смешанных строк `emu_widget` передаёт значения из Lua через
+`TextContext::runtimeLines` и проверяет цвета пикселей. Тест `text` сравнивает
+границы и высоту после переноса и обрезки.
+
+```sh
+ctest --test-dir build -R cli_dependencies --output-on-failure
+ctest --test-dir build -R '^(text|emu_widget)$' --output-on-failure
+python3 tests/check_dependencies.py build/aas ../LibAce-Allods ../oUF-Allods
+tests/alfa_ao/run.sh build/aas "$GAME_ROOT/data/Mods/SampleCommon" "$GAME_ROOT"
+```
 
 ## 9. Тестирование и headless
 

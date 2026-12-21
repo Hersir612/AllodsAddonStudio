@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <functional>
 #include <optional>
+#include <span>
 #include <vector>
 
 #include <QColor>
@@ -22,6 +23,7 @@
 #include "render/font_alias.h"
 #include "render/inherit.h" // buttonVariantAt: which variant a caption comes from
 #include "render/stylesheet.h"
+#include "render/text_line.h"
 
 // Text resolution for text widgets. The original editor does not render text at
 // all; this reproduces the game's data flow as far as a faithful preview needs:
@@ -69,12 +71,18 @@ struct ResolvedText {
     // exactly as a single-style text always was.
     std::vector<TextSpan> spans{};
     bool valid = false;
+    // A runtime text container lays out one independent text block per element.
+    // Its joined text remains available to inspectors and accessibility tools.
+    std::vector<ResolvedText> rows{};
+    float rowInterval = 0.0F;
+    std::optional<float> rowExtent{};
 };
 
 struct TextMetrics {
     QRectF visible;
     bool clippedWidth = false;
     bool clippedHeight = false;
+    qreal fullHeight = 0; // pixels, including lines outside the box
 };
 
 [[nodiscard]] TextMetrics measureText(const ResolvedText& text, QSizeF units, float scale);
@@ -98,6 +106,9 @@ struct TextContext {
     // SetFormat -- inline, not a file. Asked before FormatFileRef, for the same
     // reason runtimeValue is asked before the descriptor. Empty in the editor.
     std::function<std::optional<QString>(const model::Widget&)> runtimeFormat;
+
+    // Borrows the current rows for the duration of a resolveContainerText call.
+    std::function<std::span<const TextLine>(const model::Widget&)> runtimeLines;
 
     // A localized string by name, falling back to the key itself as a literal.
     [[nodiscard]] QString string(QStringView key) const {

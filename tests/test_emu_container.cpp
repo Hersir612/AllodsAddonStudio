@@ -63,6 +63,7 @@ private slots:
     void aContainerElementMustBeReleasedBeforeReparenting();
     void pushingIneligibleWidgetsRaises();
     void elementLimitIsUnlimited();
+    void elementLimitAndFixedExtent();
     void elementsStackAlongTheArrangement();
     void offsetClampsToTheContent();
     void ensureVisibleScrollsTheMinimum();
@@ -80,6 +81,7 @@ private slots:
 private:
     std::vector<std::unique_ptr<model::XdbObject>> m_keep;
     model::UIAddon* m_addon = nullptr;
+    model::WidgetScrollableContainer* m_list = nullptr;
 
     static void place(model::Widget& widget, float x, float y, float w, float h) {
         widget.Placement.X.Pos = x;
@@ -231,6 +233,7 @@ void TestEmuContainer::init() {
     place(*list, 500.0F, 0.0F, 200.0F, 100.0F);
     list->widgetsArrangement = model::WidgetsArrangement::WIDGETS_ARRANGEMENT_T2B;
     list->elementsInterval = 2;
+    m_list = list;
 
     auto* list2 = keep(std::make_unique<model::WidgetScrollableContainer>());
     list2->Name = "List2";
@@ -557,9 +560,26 @@ void TestEmuContainer::pushingIneligibleWidgetsRaises() {
     QVERIFY2(m_lastError.isEmpty(), qPrintable(m_lastError));
 }
 
-// Pins a deliberate carve-out: the docs describe an element limit, but no XDB
-// the editor reads carries one, so a run never refuses a push for it. If the
-// field is ever modelled, this case is where the decision gets revisited.
+void TestEmuContainer::elementLimitAndFixedExtent() {
+    m_list->elementFixedSize = 30.0F;
+    m_list->elementsLimit = 2;
+    const auto runtime = start(QStringLiteral(R"lua(
+        assert(list:GetElementLimit() == 2)
+        local a, b, c = newRow(), newRow(), newRow()
+        list:PushBack(a)
+        list:PushBack(b)
+        assert(b:GetRealRect().y1 == 32)
+        assert(not pcall(list.PushBack, list, c))
+        assert(not pcall(list.PushFront, list, c))
+        assert(not pcall(list.Insert, list, 1, c))
+        assert(not list:IsContain(c) and list:GetElementCount() == 2)
+        list:PopFront()
+        list:Insert(1, c)
+        assert(list:At(1) == c)
+    )lua"));
+    QVERIFY2(m_lastError.isEmpty(), qPrintable(m_lastError));
+}
+
 void TestEmuContainer::elementLimitIsUnlimited() {
     const auto runtime = start(QStringLiteral(
         "assert(list:GetElementLimit() == 0, 'a limit appeared')\n"));

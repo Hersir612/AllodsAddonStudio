@@ -1,10 +1,13 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 #include <QFile>
@@ -33,18 +36,73 @@ struct ScriptFile {
     std::string href;    // as written in ScriptFileRefs
     fs::path path;       // empty when nothing on disk satisfies the entry
     ChunkKind kind = ChunkKind::Auto;
+    bool common = false;
 };
 
-// The addon's scripts in load order. Entries pointing at in-game resources are
-// skipped (they live outside the addon tree); entries with nothing on disk are
-// returned with an empty path so the caller can report them.
-[[nodiscard]] inline std::vector<ScriptFile> scriptsOf(const model::UIAddon& addon) {
+// The client's common scripts, in dependency order: AddonBase's globals come
+// first, then the class system, then WidgetCore (which turns `mainForm` into
+// its TWidget tree), then the base classes and the event/reaction dispatch
+// built on them. Kept as an explicit list rather than a directory scan so a
+// client update cannot silently reorder the bootstrap.
+inline constexpr std::array kCommonScriptManifest{
+    "CoreScripts/AddonBase.lua",
+    "CoreScripts/AddonBaseUserMods.lua",
+    "CoreScripts/ClassesImplementation.lua",
+    "CoreScripts/WidgetCoreUserMods.lua",
+    "CoreScripts/WidgetBaseClasses.lua",
+    "CoreScripts/AdvancedHandlersUserMods.lua",
+    "Scripts/EscapeSequencePlugInUserMods.lua",
+    "Scripts/WidgetFactory.lua",
+    "Scripts/WidgetDynamicList.lua",
+};
+
+// A client href is not a host absolute path. Follow links only within the configured
+// SampleCommon directory, including when the game data comes from a second volume.
+[[nodiscard]] inline fs::path commonScriptPath(const fs::path& dir, std::string_view name) {
+    if (dir.empty() || name.empty() || name.find_first_of(":\\") != std::string_view::npos ||
+        name.contains('\0'))
+        return {};
+    const auto relative = io::utf8ToPath(name);
+    if (relative.has_root_path() || std::ranges::contains(relative, fs::path{".."}) ||
+        !io::hasExtension(relative, ".lua"))
+        return {};
+    std::error_code ec;
+    const auto root = fs::canonical(dir, ec);
+    if (ec)
+        return {};
+    auto path = fs::canonical(io::resolveCaseInsensitive(root / relative), ec);
+    if (ec || !fs::is_regular_file(path, ec))
+        return {};
+    const auto within = path.lexically_relative(root);
+    if (within.empty() || *within.begin() == "..")
+        return {};
+    return path;
+}
+
+// Explicit common scripts participate in ScriptFileRefs order even without
+// automatic bootstrap. Skip only resources already provided by that bootstrap.
+[[nodiscard]] inline std::vector<ScriptFile> scriptsOf(const model::UIAddon& addon,
+                                                       const fs::path& commonDir) {
+    constexpr std::string_view prefix = "/mods/samplecommon/";
     std::vector<ScriptFile> out;
     out.reserve(addon.ScriptFileRefs.size());
     for (const model::TextRef& ref : addon.ScriptFileRefs) {
-        if (ref.isIngame)
-            continue;
         ScriptFile entry{.href = ref.href, .path = {}, .kind = ChunkKind::Auto};
+        if (ref.isIngame) {
+            if (!io::lowerAscii(ref.href).starts_with(prefix))
+                continue;
+            const auto name = std::string_view(ref.href).substr(prefix.size());
+            entry.path = commonScriptPath(commonDir, name);
+            if (!entry.path.empty() && addon.userAddonInfo.useCommonScripts.value_or(false) &&
+                std::ranges::any_of(kCommonScriptManifest, [&](const char* path) {
+                    return commonScriptPath(commonDir, path) == entry.path;
+                }))
+                continue;
+            entry.common = true;
+            entry.kind = ChunkKind::Source;
+            out.push_back(std::move(entry));
+            continue;
+        }
         if (const auto resolved = io::resolveScriptPath(ref.fullPath())) {
             entry.path = *resolved;
             // Naming the kind rather than sniffing it turns a mislabelled file

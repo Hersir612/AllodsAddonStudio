@@ -9,6 +9,7 @@
 #include <vector>
 
 #include <QFont>
+#include <QFontMetricsF>
 #include <QImage>
 #include <QPainter>
 #include <QPainterStateGuard>
@@ -127,9 +128,16 @@ using Formats = QList<QTextLayout::FormatRange>;
     return {left, 0, std::max(0.0, right - left), static_cast<qreal>(box.height())};
 }
 
+enum class BlockHeight : std::uint8_t { Box, Content };
+
+[[nodiscard]] int boxPixels(qreal size) {
+    return qRound(std::clamp(size, 1.0, 4096.0));
+}
+
 class GlyphBlock {
 public:
-    GlyphBlock(const ResolvedText& text, QSize box, float scale, Inks inks)
+    GlyphBlock(const ResolvedText& text, QSize box, float scale, Inks inks,
+               BlockHeight sizing = BlockHeight::Box)
         : layout_(QString(text.text).replace(u'\n', QChar::LineSeparator),
                   fontOf(text.style, scale)) {
         const Formats formats = formatsOf(text, scale, inks);
@@ -149,6 +157,9 @@ public:
             y += step > 0 ? step : line.height();
         }
         layout_.endLayout();
+        metrics_.fullHeight = height;
+        if (sizing == BlockHeight::Content)
+            box.setHeight(boxPixels(height));
         qreal top = 0;
         if (text.style.alignY.testFlag(Qt::AlignVCenter))
             top = (box.height() - height) / 2;
@@ -270,21 +281,60 @@ void paintText(QPainter& p, const ResolvedText& text, const QRect& box, float sc
     draw({}, style.color, Inks::SpanColours);
 }
 
+// Measurement and painting advance by the same height. A wrapped element is
+// one row, so the interval belongs between elements, never between its lines.
+[[nodiscard]] TextMetrics layoutRows(const ResolvedText& block, QSize box, float scale,
+                                     QPainter* painter) {
+    TextMetrics result;
+    const auto gap = double{block.rowInterval} * double{scale};
+    const QRectF viewport{QPointF{}, box};
+    const auto fixed = std::max(0.0, double{block.rowExtent.value_or(0.0F)} * double{scale});
+    const QSize rowBox{box.width(), boxPixels(fixed)};
+    const auto sizing = block.rowExtent ? BlockHeight::Box : BlockHeight::Content;
+    qreal top = 0;
+    for (const auto& row : block.rows) {
+        const auto measured = GlyphBlock(row, rowBox, scale, Inks::SpanColours, sizing).metrics();
+        qreal height = measured.fullHeight;
+        if (block.rowExtent)
+            height = fixed;
+        else if (row.text.isEmpty())
+            height = QFontMetricsF(fontOf(row.style, scale)).height();
+        const auto bottom = top + height;
+        result.fullHeight = bottom;
+        result.clippedWidth |= measured.clippedWidth;
+        result.clippedHeight |= bottom > box.height() || top < 0 || measured.fullHeight > height;
+        if (height > 0 && top < box.height() && bottom > 0 && !row.text.isEmpty()) {
+            const QRectF bounds{0.0, top, static_cast<double>(box.width()), height};
+            const auto clip = viewport & bounds;
+            if (painter) {
+                const QPainterStateGuard guard{painter};
+                painter->setClipRect(clip, Qt::IntersectClip);
+                painter->translate(0.0, top);
+                const auto pixels = boxPixels(height);
+                paintText(*painter, row, QRect{0, 0, box.width(), pixels}, scale);
+            }
+            result.visible |= measured.visible.translated(0.0, top) & clip;
+        }
+        top = bottom + gap;
+    }
+    result.fullHeight = std::max(0.0, result.fullHeight);
+    return result;
+}
+
 } // namespace
 
 TextMetrics measureText(const ResolvedText& text, QSizeF units, float scale) {
-    if (text.text.isEmpty())
+    if (text.text.isEmpty() && text.rows.empty())
         return {};
     if (units.isEmpty())
         return {.visible = {},
                 .clippedWidth = units.width() <= 0,
                 .clippedHeight = units.height() <= 0};
-    const auto pixels = [scale](qreal size) {
-        return qRound(std::clamp(size * double{scale}, 1.0, 4096.0));
-    };
-    return GlyphBlock(text, {pixels(units.width()), pixels(units.height())}, scale,
-                      Inks::SpanColours)
-        .metrics();
+    const auto pixels = [scale](qreal size) { return boxPixels(size * double{scale}); };
+    const QSize box{pixels(units.width()), pixels(units.height())};
+    if (!text.rows.empty())
+        return layoutRows(text, box, scale, nullptr);
+    return GlyphBlock(text, box, scale, Inks::SpanColours).metrics();
 }
 
 QImage rasterizeTextImage(const ResolvedText& text, int wPx, int hPx, float scale) {
@@ -292,7 +342,10 @@ QImage rasterizeTextImage(const ResolvedText& text, int wPx, int hPx, float scal
     image.fill(Qt::transparent);
     {
         QPainter painter(&image);
-        paintText(painter, text, image.rect(), scale);
+        if (text.rows.empty())
+            paintText(painter, text, image.rect(), scale);
+        else
+            static_cast<void>(layoutRows(text, image.size(), scale, &painter));
     }
     return image.convertToFormat(QImage::Format_RGBA8888);
 }

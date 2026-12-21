@@ -434,6 +434,13 @@ std::expected<InputJournal, QString> InputJournal::fromText(const QByteArray& te
         if (!numbersUnderstood)
             return std::unexpected(
                 QStringLiteral("line %1: '%2' is not all numbers").arg(lineNumber + 1).arg(args));
+        // Persisted mouse codes: left 0, right 1, middle 2.
+        constexpr int lastButton = 2;
+        if ((*verb == InputEntry::Verb::Click || *verb == InputEntry::Verb::Press ||
+             *verb == InputEntry::Verb::Release) &&
+            (entry.c < 0 || entry.c > lastButton))
+            return std::unexpected(
+                QStringLiteral("line %1: invalid mouse button").arg(lineNumber + 1));
         if ((*verb == InputEntry::Verb::Cursor && (entry.c < 0 || entry.c > 1)) ||
             (*verb == InputEntry::Verb::Release && (entry.d < 0 || entry.d > 1)))
             return std::unexpected(

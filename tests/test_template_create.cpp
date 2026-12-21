@@ -192,6 +192,10 @@ private slots:
                 QFAIL(qPrintable(message));
             }
             if (auto* picker = qobject_cast<QFileDialog*>(dialog)) {
+                // On a fresh Qt profile the filename field has focus. Qt preserves
+                // the text being edited there when selectFile() is called.
+                if (auto* focused = picker->focusWidget())
+                    focused->clearFocus();
                 picker->selectFile(icon.fileName());
                 dialog->accept();
                 return;

@@ -216,6 +216,10 @@ public:
         };
     }
 
+    [[nodiscard]] auto linesHook() const {
+        return [this](const model::Widget& widget) { return values_.linesOf(widget); };
+    }
+
     // The same for render::LayoutOptions: which variant each button is showing
     // after SetVariant. Borrows this runtime, like textHook().
     [[nodiscard]] std::function<int(const model::Widget&)> variantHook() const {
@@ -288,9 +292,11 @@ public:
             .backgroundTexture = textureHook(),
             .foregroundTexture = foregroundTextureHook(),
             .containerState = containerHook(),
-            .position = [this](const model::Widget& widget, render::Rect calculated) {
-                return layout_.positionedRect(widget, calculated);
-            },
+            .intrinsicHeight = layout_.intrinsicHeight(),
+            .position =
+                [this](const model::Widget& widget, render::Rect calculated) {
+                    return layout_.positionedRect(widget, calculated);
+                },
             .textScale =
                 [this](const model::Widget& widget) { return transforms_.textScale(widget); },
             .turn = [this](const model::Widget& widget) { return transforms_.turn(widget); },
@@ -385,7 +391,7 @@ public:
     // ---- input -----------------------------------------------------------
     // Which mouse button a click came from, and whether it was a double one --
     // the graph declares a separate reaction for each.
-    enum class MouseButton : std::uint8_t { Left, Right };
+    enum class MouseButton : std::uint8_t { Left, Right, Middle };
     enum class ClickKind : std::uint8_t { Single, Double };
 
     // Moves the cursor in virtual units, sending the
@@ -608,6 +614,8 @@ private:
     AddonRuntime();
     void updateClientHud();
     void updateClientCasts();
+    [[nodiscard]] render::TextContext& runtimeTextContext();
+    [[nodiscard]] std::optional<float> intrinsicHeight(const model::Widget& widget, float width);
     void captureText();
     std::unique_ptr<render::TextContext> textContext_;
     [[nodiscard]] std::optional<render::RunHooks::DragPreview> dragPreview() const;

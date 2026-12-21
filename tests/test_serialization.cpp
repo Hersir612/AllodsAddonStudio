@@ -1,40 +1,39 @@
-#include <QRegularExpression>
-#include <QtTest>
-
 #include <algorithm>
 #include <expected>
 #include <filesystem>
 #include <memory>
 #include <span>
 
-#include <QByteArray>
-#include <QFile>
-#include <QString>
-#include <QTemporaryDir>
-#include <QXmlStreamWriter>
-
-#include "app/addondesc_generator.h"
 #include <archive.h>
 #include <archive_entry.h>
 
+#include <QByteArray>
+#include <QFile>
+#include <QRegularExpression>
+#include <QString>
+#include <QTemporaryDir>
+#include <QXmlStreamWriter>
+#include <QtTest>
+#include <zlib.h>
+
+#include "app/addondesc_generator.h"
 #include "base/fs_util.h"
 #include "io/archive_extract.h"
+#include "io/dxt.h"
 #include "io/game_resources.h"
 #include "io/project.h"
 #include "io/save_result.h"
 #include "io/texture_import.h"
+#include "io/texture_loader.h"
 #include "model/registry.h"
 #include "model/ui_addon.h"
+#include "model/ui_related.h"
 #include "model/widget.h"
 #include "model/widget_layer_simple_texture.h"
 #include "model/widget_types.h"
 #include "model/widget_vector2.h"
 #include "model/xml.h"
-#include "io/dxt.h"
 #include "render/layout.h"
-#include "io/texture_loader.h"
-
-#include <zlib.h>
 
 using namespace aoui;
 namespace fs = std::filesystem;
@@ -86,6 +85,7 @@ private slots:
     void textureRoundTrip();
     void fontAliasParse();
     void deepNestingRoundTrip();
+    void containerAndResourceRoundTrip();
     void tiledAndAnimatedLayers();
     void addonGroups();
     void reflectivePropertyTree();
@@ -852,6 +852,33 @@ void TestSerialization::fontAliasParse() {
     QVERIFY(fa->Aliases[1].italic.value_or(false));
 }
 
+void TestSerialization::containerAndResourceRoundTrip() {
+    model::WidgetTextContainer text;
+    text.elementsLimit = 15;
+    text.elementFixedSize = 14.5F;
+    text.rotateOnLimit = true;
+    const auto first = reflect::xml::writeDocument(text);
+    const auto parsed = model::readDocument(first);
+    const auto* container = dynamic_cast<const model::WidgetTextContainer*>(parsed.get());
+    QVERIFY(container);
+    QCOMPARE(container->elementsLimit.value_or(0), 15);
+    QCOMPARE(container->elementFixedSize.value_or(0.0F), 14.5F);
+    QVERIFY(container->rotateOnLimit.value_or(false));
+    QCOMPARE(reflect::xml::writeDocument(*container), first);
+
+    for (const auto* tag :
+         {"UIRelatedTexts", "UIRelatedSounds", "UIRelatedTextures", "UIRelatedWidgets"}) {
+        const auto xml = QStringLiteral("<%1><mergePolicy>Custom</mergePolicy></%1>").arg(tag);
+        const auto group = model::readDocument(xml);
+        QVERIFY(group);
+        const auto saved = reflect::xml::writeDocument(*group);
+        QVERIFY(saved.contains(QStringLiteral("<mergePolicy>Custom</mergePolicy>")));
+        const auto again = model::readDocument(saved);
+        QVERIFY(again);
+        QCOMPARE(reflect::xml::writeDocument(*again), saved);
+    }
+}
+
 void TestSerialization::deepNestingRoundTrip() {
     model::WidgetButton btn;
     btn.Name = "OK";
@@ -862,6 +889,7 @@ void TestSerialization::deepNestingRoundTrip() {
 
     model::WidgetButtonVariant var;
     var.Reaction = "click";
+    var.reactionWheelClick = "middle";
     var.ReactionOnUp = true;
     var.PushedOffset.x = 1.0f;
     var.PushedOffset.y = 2.0f;
@@ -879,6 +907,8 @@ void TestSerialization::deepNestingRoundTrip() {
 
     QCOMPARE(b->Variants.size(), static_cast<std::size_t>(1));
     QCOMPARE(QString::fromStdString(b->Variants.front().Reaction), QStringLiteral("click"));
+    QCOMPARE(QString::fromStdString(b->Variants.front().reactionWheelClick),
+             QStringLiteral("middle"));
     QVERIFY(b->Variants.front().ReactionOnUp.value_or(false));
     QCOMPARE(QString::fromStdString(b->Variants.front().StateNormal.LayerMain.href),
              QStringLiteral("Layers/n.(WidgetLayerSimpleTexture).xdb"));

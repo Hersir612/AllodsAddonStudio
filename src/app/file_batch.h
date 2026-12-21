@@ -24,6 +24,8 @@ public:
     [[nodiscard]] Path stage(const Path& file);
     void include(const Path& staged, const Path& final, std::optional<QByteArray> original = {});
     void replaceDirectory(const Path& staged, const Path& final);
+    void remove(const Path& file, const QByteArray& before);
+    [[nodiscard]] std::expected<void, QString> create(const Path& file, const QByteArray& bytes);
     void includeTree(const Path& staged, const Path& final);
     [[nodiscard]] std::expected<void, QString> write(const Path& file, const QByteArray& bytes);
     // A refactoring preview must never overwrite edits made while the user
@@ -41,6 +43,7 @@ private:
         Path staged;
         Path backup;
         bool directory = false;
+        bool exclusive = false;
         bool installed = false;
         bool moved = false;
         std::optional<QByteArray> original{};

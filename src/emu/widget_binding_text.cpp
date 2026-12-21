@@ -34,8 +34,8 @@
 #include "emu/widget_binding_parts.h"
 #include "emu/wstring.h"
 #include "model/blend_effect.h"
-#include "model/value_types.h"
 #include "model/textures.h"
+#include "model/value_types.h"
 #include "model/widget.h"
 #include "model/widget_enums.h"
 #include "model/widget_layer.h"
@@ -43,9 +43,11 @@
 #include "model/widget_placement.h"
 #include "model/widget_types.h"
 #include "render/button_state.h"
+#include "render/container_arrange.h"
 #include "render/inherit.h"
 #include "render/layout.h"
 #include "render/text.h"
+#include "render/text_line.h"
 
 namespace aoui::emu {
 
@@ -654,10 +656,28 @@ int wGetFade(lua_State* L) {
 
 // ---- text container --------------------------------------------------------
 
+namespace {
+
+void checkCapacity(lua_State* L, const model::Widget& widget) {
+    const int limit = render::elementLimit(widget);
+    if (limit > 0 && !render::rotates(widget) &&
+        bindingOf(L).textValues().lineCount(widget) >= limit)
+        luaL_error(L, "text container is full");
+}
+
+[[nodiscard]] render::TextLine lineArgument(lua_State* L, int index) {
+    if (auto text = valuedLineAt(L, index))
+        return std::move(*text);
+    return {.text = textArgument(L, index)};
+}
+
+} // namespace
+
 int wPushBackText(lua_State* L) {
     const model::Widget& widget = checkWidget(L, 1);
+    checkCapacity(L, widget);
     const WidgetBinding& binding = bindingOf(L);
-    binding.textValues().pushBack(widget, textArgument(L, 2));
+    binding.textValues().pushBack(widget, lineArgument(L, 2));
     binding.registry().touch();
     return 0;
 }
@@ -667,32 +687,28 @@ int wPushBackText(lua_State* L) {
 
 int wPushFrontText(lua_State* L) {
     const model::Widget& widget = checkWidget(L, 1);
+    checkCapacity(L, widget);
     const WidgetBinding& binding = bindingOf(L);
-    binding.textValues().pushFront(widget, textArgument(L, 2));
+    binding.textValues().pushFront(widget, lineArgument(L, 2));
     binding.registry().touch();
     return 0;
 }
 
-// A ValuedText pushed into a container is its resolved line: the container has
-// one format and the lines are its content, so what goes in is the finished text.
+// The deprecated forms require a ValuedText, but store the same row.
 template <ListEnd Which>
 int wPushValuedText(lua_State* L) {
     const model::Widget& widget = checkWidget(L, 1);
-    const std::optional<ValuedTextContents> contents = valuedTextAt(L, 2);
-    if (!contents.has_value()) {
-        luaL_argerror(L, 2, "ValuedText expected");
+    checkCapacity(L, widget);
+    if (auto line = valuedLineAt(L, 2)) {
+        const WidgetBinding& binding = bindingOf(L);
+        if constexpr (Which == ListEnd::Front)
+            binding.textValues().pushFront(widget, std::move(*line));
+        else
+            binding.textValues().pushBack(widget, std::move(*line));
+        binding.registry().touch();
         return 0;
     }
-    const WidgetBinding& binding = bindingOf(L);
-    QString line = contents->format;
-    for (const auto& [tag, value] : contents->values)
-        line.replace(QStringLiteral("<r name=\"%1\"/>").arg(tag), value);
-    if constexpr (Which == ListEnd::Front)
-        binding.textValues().pushFront(widget, line);
-    else
-        binding.textValues().pushBack(widget, line);
-    binding.registry().touch();
-    return 0;
+    return luaL_argerror(L, 2, "ValuedText expected");
 }
 
 int wRemoveAt(lua_State* L) {
@@ -806,27 +822,20 @@ int wGetElementCount(lua_State* L) {
 }
 
 // InsertText( position, text ) -- "вставка в заданную позицию контейнера
-// строки или ValuedText (зависит от входного параметра)". Both forms end up as
-// the finished line, for the reason PushBackValuedText already gives: a
-// container has ONE format and the lines are its content.
+// строки или ValuedText (зависит от входного параметра)".
 int wInsertText(lua_State* L) {
     const model::Widget& widget = checkWidget(L, 1);
+    checkCapacity(L, widget);
+    if (render::rotates(widget))
+        return luaL_error(L, "InsertText is disabled with rotateOnLimit");
     const WidgetBinding& binding = bindingOf(L);
-    binding.textValues().insertLine(widget, indexArgument(L, 2), textArgument(L, 3));
+    binding.textValues().insertLine(widget, indexArgument(L, 2), lineArgument(L, 3));
     binding.registry().touch();
     return 0;
 }
 
-// "Максимальное количество элементов в контейнере."
-//
-// The client's own ceiling, not a fixture's: a text container holds a fixed
-// number of lines and drops the oldest past it. Named here rather than left as
-// a magic number, and the same for every container because the client's is.
-constexpr lua_Integer kTextContainerElementLimit = 1000;
-
 int wGetElementLimit(lua_State* L) {
-    static_cast<void>(checkWidget(L, 1));
-    lua_pushinteger(L, kTextContainerElementLimit);
+    lua_pushinteger(L, render::elementLimit(checkWidget(L, 1)));
     return 1;
 }
 

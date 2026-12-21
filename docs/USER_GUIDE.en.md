@@ -29,7 +29,7 @@ On Windows, choose **Help ▸ Check for updates…**. If the primary server is u
 the editor checks GitHub Releases. It verifies the Ed25519 signature and version of the
 `.aouiupd` package before installation. If either check fails, installation stops.
 To verify the signature manually, use your existing installation to run
-`aas.exe --verify-update AllodsAddonStudio-0.49.0-windows-x64.aouiupd`.
+`aas.exe --verify-update AllodsAddonStudio-0.50.0-windows-x64.aouiupd`.
 Use `aouieditor.exe` in version 0.48.0. This signature covers only the update package.
 The release notes list SHA-256 checksums for all five files.
 
@@ -396,6 +396,59 @@ button with a line-by-line comparison of the buffer against the file on disk. Th
 diff and cannot have one -- its "before" is a tree of files, not a text -- so it honestly
 shows the number of edits since the last save. The same Diff button appears in the "files
 changed on disk" strip whenever the editor holds an unsaved script.
+
+### Forge dependencies
+
+Open an addon and select **View → Dependencies**. For a project without
+`forge.json`, choose **Create forge.json**, then **Preview** and **Apply**.
+Select **Add**, enter `Alfa-ao/DnDManager` and tag `v1.5.0`, then preview again.
+Save your edits and stop the emulator before applying.
+
+**Check** compares local files, Lua order in AddonDesc and the revisions in
+`Packages/packages.json`. Double-click a library to open the repository.
+Leave the project field blank for **Update** to check all direct dependencies.
+Preview the proposed changes to compare revisions. Check, opening a project
+and F5 work without downloading libraries.
+
+```sh
+aas --deps init MyAddon
+aas --deps add MyAddon Alfa-ao/DnDManager --tag v1.5.0 --dry-run
+aas --deps add MyAddon Alfa-ao/DnDManager --tag v1.5.0
+aas --deps check MyAddon --json
+aas --deps install MyAddon
+aas --deps update MyAddon --dry-run
+aas --deps remove MyAddon Alfa-ao/DnDManager
+aas --deps rollback MyAddon
+aas --deps restore MyAddon --offline
+```
+
+A short project name selects public GitHub. For GitLab use a project URL such as
+`https://gitlab.timurlyashev.su/ltr/oUF-Allods` with `--tag v1.1.1`.
+The selected revision must include a `Library` forge.json.
+Manual installation remains available. Avoid loading duplicate copies of Ace or oUF.
+
+Commit both JSON files and AddonDesc. Install uses pinned commits. Offline restore
+requires the local archive cache, configurable via `AAS_DEPS_CACHE`. A dry run may
+populate this cache without writing to the addon. If a tag moves, compare SHAs
+before repeating the command with `--accept-retag`. Move locally edited files
+aside before replacing them. For legacy locks, install the original revision
+first to verify file contents. Keep the last-operation backup
+`.aas/forge-undo.json` out of version control.
+
+The CLI also accepts `--source gitlab.timurlyashev.su` with a short project
+name. To install oUF `v1.1.1` and its dependency LibAce `v2.2.3`,
+run the following command and repeat without `--dry-run` after reviewing the plan.
+
+```sh
+aas --deps add MyAddon ltr/oUF-Allods --source gitlab.timurlyashev.su --tag v1.1.1 --dry-run
+```
+
+`--check-release` checks the dependencies declared by an addon. Add new local
+scripts to `forge.json` before installing packages. A larger numeric priority
+loads first. Scripts with equal priority keep their declaration order within
+each package. The editor preserves the spelling of unchanged parts of UTF-8
+descriptors when it can verify the result. Changes to a UTF-16 or Windows-1251
+descriptor convert the file to UTF-8.
 
 ### Generate AddonDesc
 
@@ -1212,6 +1265,23 @@ The window is non-modal, so you can walk the tree without closing it.
 ---
 
 ## 10. The addon emulator
+
+### Live tree
+
+After F5, open **Emulator → Live tree**. Search by name, ID, path or DnD.
+Select a row to highlight its bounds on the canvas. JSON exports include the
+owner, XDB source, bounds where available, drag registrations and a `truncated`
+flag. In a shared session the console filters by addon and the crossings table
+shows the latest payload. Variable expansion detects cycles and limits depth.
+
+Explicit `/Mods/SampleCommon/…` entries run in ScriptFileRefs order even with
+`useCommonScripts=false`. Pass `--common` with the SampleCommon directory on
+the CLI. Automatic bootstrap skips redundant references to scripts it loaded.
+
+A middle-click triggers `reactionWheelClick` on a button variant. Use
+`ui.middleClick(widget)` in a frame test. Record and replay preserve the
+button. The editor keeps the `mergePolicy` field on resource groups when saving.
+The emulator does not apply merge rules.
 
 The **Emulator** dock and menu run an addon's Lua scripts inside the editor, against a copy
 of its own widget graph, with no game client involved. The edit → save → "Reload" in the
@@ -2732,27 +2802,49 @@ like the game" checkbox turns on the engine's documented behaviour in full (the 
 clipping is ON BY DEFAULT, which is exactly why 61 widgets in the corpus set it to false). A
 click on the clipped-away part does not land -- what you cannot see, you cannot press.
 
-**List containers carve out these deliberately.** The engine's internal `__Border` and
+**Scrolling lists (`WidgetScrollableContainer`).** The engine's internal `__Border` and
 `__Content` widgets are not synthesized; elements become direct children of the container. The
 scrollbar does answer to its engine name `__ScrollBar`, as in the client, and the wheel over a
 list scrolls it even with no reaction declared -- but the scrollbar itself does not move and
-cannot be dragged. An element limit is not supported (`GetElementLimit` answers "no limit"): no
-XDB the editor reads carries such a field. A hidden element **keeps its place** in the flow --
+cannot be dragged. The `elementsLimit` field sets the capacity. For missing or nonpositive
+limits, `GetElementLimit()` returns zero. The `elementFixedSize` field fixes the
+extent along the growth axis, excluding spacing. A hidden element **keeps its place** in the flow --
 the editor does not hide invisible widgets at all, or half the addons would look empty. A
 reposition is always immediate, so `ForceReposition` changes nothing.
 
-**The text container (`WidgetTextContainer`) is a list too -- of lines.** `PushBackText` /
-`PushFrontText` / `PushBackValuedText` / `PushFrontValuedText` / `InsertText` put a line in (a
-`ValuedText` goes in already substituted), `RemoveAt` / `PopFront` / `PopBack` /
-`RemoveItems` take lines out, `GetElementCount` counts them, and the canvas draws them one
-under another through the container's format file. `GetElementLimit` answers 1000, but past
-that number a run does not drop the oldest lines by itself.
+**Text containers (`WidgetTextContainer`).** Use `PushBackText`, `PushFrontText`
+and `InsertText` to add rows. Each `WString` uses its own copy of the container
+template from `formatFileRef`, with the string substituted into `defaultTag`.
+Each `ValuedText` keeps its own markup, nested values, colours and font sizes
+at insertion time. Editing the original object later leaves the row unchanged.
+The deprecated `PushBackValuedText` and `PushFrontValuedText` methods also work.
+
+Use `RemoveAt`, `PopFront`, `PopBack` or `RemoveItems` to remove rows.
+`GetElementCount` counts elements, including those spanning several lines.
+With `rotateOnLimit=true` a push
+over capacity evicts the opposite line and `InsertText` is disabled. Overflow
+without rotation raises an error. Fixed text spacing applies vertically.
+
+At runtime, `__Border` and its child `__Content` are accessible. For example,
+read the full height of a vertical text container's contents even when the
+viewport has a height limit.
+
+```lua
+local content = lines:GetChildChecked("__Border"):GetChildChecked("__Content")
+lines:ForceReposition()
+local height = content:GetPlacementPlain().sizeY
+```
+
+The height updates when rows are added or removed. It includes the intervals
+between rows and uses either the fixed row height or text measured at the
+available width using each element's fonts. The `elementsInterval` gap applies
+only between elements. Metrics depend on the fonts installed on the computer.
 
 **Two warnings are about the addon, not about the emulator.** The emulator runs the DEBUG half
 of the client's shared scripts (the sample distribution ships `---BEGIN_DEBUG---` blocks
 active) while the live client strips it, so it is stricter. `widgetcore::GetChildChecked Error:
-Recursive search is no longer supported` means the addon passes a third argument the client
-stopped accepting long ago; `CreateChildByDesc Warning: Already contain widget with same name,
+Recursive search is no longer supported` means the addon passes a deprecated third argument.
+The 18.0 client still supports recursive search. The warning `CreateChildByDesc Warning: Already contain widget with same name,
 link will be lost` means two children under one parent share a name and the first link is
 gone. Both are worth fixing in the addon.
 
@@ -2881,7 +2973,7 @@ For separate left-button phases use `ui.press(widget)` and `ui.release(widget)`.
 A button with `ReactionOnUp` fires on release over the same button. A drag,
 `ui.cancel()` or a replacement under the cursor cancels the click.
 
-Pass a live widget or its unique path to `ui.click`, `ui.rightClick`, `ui.wheel`,
+Pass a live widget or its unique path to `ui.click`, `ui.rightClick`, `ui.middleClick`, `ui.wheel`,
 `ui.drag`, `ui.beginDrag` and `ui.position`. A handle distinguishes repeated tabs.
 Gestures still check the visible centre and coverage counts each instance.
 `ui.chat("/mbm")` enters a chat line, including journal recording and replay.
@@ -3092,9 +3184,10 @@ aas --api-stubs [<out.lua>] [--report]  # LuaCATS API stubs for lua-language-ser
 aas --api-names [<out.txt>]             # the emulator's API name list
 ```
 
-- `--lint-std` reads the globals off the **emulator's working environment**, not off the API
-  list: the sandbox has names no card mentions (`AddonBase`, `table.nkeys`, `math.clamp`,
-  `mainForm`, `ADDON_NAME`). Libraries come out with their fields, so a typo in an API
+- `--lint-std` reads globals from the **emulator's working environment**, including
+  `AddonBase`, `table.nkeys`, `table.isempty`, `math.clamp`, `mainForm` and `ADDON_NAME`.
+  The function `table.isempty(t)` checks for the absence of all keys, including string keys,
+  even with automatic common scripts disabled. Libraries include their fields, so a typo in an API
   function's name is caught by the gate rather than in the game. `coroutine` stays out of the
   std: the client's Lua runtime documentation (`LuaApiRuntime`) lists it among what the
   client removes, although the emulator's LuaJIT opens it.
@@ -3241,6 +3334,7 @@ aas --export-addon MyAddon MyAddon.pak  # or MyAddon.zip
 aas --convert-texture <img.png|jpg|psd> <out.(UITexture).xdb> [DXT1|DXT5] [--mips]
 aas --export-texture  <in.(UITexture).xdb> <out.png>
 aas --convert-sounds  <outDir> <project> <group> [--vorbis|--mp3|--pcm] [--quality N] [--mono] [--bitrate N] <audio…>
+aas --deps        check <addon folder> [--json]        # offline Forge check
 aas --validate    <AddonDesc.xdb|folder> [--strict]     # CI validator (exit 0/1/2)
 aas --screenshot  <AddonDesc.xdb|folder> <out.png> [WxH]  # offscreen form render
 ```

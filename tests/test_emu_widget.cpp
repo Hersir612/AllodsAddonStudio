@@ -3,16 +3,20 @@
 // flat placement table.
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <span>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
+#include <QColor>
+#include <QImage>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
 
@@ -30,6 +34,7 @@
 #include "model/ref.h"
 #include "model/textures.h"
 #include "model/ui_addon.h"
+#include "model/ui_related.h"
 #include "model/value_types.h"
 #include "model/widget_align.h"
 #include "model/widget_layer.h"
@@ -102,6 +107,12 @@ private slots:
     void theWidgetMethodsThatAskAboutTheGraphAndPaintIt();
     void theCaretAndWhatItEditsInAnEditLine();
     void somebodyTypingReachesTheFocusedField();
+    void textLimitsAndRotation();
+    void textContainerMeasuresContent();
+    void textContainerWrapsToWidth();
+    void textContainerKeepsRowFormats();
+    void textContainerRotatesStyledRows();
+    void textContainerClampsNegativeRowHeight();
     void theLastEighteenMethodsComeOffTheWall();
     void textStylesOverrideOneInstance();
     void sharedSizingChildrenAreInternalInEveryInstance();
@@ -1614,6 +1625,288 @@ void TestEmuWidget::theCaretAndWhatItEditsInAnEditLine() {
                                QStringLiteral("<r name=\"what\"/>")}));
 }
 
+void TestEmuWidget::textContainerMeasuresContent() {
+    auto* lines = keep(std::make_unique<model::WidgetTextContainer>());
+    lines->Name = "Lines";
+    lines->Placement.X.Size = 240.0F;
+    lines->Placement.Y.Sizing = model::WidgetSizing::WIDGET_SIZING_INTERNAL;
+    lines->Placement.Y.MaxSize = 25.0F;
+    lines->elementFixedSize = 18.0F;
+    lines->elementsInterval = 2;
+    m_form->Children.push_back({.target = lines, .href = {}});
+    const auto runtime = start(QStringLiteral(R"lua(
+        local lines = mainForm:GetChildChecked("Lines")
+        local nested = assert(mainForm:GetChildUnchecked("__Content", true))
+        local border = assert(lines:GetChildUnchecked("__Border"))
+        local content = border:GetChildChecked("__Content")
+        assert(nested == content)
+        assert(not pcall(border.SetName, border, "renamed"))
+        assert(not pcall(content.SetName, content, "renamed"))
+        assert(content:GetParent() == border and border:GetParent() == lines)
+        assert(lines:GetChildChecked("__Border") == border)
+        assert(lines:GetChildUnchecked("__Content", true) == content)
+        assert(#lines:GetNamedChildren() == 1)
+        assert(content:GetPlacementPlain().sizeY == 0)
+        lines:PushBackText(userMods.ToWString("first"))
+        lines:ForceReposition()
+        assert(content:GetPlacementPlain().sizeY == 18)
+        lines:PushFrontText(userMods.ToWString("second"))
+        lines:ForceReposition(true)
+        assert(content:GetPlacementPlain().sizeY == 38)
+        assert(border:GetPlacementPlain().sizeY == 25)
+        assert(content:GetPlacementPlain().sizeX == 240)
+        lines:RemoveItems()
+        assert(content:GetPlacementPlain().sizeY == 0)
+    )lua"));
+    QVERIFY2(m_lastError.isEmpty(), qPrintable(m_lastError));
+    QVERIFY(runtime);
+    QVERIFY(lines->Children.empty());
+}
+
+void TestEmuWidget::textContainerWrapsToWidth() {
+    auto* lines = keep(std::make_unique<model::WidgetTextContainer>());
+    lines->Name = "Wrapping";
+    lines->Placement.X.Size = 600.0F;
+    lines->Placement.Y.Sizing = model::WidgetSizing::WIDGET_SIZING_INTERNAL;
+    m_form->Children.push_back({.target = lines, .href = {}});
+    const auto runtime = start(QStringLiteral(R"lua(
+        local lines = mainForm:GetChildChecked("Wrapping")
+        local content = lines:GetChildChecked("__Border"):GetChildChecked("__Content")
+        lines:PushBackText(userMods.ToWString("one two three four five six seven eight"))
+        lines:ForceReposition()
+        local before = content:GetPlacementPlain().sizeY
+        assert(before > 0)
+        local placement = lines:GetPlacementPlain()
+        placement.sizeX = 64
+        lines:SetPlacementPlain(placement)
+        lines:ForceReposition()
+        assert(content:GetPlacementPlain().sizeY > before)
+        lines:RemoveItems()
+        lines:ForceReposition()
+        assert(content:GetPlacementPlain().sizeY == 0)
+    )lua"));
+    QVERIFY2(m_lastError.isEmpty(), qPrintable(m_lastError));
+    QVERIFY(runtime);
+}
+
+void TestEmuWidget::textContainerKeepsRowFormats() {
+    const QTemporaryDir files;
+    QVERIFY(files.isValid());
+    const auto dir = io::toPath(files.path());
+    QVERIFY(io::writeTextFile(
+        dir / "format.txt",
+        QStringLiteral(
+            R"(<html><log fontsize="14" color="0xFFFF0000">[<r name="text"/>]</log></html>)"),
+        io::TextEncoding::Utf16LE));
+    auto* const lines = keep(std::make_unique<model::WidgetTextContainer>());
+    lines->Name = "Mixed";
+    lines->Placement.X.Size = 480.0F;
+    lines->Placement.Y.Sizing = model::WidgetSizing::WIDGET_SIZING_INTERNAL;
+    lines->elementsInterval = 5;
+    auto* const prototype = keep(std::make_unique<model::WidgetTextContainer>());
+    prototype->directory = dir;
+    prototype->defaultTag = "text";
+    prototype->formatFileRef.href = "format.txt";
+    lines->Header.Prototype.target = prototype;
+    m_form->Children.push_back({.target = lines, .href = {}});
+    auto* const css = keep(std::make_unique<model::WidgetCss>());
+    css->Id = "Test";
+    model::WidgetCssSelector highlight;
+    highlight.Name = "yellow";
+    highlight.Items.push_back({.Key = "color", .Value = "0xFFFFFF00"});
+    highlight.Items.push_back({.Key = "fontsize", .Value = "31"});
+    css->Selectors.push_back(highlight);
+    m_addon->styleSheets.push_back({.target = css, .href = {}});
+    const auto runtime = start(QStringLiteral(R"lua(
+        local lines = mainForm:GetChildChecked("Mixed")
+        local w = userMods.ToWString
+        local inner = common.CreateValuedText{
+            format = w('<html fontsize="19"><r name="msg"/></html>'),
+            msg = w("A  <B> & C")
+        }
+        local outer = common.CreateValuedText{
+            format = w('<html><span color="0xFF00FF00"><r name="body"/></span></html>'),
+            body = inner
+        }
+        local css = common.CreateValuedText{
+            format = w('<html><log><rs class="class"><r name="msg"/></rs></log></html>'),
+            class = "yellow", msg = w("Gold")
+        }
+        lines:PushBackText(w("one"))
+        lines:PushBackText(css)
+        lines:InsertText(1, outer)
+        lines:PushBackText(w("last"))
+        local literal = common.CreateValuedText()
+        literal:SetPlainText(w("A  B\nC"))
+        local wrapped = common.CreateValuedText{
+            format = w('<html color="0xFF0000FF"><r name="data"/></html>'),
+            data = literal
+        }
+        lines:PushBackText(wrapped)
+        css:SetClassVal("class", "other")
+        css:SetVal("msg", w("changed"))
+        outer:SetPlainText(w("changed"))
+        assert(lines:GetElementCount() == 5)
+    )lua"));
+    QVERIFY2(m_lastError.isEmpty(), qPrintable(m_lastError));
+    QVERIFY(runtime);
+    const auto* live =
+        dynamic_cast<const model::WidgetTextContainer*>(sandboxWidget(*runtime, "Mixed"));
+    QVERIFY(live);
+    render::TextContext context;
+    context.runtimeLines = runtime->linesHook();
+    context.styles = runtime->styles().effective();
+    const auto block = render::resolveContainerText(*live, context);
+    QCOMPARE(block.rows.size(), std::size_t{5});
+    QCOMPARE(block.text, QStringLiteral("[one]\nA  <B> & C\nGold\n[last]\nA  B\nC"));
+    QCOMPARE(block.rows.at(0).style.pixelSize, 14);
+    QCOMPARE(block.rows.at(1).style.pixelSize, 19);
+    QCOMPARE(block.rows.at(2).style.pixelSize, 31);
+    QCOMPARE(block.rows.at(3).style.pixelSize, 14);
+    const auto scale = runtime->layout().geometry().pixelsPerUnit();
+    const auto measure = [scale](const render::ResolvedText& text) {
+        return render::measureText(text, {480, 400}, scale).fullHeight;
+    };
+    qreal height = 20.0 * double{scale};
+    for (const auto& row : block.rows)
+        height += measure(row);
+    QCOMPARE(measure(block), height);
+    const auto rect = runtime->layout().rectOf(*live);
+    QVERIFY(rect);
+    QCOMPARE(rect->h, static_cast<float>(height / double{scale}));
+
+    // Inspect the output, including the two unpainted gaps around the CSS row.
+    const auto image = render::rasterizeTextImage(block, 480, 300, 1.0F);
+    const std::array colours{QColor(Qt::red), QColor(Qt::green), QColor(Qt::yellow),
+                             QColor(Qt::red), QColor(Qt::blue)};
+    int top = 0;
+    for (const auto& [row, colour] : std::views::zip(block.rows, colours)) {
+        const int bottom = top + qRound(render::measureText(row, {480, 300}, 1.0F).fullHeight);
+        QVERIFY(bottom + 5 <= image.height());
+        bool hasInk = false;
+        for (int y = top; y < bottom + 5; ++y)
+            for (int x = 0; x < image.width(); ++x) {
+                const auto pixel = image.pixelColor(x, y);
+                if (pixel.alpha() < 128)
+                    continue;
+                QVERIFY(y < bottom);
+                QCOMPARE(pixel.rgb(), colour.rgb());
+                hasInk = true;
+            }
+        QVERIFY(hasInk);
+        top = bottom + 5;
+    }
+}
+
+void TestEmuWidget::textContainerRotatesStyledRows() {
+    auto* const lines = keep(std::make_unique<model::WidgetTextContainer>());
+    lines->Name = "Log";
+    lines->elementsLimit = 3;
+    lines->rotateOnLimit = true;
+    lines->elementFixedSize = 24.0F;
+    lines->elementsInterval = 3;
+    m_form->Children.push_back({.target = lines, .href = {}});
+    const auto runtime = start(QStringLiteral(R"lua(
+        local lines = mainForm:GetChildChecked("Log")
+        local w = userMods.ToWString
+        local function row(label, color)
+            return common.CreateValuedText{
+                format = w('<html><span color="' .. color .. '"><r name="label"/></span></html>'),
+                label = w(label)
+            }
+        end
+        lines:PushBackText(w("evict"))
+        lines:PushBackValuedText(row("middle", "0xFF0000FF"))
+        lines:PushBackText(w("remove"))
+        lines:PushBackText(row("last", "0xFFFF0000"))
+        lines:RemoveAt(1)
+        lines:PushFrontValuedText(row("evict", "0xFF000000"))
+        lines:PopFront()
+        lines:PushFrontText(row("first", "0xFF00FF00"))
+    )lua"));
+    QVERIFY2(m_lastError.isEmpty(), qPrintable(m_lastError));
+    QVERIFY(runtime);
+    const auto* live =
+        dynamic_cast<const model::WidgetTextContainer*>(sandboxWidget(*runtime, "Log"));
+    QVERIFY(live);
+    render::TextContext context;
+    context.runtimeLines = runtime->linesHook();
+    const auto block = render::resolveContainerText(*live, context);
+    QCOMPARE(block.text, QStringLiteral("first\nmiddle\nlast"));
+    QCOMPARE(block.rows.size(), std::size_t{3});
+    QCOMPARE(block.rows.at(0).style.color, QColor(Qt::green));
+    QCOMPARE(block.rows.at(1).style.color, QColor(Qt::blue));
+    QCOMPARE(block.rows.at(2).style.color, QColor(Qt::red));
+    QCOMPARE(render::measureText(block, {200, 30}, 1.0F).fullHeight, 78.0);
+    QCOMPARE(runtime->textValues().value(*live, {}), block.text);
+}
+
+void TestEmuWidget::textContainerClampsNegativeRowHeight() {
+    auto* const lines = keep(std::make_unique<model::WidgetTextContainer>());
+    lines->Name = "NegativeHeight";
+    lines->Placement.X.Size = 240.0F;
+    lines->Placement.Y.Sizing = model::WidgetSizing::WIDGET_SIZING_INTERNAL;
+    lines->elementsInterval = 7;
+    lines->elementFixedSize = -4.0F;
+    m_form->Children.push_back({.target = lines, .href = {}});
+    const auto runtime = start(QStringLiteral(R"lua(
+        local lines = mainForm:GetChildChecked("NegativeHeight")
+        lines:PushBackText(userMods.ToWString("A"))
+        lines:PushBackText(userMods.ToWString("B"))
+        local content = lines:GetChildChecked("__Border"):GetChildChecked("__Content")
+        assert(content:GetPlacementPlain().sizeY == 7)
+    )lua"));
+    QVERIFY2(m_lastError.isEmpty(), qPrintable(m_lastError));
+    QVERIFY(runtime);
+    const auto* live =
+        dynamic_cast<const model::WidgetTextContainer*>(sandboxWidget(*runtime, "NegativeHeight"));
+    QVERIFY(live);
+    const auto rect = runtime->layout().rectOf(*live);
+    QVERIFY(rect);
+    QCOMPARE(rect->h, 7.0F);
+    render::TextContext context;
+    context.runtimeLines = runtime->linesHook();
+    const auto block = render::resolveContainerText(*live, context);
+    QCOMPARE(render::measureText(block, {240, 40}, 1.0F).fullHeight, 7.0);
+}
+
+void TestEmuWidget::textLimitsAndRotation() {
+    auto* rotating = keep(std::make_unique<model::WidgetTextContainer>());
+    rotating->Name = "Rotating";
+    rotating->elementsLimit = 15;
+    rotating->rotateOnLimit = true;
+    auto* fixed = keep(std::make_unique<model::WidgetTextContainer>());
+    fixed->Name = "Limited";
+    fixed->elementsLimit = 1;
+    for (auto* widget : {rotating, fixed})
+        m_form->Children.push_back(model::Ref<model::Widget>{.target = widget, .href = {}});
+    const auto runtime = start(QStringLiteral(R"lua(
+        local lines = mainForm:GetChildChecked('Rotating')
+        local text = userMods.ToWString
+        assert(lines:GetElementLimit() == 15)
+        assert(not pcall(lines.InsertText, lines, 0, text('x')))
+        for i = 1, 16 do lines:PushFrontText(text(tostring(i))) end
+        assert(lines:GetElementCount() == 15)
+        lines:PushBackText(text('end'))
+        assert(lines:GetElementCount() == 15)
+        local fixed = mainForm:GetChildChecked('Limited')
+        fixed:PushFrontText(text('one'))
+        assert(not pcall(fixed.PushBackText, fixed, text('two')))
+        assert(not pcall(fixed.InsertText, fixed, 0, text('two')))
+        assert(fixed:GetElementCount() == 1)
+        fixed:RemoveItems()
+        fixed:InsertText(0, common.CreateValuedText{format=text('<html>three</html>')})
+    )lua"));
+    QVERIFY2(m_lastError.isEmpty(), qPrintable(m_lastError));
+    const auto* limited = sandboxWidget(*runtime, "Limited");
+    QVERIFY(limited != nullptr);
+    QCOMPARE(runtime->textValues().value(*limited, QStringView{}), QStringLiteral("three"));
+    const auto* lines = sandboxWidget(*runtime, "Rotating");
+    QVERIFY(lines != nullptr);
+    QCOMPARE(runtime->textValues().value(*lines, QStringView{}),
+             QStringLiteral("15\n14\n13\n12\n11\n10\n9\n8\n7\n6\n5\n4\n3\n2\nend"));
+}
+
 // The last eighteen: the 3D view's attachments, the text view's three drawing
 // flags and its measured rectangle, the text container's scroll ends and its
 // insert, and the edit box's scrollbar.
@@ -1668,7 +1961,7 @@ void TestEmuWidget::theLastEighteenMethodsComeOffTheWall() {
         // A position past the end appends rather than losing the text.
         "lines:InsertText(99, userMods.ToWString('последняя'))\n"
         "assert(lines:GetElementCount() == 4, 'a far position lost the line')\n"
-        "assert(lines:GetElementLimit() > 0, 'a container with no ceiling')\n"
+        "assert(lines:GetElementLimit() == 0, 'unexpected text limit')\n"
         // "Если контейнер не скроллируется, то всегда true" -- both at once.
         "assert(lines:GetMaxContainerOffset() == 0, 'it scrolls somewhere')\n"
         "assert(lines:IsSliderMin() == true and lines:IsSliderMax() == true, 'both ends')\n"

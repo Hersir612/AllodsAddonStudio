@@ -377,6 +377,9 @@ struct RunHooks {
         float offset = 0.0F; // as the script asked; the flow clamps it
     };
     std::function<ContainerState(const model::Widget&)> containerState{};
+    // Full height at the resolved width, before clipping or MinSize/MaxSize.
+    using IntrinsicHeight = std::function<std::optional<float>(const model::Widget&, float)>;
+    IntrinsicHeight intrinsicHeight{};
     // A runtime can keep a previously positioned rectangle until Reposition.
     // An empty result means the widget has yet to receive its first position.
     std::function<std::optional<Rect>(const model::Widget&, Rect)> position{};

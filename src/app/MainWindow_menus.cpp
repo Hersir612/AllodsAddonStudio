@@ -311,10 +311,11 @@ void MainWindow::addPanelMenus(QMenu& view) {
     // it forward instead.
     QMenu* panels = view.addMenu(tr("&Panels"));
     for (ads::CDockWidget* const dock :
-         {m_treeDock,   m_editorDock,  m_textureDock,   m_scriptDock,  m_propsDock,
-          m_paletteDock, m_referenceDock, m_pakDock,     m_outputDock,  m_issuesDock,
-          m_emuDock,    m_soundDock,   m_textDock,      m_diffDock,    m_localeDock,
-          m_historyDock, m_usagesDock, m_searchDock,    m_corpusDock,  m_apiHelpDock}) {
+         {m_treeDock,    m_editorDock,    m_textureDock, m_scriptDock, m_propsDock,
+          m_paletteDock, m_referenceDock, m_pakDock,     m_outputDock, m_issuesDock,
+          m_emuDock,     m_soundDock,     m_textDock,    m_diffDock,   m_localeDock,
+          m_historyDock, m_usagesDock,    m_searchDock,  m_corpusDock, m_dependenciesDock,
+          m_apiHelpDock}) {
         if (isDockPermanent(*dock))
             panels->addAction(dock->windowTitle(), this, [this, dock] { showDock(dock); });
         else

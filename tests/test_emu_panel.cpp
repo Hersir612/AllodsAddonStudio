@@ -93,6 +93,7 @@ class EmuPanelTest : public QObject {
 
 private slots:
     void theListIsTheDocumentedOne();
+    void liveTreeTracksRuntimeInstances();
     void matchingIsBySubstringAndCaseBlind();
     void anUndocumentedNameIsRecognisedAsSuch();
     void briefsComeFromTheApiCards();
@@ -157,6 +158,39 @@ struct Probe {
 };
 
 } // namespace
+
+void EmuPanelTest::liveTreeTracksRuntimeInstances() {
+    Probe probe;
+    aoui::model::WidgetPanel seed;
+    seed.Name = "Seed";
+    probe.form->Children.push_back({.target = &seed, .href = {}});
+    EmulatorSession session;
+    EmulatorPanel panel;
+    panel.setSession(&session);
+    QVERIFY(session.start(*probe.addon));
+    const auto* run = session.runtime();
+    QVERIFY(run);
+    const QByteArray create = R"(
+        local seed = mainForm:GetChildChecked('Seed')
+        local item = mainForm:CreateChildByDesc(seed:GetWidgetDesc())
+        item:SetName('Dynamic')
+        item:DNDRegister(4242, true)
+        rawset(_G, "DnDManager", {_widgets = {[4242]={limitsX={min=150,max=1000}, configName='DnD:Panel'}}})
+        userMods.SetGlobalConfigSection(common.GetAddonName(), {['DnD:Panel'] = {posX=123}})
+    )";
+    QVERIFY(run->vm().run(std::span<const char>(create), "create"));
+    const auto journal = session.journalText();
+    const auto bytes = panel.liveTreeJson();
+    QVERIFY(bytes.contains("Dynamic"));
+    QVERIFY(bytes.contains("limitsX"));
+    QVERIFY(bytes.contains("posX"));
+    QCOMPARE(session.journalText(), journal);
+    const QByteArray destroy = "mainForm:GetChildChecked('Dynamic'):DestroyWidget()";
+    QVERIFY(run->vm().run(std::span<const char>(destroy), "destroy"));
+    QVERIFY(!panel.liveTreeJson().contains("Dynamic"));
+    session.stop();
+    QVERIFY(!panel.liveTreeJson().contains("Seed"));
+}
 
 // The canvas' half of the keyboard. Tab used to be Qt's (the widget focus
 // chain) and Enter/Esc the window's; in Play they are the run's -- and the
@@ -741,7 +775,7 @@ void EmuPanelTest::aStoppedFrameOffersItsTablesForOpening() {
     // for an addon, and beside the point here.
     const auto vm = aoui::emu::LuaVm::create(aoui::emu::GlobalGuard::Off);
     QVERIFY(vm.has_value());
-    const QByteArray chunk("held = {count = 7, inner = {deep = 'yes'}}\n");
+    const QByteArray chunk("held = {count = 7, inner = {deep = 'yes'}} held.inner.back = held\n");
     QVERIFY((*vm)->run(std::span<const char>(chunk.constData(),
                                              static_cast<std::size_t>(chunk.size())),
                        "test")
@@ -790,7 +824,10 @@ void EmuPanelTest::aStoppedFrameOffersItsTablesForOpening() {
             nested = row->child(at);
     QVERIFY(nested != nullptr);
     vars->expandItem(nested);
-    QCOMPARE(nested->childCount(), 1);
+    QCOMPARE(nested->childCount(), 2);
+    const auto back = vars->findItems("*cycle*", Qt::MatchWildcard | Qt::MatchRecursive, 2);
+    QCOMPARE(back.size(), 1);
+    QCOMPARE(back.front()->childCount(), 0);
 
     panel.clearStop(); // the run moved on: nothing of it stays on screen
     QCOMPARE(vars->topLevelItemCount(), 0);
@@ -1270,6 +1307,7 @@ void EmuPanelTest::aSetRunsSeveralAddonsInOneWorld() {
     Probe first;
     Probe second;
     second.addon->Name = "Peer";
+    QString source;
     EmulatorSession session;
     // No peers on disk here: the primary alone still makes a SET, which is the
     // property under test -- the machinery, not the corpus.
@@ -1304,6 +1342,23 @@ void EmuPanelTest::aSetRunsSeveralAddonsInOneWorld() {
     QVERIFY(session.journalText().isEmpty());
     // Nothing crossed: one addon has nobody to send to.
     QVERIFY(session.crossings().empty());
+    connect(&session, &EmulatorSession::logged, &session, [&](const aoui::emu::LogLine& line) {
+        if (line.text == "probe-source")
+            source = session.logSource();
+    });
+    const QByteArray payload = R"(
+        LogInfo("probe-source")
+        local p = {nested = {answer = 42}}
+        common.SendEvent("SCRIPT_INSPECT", p)
+        p.nested.answer = 10
+    )";
+    QVERIFY(session.runtime()->vm().run(std::span<const char>(payload), "send"));
+    QCOMPARE(source, QStringLiteral("PanelProbe"));
+    QVERIFY(session.logSource().isEmpty());
+    session.stepFrame();
+    const auto crossings = session.crossings();
+    QCOMPARE(crossings.size(), std::size_t{1});
+    QVERIFY(crossings.front().latest.contains("42"));
 
     // A member that does not exist is not shown: the caller is a combo, and a
     // combo can be stale.

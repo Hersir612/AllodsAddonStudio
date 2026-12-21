@@ -16,6 +16,7 @@
 #include <QTextStream>
 
 #include "app/bundled_fonts.h"
+#include "app/dependencies.h"
 #include "cli/cli.h"
 #include "cli/modes.h"
 #include "io/texture_source.h"
@@ -36,6 +37,9 @@ struct CliMode {
 };
 
 constexpr std::array kCliModes{
+    CliMode{.name = "--deps",
+            .summary = "init|check|install|add|update|remove|restore|rollback <addon> [owner/repo] "
+                       "[--tag vX] [--dry-run] [--offline] [--json]"},
     CliMode{.name = "--emulate", .summary = "run an addon, or a corpus of them, as the game would"},
     CliMode{.name = "--api-conformance",
             .summary = "test Lua API contracts [--subsystem NAME] [--card SYMBOL] [--json]"},
@@ -194,12 +198,12 @@ std::optional<int> runHeadless(int& argc, char** argv) {
             const QStringList a = QCoreApplication::arguments();
             return screenshotAddon(a, a.value(2), a.value(3), a.value(4));
         }
-        if (cmd == "--gen-update-key" || cmd == "--make-update" || cmd == "--verify-update" ||
-            cmd == "--convert-texture" || cmd == "--convert-sounds" || cmd == "--export-texture" ||
-            cmd == "--check-release" || cmd == "--export-addon" || cmd == "--validate" ||
-            cmd == "--emulate" || cmd == "--api-coverage" || cmd == "--api-conformance" ||
-            cmd == "--lint-std" || cmd == "--api-names" || cmd == "--api-stubs" ||
-            cmd == "--plugins-check") {
+        if (cmd == "--deps" || cmd == "--gen-update-key" || cmd == "--make-update" ||
+            cmd == "--verify-update" || cmd == "--convert-texture" || cmd == "--convert-sounds" ||
+            cmd == "--export-texture" || cmd == "--check-release" || cmd == "--export-addon" ||
+            cmd == "--validate" || cmd == "--emulate" || cmd == "--api-coverage" ||
+            cmd == "--api-conformance" || cmd == "--lint-std" || cmd == "--api-names" ||
+            cmd == "--api-stubs" || cmd == "--plugins-check") {
             std::unique_ptr<QCoreApplication> cli;
             if (cmd == "--check-release" || cmd == "--emulate" || cmd == "--validate" ||
                 cmd == "--api-conformance") {
@@ -212,6 +216,8 @@ std::optional<int> runHeadless(int& argc, char** argv) {
             }
             const QStringList a = QCoreApplication::arguments();
             const auto at = [&](int i) { return i < a.size() ? a.at(i) : QString(); };
+            if (cmd == "--deps")
+                return app::deps::command(a.mid(2));
             if (cmd == "--convert-sounds")
                 return convertSounds(a);
             if (cmd == "--gen-update-key")

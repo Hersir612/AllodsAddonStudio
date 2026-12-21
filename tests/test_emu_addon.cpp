@@ -119,6 +119,7 @@ private slots:
     void runsTheHelloWorldSample();
     void loadsTheClientCommonScripts();
     void commonScriptsFollowTheDescriptorsFlag();
+    void explicitCommonScriptsKeepTheirPlace();
     void bootsTheReactionHandlerSample();
     void ticksTheEventHandlerSample();
     void announcesAZoneChange();
@@ -143,6 +144,53 @@ private slots:
     void customStylesFollowLoadingAndTheScriptsEncoding();
     void theSysNameIsOneStringInTheAddonsEncoding();
 };
+
+void TestEmuAddon::explicitCommonScriptsKeepTheirPlace() {
+    const QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    const auto root = io::toPath(tmp.path());
+    const auto common = root / "SampleCommon";
+    writeFile(root / "before.lua", "LogInfo('before')");
+    writeFile(common / "CoreScripts/ClassesImplementation.lua", "LogInfo('common')");
+    writeFile(root / "after.lua", "LogInfo('after')");
+    writeFile(root / "outside.lua", "error('outside SampleCommon')");
+    model::UIAddon addon;
+    addon.Name = "ExplicitCommon";
+    addon.directory = root;
+    declareScript(addon, root, "before.lua");
+    addon.ScriptFileRefs.push_back(
+        {.directory = {},
+         .file = {},
+         .href = "/Mods/SampleCommon/corescripts/ClassesImplementation.lua",
+         .isIngame = true});
+    declareScript(addon, root, "after.lua");
+
+    for (const bool automatic : {false, true}) {
+        addon.userAddonInfo.useCommonScripts = automatic;
+        const auto run = AddonRuntime::create({});
+        QVERIFY(run.has_value());
+        const auto report = (*run)->loadAddon(addon, {.commonScriptsDir = common});
+        QVERIFY(report.ok());
+        QCOMPARE(report.scriptsRun, 2);
+        QCOMPARE(report.commonScriptsRun, 1);
+        const QStringList expected = automatic ? QStringList{"common", "before", "after"}
+                                               : QStringList{"before", "common", "after"};
+        QCOMPARE(textsOf((*run)->transcript()), expected);
+    }
+
+    addon.ScriptFileRefs.push_back({.directory = {},
+                                    .file = {},
+                                    .href = "/Mods/SampleCommon/../outside.lua",
+                                    .isIngame = true});
+    declareScript(addon, root, "missing.lua");
+    const auto run = AddonRuntime::create({});
+    QVERIFY(run.has_value());
+    const auto report = (*run)->loadAddon(addon, {.commonScriptsDir = common});
+    QCOMPARE(report.scriptsMissing, 2);
+    QCOMPARE(report.errors.size(), std::size_t{2});
+    QVERIFY(report.errors.front().message.contains(QStringLiteral("SampleCommon")));
+    QCOMPARE(report.errors.back().message, QStringLiteral("script not found on disk"));
+}
 
 void TestEmuAddon::customStylesFollowLoadingAndTheScriptsEncoding() {
     const QTemporaryDir tmp;

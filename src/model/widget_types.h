@@ -143,6 +143,8 @@ public:
     AOUI_XDB(WidgetContainer)
     Ref<WidgetPanel> border;
     std::optional<WidgetsArrangement> widgetsArrangement;
+    std::optional<int> elementsLimit;
+    std::optional<float> elementFixedSize;
 };
 
 class WidgetScrollableContainer : public WidgetContainer {
@@ -160,6 +162,7 @@ public:
     std::string defaultTag;
     std::optional<int> elementsInterval;
     std::optional<bool> pickObjectsOnly;
+    std::optional<bool> rotateOnLimit;
 };
 
 } // namespace aoui::model

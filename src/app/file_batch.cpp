@@ -77,6 +77,17 @@ std::expected<void, QString> FileBatch::replace(const Path& file, const QByteArr
     return result;
 }
 
+void FileBatch::remove(const Path& file, const QByteArray& before) {
+    include({}, file, before);
+}
+
+std::expected<void, QString> FileBatch::create(const Path& file, const QByteArray& bytes) {
+    auto result = write(file, bytes);
+    if (result)
+        files_.at(file).exclusive = true;
+    return result;
+}
+
 void FileBatch::commit(std::function_ref<void()> verify) {
     if (!job_->error().isEmpty() || job_->canceled())
         return;
@@ -90,7 +101,7 @@ void FileBatch::commit(std::function_ref<void()> verify) {
         const auto valid = [&entry](const Path& path) {
             return entry.directory ? fs::is_directory(path) : fs::is_regular_file(path);
         };
-        if (!valid(entry.staged) || fs::is_symlink(entry.staged))
+        if (!entry.staged.empty() && (!valid(entry.staged) || fs::is_symlink(entry.staged)))
             throw std::runtime_error(io::pathToUtf8(file));
         std::vector<Path> parents;
         for (auto dir = file.parent_path(); !dir.empty() && !fs::exists(dir);
@@ -100,11 +111,12 @@ void FileBatch::commit(std::function_ref<void()> verify) {
             if (fs::create_directory(dir))
                 created_.push_back(dir);
         }
-        if (fs::is_symlink(file) || (fs::exists(file) && !valid(file)))
+        if (fs::is_symlink(file) || (fs::exists(file) && (entry.exclusive || !valid(file))))
             throw std::runtime_error(io::pathToUtf8(file));
         if (fs::exists(file)) {
             entry.backup = folder(file.parent_path()) / "original";
-            fs::permissions(entry.staged, fs::status(file).permissions());
+            if (!entry.staged.empty())
+                fs::permissions(entry.staged, fs::status(file).permissions());
             fs::rename(file, entry.backup);
             entry.moved = true;
         }
@@ -117,6 +129,8 @@ void FileBatch::commit(std::function_ref<void()> verify) {
                 return;
             }
         }
+        if (entry.staged.empty())
+            continue;
         fs::rename(entry.staged, file);
         entry.installed = true;
     }

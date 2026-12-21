@@ -1,7 +1,7 @@
 # 3.25 is what Qt 6.12 itself asks of a project that uses it
 # (QT_SUPPORTED_MIN_CMAKE_VERSION_FOR_USING_QT).
 cmake_minimum_required(VERSION 3.25)
-project(AllodsAddonStudio VERSION 0.49.0 LANGUAGES CXX C)
+project(AllodsAddonStudio VERSION 0.50.0 LANGUAGES CXX C)
 
 # Keep the build host's absolute source paths out of shipped diagnostics.
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
@@ -475,6 +475,9 @@ add_executable(aouieditor
     src/cli/common.cpp
     src/cli/convert_cli.cpp
     src/cli/dispatch.cpp
+    src/app/dependencies.cpp
+    src/app/dependencies_panel.cpp
+    src/app/forge_source.cpp
     src/cli/emulate_cli.cpp
     src/cli/emulate_run.cpp
     src/cli/update_cli.cpp
@@ -507,6 +510,7 @@ add_executable(aouieditor
     src/app/StartPage.cpp
     src/app/EmulatorPanel.cpp
     src/app/EmulatorPanel_console.cpp
+    src/app/EmulatorPanel_inspect.cpp
     src/app/EmulatorPanel_debugger.cpp
     src/app/EmulatorPanel_profile.cpp
     src/app/EmulatorPanel_world.cpp
@@ -827,13 +831,14 @@ aoui_add_test(locator SOURCES src/app/LocatorPopup.cpp
 aoui_add_test(emu_panel
     # archive_extract for findAddonDesc: the dock's "run these together" chooser
     # asks it which folders under a corpus are addons at all.
-    SOURCES src/app/EmulatorPanel.cpp src/app/EmulatorPanel_console.cpp
+    SOURCES src/app/LuaHighlighter.cpp src/app/script_check.cpp src/app/EmulatorPanel.cpp src/app/EmulatorPanel_console.cpp
+    src/app/EmulatorPanel_inspect.cpp
             src/app/EmulatorPanel_debugger.cpp src/app/EmulatorPanel_profile.cpp
             src/app/EmulatorPanel_world.cpp src/app/EmulatorSession.cpp src/app/BreakpointDialog.cpp
             src/app/cost_delegate.cpp src/app/OutputPane.cpp # the console tab's traffic pane
             src/app/run_cursor.cpp # the run's cursor, which the session hands out
             resources/apidocs/apidocs.qrc # the briefs the completion popup shows
-    LIBS aoui_io aoui_emu Qt6::Widgets ZLIB::ZLIB LibArchive::LibArchive
+    LIBS aoui_io aoui_emu aoui_syntax Qt6::Widgets ZLIB::ZLIB LibArchive::LibArchive
     ENV ${aoui_emu_env})
 
 # Dock plumbing: a panel a restored layout stranded must come back as a tab
@@ -1209,6 +1214,8 @@ add_test(NAME conventions COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_conven
 # a flag that names none has to be refused rather than answered with a GUI.
 find_package(Python3 3.9 QUIET COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
+    add_test(NAME cli_dependencies COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_dependencies.py $<TARGET_FILE:aouieditor>)
     add_test(NAME cli_addon_workflow COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_addon_workflow.py $<TARGET_FILE:aouieditor>)
     set_tests_properties(cli_addon_workflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)

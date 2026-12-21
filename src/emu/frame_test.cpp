@@ -169,10 +169,10 @@ struct TestInput {
         using Button = AddonRuntime::MouseButton;
         using Kind = AddonRuntime::ClickKind;
         using Wheel = AddonRuntime::WheelDirection;
-        const bool gesture = command == u"click" || command == u"rightClick" ||
-                             command == u"wheel" || command == u"position" || command == u"drag" ||
-                             command == u"beginDrag" || command == u"press" ||
-                             command == u"release";
+        const bool gesture =
+            command == u"click" || command == u"rightClick" || command == u"middleClick" ||
+            command == u"wheel" || command == u"position" || command == u"drag" ||
+            command == u"beginDrag" || command == u"press" || command == u"release";
         std::optional<const model::Widget&> exact;
         if (gesture && lua_type(L, 1) == LUA_TUSERDATA && !asWString(L, 1))
             exact.emplace(WidgetBinding::check(L, 1));
@@ -212,7 +212,9 @@ struct TestInput {
                 (!lua_isnoneornil(L, flagIndex) && lua_isnumber(L, flagIndex) == 0))
                 return "Expected numeric gesture arguments";
             const int flags = intFromStack(L, flagIndex);
-            const auto button = command == u"rightClick" ? Button::Right : Button::Left;
+            const auto button = command == u"rightClick"    ? Button::Right
+                                : command == u"middleClick" ? Button::Middle
+                                                            : Button::Left;
             // Moving even by zero can turn LibDnD's prepared click into a drag.
             if (command != u"release")
                 runtime->moveCursor(t.x, t.y, CursorOutside::No, flags);
@@ -274,8 +276,8 @@ struct TestInput {
         lua_setfield(L, LUA_REGISTRYINDEX, "aoui.testInput");
         lua_newtable(L);
         for (const auto* command :
-             {"click", "rightClick", "wheel", "type", "escape", "drag", "beginDrag", "press",
-              "release", "cancel", "chat", "position", "mark", "limit"}) {
+             {"click", "rightClick", "middleClick", "wheel", "type", "escape", "drag", "beginDrag",
+              "press", "release", "cancel", "chat", "position", "mark", "limit"}) {
             lua_pushstring(L, command);
             lua_pushcclosure(L, invoke, 1);
             lua_setfield(L, -2, command);

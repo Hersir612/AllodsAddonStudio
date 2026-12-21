@@ -1,23 +1,23 @@
-#include "app/EmulatorPanel.h"
-
-#include <QWidget>
-#include <QPlainTextEdit>
-#include <QLabel>
-#include <QEvent>
-#include <QKeyEvent>
-#include <QShortcut>
-#include <QSplitter>
-#include <QHBoxLayout>
-#include <QLineEdit>
-#include <QPushButton>
-#include <QTabWidget>
-#include <QVBoxLayout>
-
 #include <algorithm>
 #include <utility>
 
+#include <QEvent>
+#include <QHBoxLayout>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QShortcut>
+#include <QSplitter>
+#include <QTabWidget>
+#include <QVBoxLayout>
+#include <QWidget>
+
 #include "app/BreakpointDialog.h"
+#include "app/EmulatorPanel.h"
 #include "app/EmulatorSession.h"
+#include "app/LuaHighlighter.h"
 #include "app/OutputPane.h"
 #include "app/output_filter.h"
 #include "emu/lua_vm.h"
@@ -40,6 +40,7 @@ void EmulatorPanel::buildConsoleTab(QTabWidget& tabs) {
     auto* panes = new QSplitter(Qt::Horizontal, m_consoleTab);
     m_mine->setObjectName(QStringLiteral("emuConsoleMine"));
     m_mine->setReadOnly(true);
+    new LuaHighlighter(m_mine->document());
     constexpr int kMineKeptLines = 2000; // the traffic pane has output/maxLines of its own
     m_mine->setMaximumBlockCount(kMineKeptLines);
     m_mine->setPlaceholderText(
@@ -145,7 +146,7 @@ void EmulatorPanel::noteCommand(const QString& text) {
 }
 
 void EmulatorPanel::appendTraffic(const OutputLine& line) {
-    m_traffic->append(line);
+    m_traffic->append(line, m_session ? m_session->logSource() : QString{});
 }
 
 QString EmulatorPanel::consoleMineText() const {

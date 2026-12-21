@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -24,6 +25,10 @@ class QToolBar;
 class QTreeWidget;
 class QTreeWidgetItem;
 class QVBoxLayout;
+
+namespace aoui::render {
+struct Rect;
+}
 
 namespace aoui::model {
 class Widget;
@@ -68,6 +73,8 @@ public:
     void setActions(const std::vector<QAction*>& actions);
     // The session to drive and follow. Must outlive the panel.
     void setSession(EmulatorSession* session);
+    void setCanvas(QWidget* canvas, std::function<QRect(const render::Rect&)> project);
+    [[nodiscard]] QByteArray liveTreeJson() const;
     // The open document's form. With nothing running the list still shows what
     // the addon declares -- it answers "does this addon react to anything, and
     // to what" without starting it -- and the rows become live on Run.
@@ -425,7 +432,10 @@ private:
     void buildDebugWatches(QVBoxLayout& debugColumn);
     void buildDebugBreakpoints(QVBoxLayout& debugColumn);
     void buildConsoleTab(QTabWidget& tabs);
-
+    void buildLiveTreeTab(QTabWidget& tabs);
+    void resetLiveTree();
+    class LiveTree;
+    LiveTree* m_live = nullptr;
 
     struct Rows;
     std::unique_ptr<Rows> m_rows;

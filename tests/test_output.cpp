@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <optional>
 
+#include <QComboBox>
 #include <QSignalSpy>
 #include <QtTest/QtTest>
 
@@ -43,6 +44,7 @@ class TestOutput : public QObject {
 
 private slots:
     void tracebackLinesLink();
+    void sourcesCombineWithFilters();
     void windowsAndRelativePathsLink();
     void timesAndResolutionsDoNot();
     void unknownFilesAreNotLinks();
@@ -58,6 +60,26 @@ private slots:
     void grayingOutKeepsTheText();
     void laterLinesFollowTheFilter();
 };
+
+void TestOutput::sourcesCombineWithFilters() {
+    OutputPane pane;
+    pane.setFilterSpec({});
+    pane.append({.text = "first", .category = Category::Addon}, "One");
+    pane.append({.text = "second\nthird", .category = Category::Addon}, "Two");
+    auto* sources = pane.findChild<QComboBox*>("outputSources");
+    QVERIFY(sources);
+    QCOMPARE(sources->count(), 3);
+    sources->setCurrentIndex(2);
+    QCOMPARE(pane.visibleLineCount(), 2);
+    pane.setFilterSpec({.pattern = "second"});
+    QCOMPARE(pane.visibleLineCount(), 1);
+    pane.append({.text = "second", .category = Category::Addon}, "One");
+    QCOMPARE(pane.visibleLineCount(), 1);
+    sources->setCurrentIndex(0);
+    QCOMPARE(pane.visibleLineCount(), 2);
+    pane.clear();
+    QCOMPARE(sources->count(), 1);
+}
 
 void TestOutput::tracebackLinesLink() {
     const auto links = output::findLinks(

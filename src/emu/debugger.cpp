@@ -17,8 +17,10 @@
 
 #include "base/contracts.h"
 #include "emu/api_index.h"
+#include "emu/host_common.h"
 #include "emu/lua_vm.h"
 #include "emu/profiler.h" // SiteKind: the seams a breakpoint can name
+#include "emu/wstring.h"
 
 namespace aoui::emu {
 namespace {
@@ -530,10 +532,33 @@ Variable Debugger::readValue(lua_State* state, int index, std::string name) {
     case LUA_TTABLE: {
         out.type = "table";
         out.value = "table";
+        // Re-use a stopped table's handle. This lets the tree distinguish
+        // a back edge from an unrelated child without exposing VM addresses.
         lua_pushvalue(state, index);
-        // luaL_ref pops what it stores, so the stack is where it was.
-        refs_.push_back(luaL_ref(state, LUA_REGISTRYINDEX));
-        out.ref = static_cast<int>(refs_.size());
+        const int table = lua_gettop(state);
+        lua_pushlightuserdata(state, &refs_);
+        lua_rawget(state, LUA_REGISTRYINDEX);
+        if (!lua_istable(state, -1)) {
+            lua_pop(state, 1);
+            lua_newtable(state);
+            lua_pushlightuserdata(state, &refs_);
+            lua_pushvalue(state, -2);
+            lua_rawset(state, LUA_REGISTRYINDEX);
+        }
+        const int seen = lua_gettop(state);
+        lua_pushvalue(state, table);
+        lua_rawget(state, seen);
+        if (lua_type(state, -1) == LUA_TNUMBER) {
+            out.ref = intFromStack(state, -1);
+        } else {
+            lua_pushvalue(state, table);
+            refs_.push_back(luaL_ref(state, LUA_REGISTRYINDEX));
+            out.ref = static_cast<int>(refs_.size());
+            lua_pushvalue(state, table);
+            lua_pushinteger(state, out.ref);
+            lua_rawset(state, seen);
+        }
+        lua_pop(state, 3);
         break;
     }
     default: {
@@ -549,6 +574,9 @@ Variable Debugger::readValue(lua_State* state, int index, std::string name) {
             lua_pop(state, 2);
         }
         out.value = out.type;
+        if (type == LUA_TUSERDATA)
+            if (const auto text = asWString(state, index))
+                out.value = "\"" + text->left(kMaxRenderedLength).toStdString() + "\"";
         break;
     }
     }
@@ -593,6 +621,11 @@ std::vector<Variable> Debugger::expand(int ref) {
 }
 
 void Debugger::releaseRefs() {
+    if (!refs_.empty()) {
+        lua_pushlightuserdata(state_, &refs_);
+        lua_pushnil(state_);
+        lua_rawset(state_, LUA_REGISTRYINDEX);
+    }
     for (const int handle : refs_)
         luaL_unref(state_, LUA_REGISTRYINDEX, handle);
     refs_.clear();

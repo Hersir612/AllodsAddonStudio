@@ -1028,15 +1028,19 @@ end
 -- which this sandbox bans. Stock LuaJIT's absence was worth four load errors in
 -- UniverseMeter (the count died, and with it DMGTYPES and onMyEvent).
 -- Counts every key, hash part included -- # would only see the array part.
--- The fork's siblings (isempty/isarray/new/clear) are deliberately NOT added:
--- no addon here asks for one, and the library-field guard now names them aloud
--- the moment one does, which beats guessing at the client's surface.
 function table.nkeys( source )
     local count = 0
     for _ in pairs( source ) do
         count = count + 1
     end
     return count
+end
+
+-- Documented by CoreScriptAddonBase and used by Alfa-ao's var_dump
+-- even when the descriptor disables automatic common scripts.
+local rawNext = next
+function table.isempty( source )
+    return rawNext( source ) == nil
 end
 
 -- table.sclone is the same story, and the guard is exactly what named it: it

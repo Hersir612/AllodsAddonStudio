@@ -5,6 +5,7 @@
 #include <ranges>
 #include <span>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "emu/reaction_map.h"
@@ -95,6 +96,15 @@ public:
         return pending == deferredRects_.end() ? std::optional{calculated} : pending->second;
     }
 
+    // Shared with the canvas. A measurement must not re-enter this layout.
+    void setIntrinsicHeight(render::RunHooks::IntrinsicHeight measure) {
+        intrinsicHeight_ = std::move(measure);
+        built_ = false;
+    }
+    [[nodiscard]] const render::RunHooks::IntrinsicHeight& intrinsicHeight() const {
+        return intrinsicHeight_;
+    }
+
     // The VIRTUAL screen: what placements are measured against.
     [[nodiscard]] float screenWidth() const { return width_; }
     [[nodiscard]] float screenHeight() const { return height_; }
@@ -139,7 +149,7 @@ public:
                     : render::elementExtent(*element, viewport, growth.axis, pixelScale()));
         render::ContainerFlow flow = render::containerFlow(
             extents, growth.axis == render::GrowthAxis::Vertical ? viewport.h : viewport.w,
-            render::effectiveElementsInterval(container));
+            render::effectiveElementsInterval(container), render::fixedExtent(container));
         const float offset = flow.clamp(registry_->requestedOffset(container));
         return ContainerGeometry{
             .viewport = viewport, .flow = std::move(flow), .offset = offset};
@@ -266,6 +276,7 @@ private:
             state.offset = registry_->requestedOffset(widget);
             return state;
         };
+        options.run.intrinsicHeight = intrinsicHeight_;
         options.run.position = [this](const model::Widget& widget, render::Rect calculated) {
             return positionedRect(widget, calculated);
         };
@@ -281,6 +292,7 @@ private:
         built_ = true;
     }
 
+    render::RunHooks::IntrinsicHeight intrinsicHeight_{};
     const WidgetRegistry* registry_;
     model::Widget* root_ = nullptr;
     ScreenGeometry geometry_ = ScreenGeometry::oneToOne(kDefaultScreenWidth, kDefaultScreenHeight);

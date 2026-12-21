@@ -66,6 +66,7 @@
 #include "app/TexturePreview.h"
 #include "app/UsagesView.h"
 #include "app/addon_path.h"
+#include "app/dependencies.h"
 #include "app/dock_util.h"
 #include "app/file_batch.h"
 #include "app/issue.h"
@@ -147,6 +148,10 @@ void MainWindow::buildDocks() {
     buildEditorPropertiesAndOutputDocks();
     buildResourceDocks();
     buildSearchIssuesAndCorpusDocks();
+    buildDependenciesDock();
+    m_emuPanel->setSession(m_emuSession);
+    m_emuPanel->setCanvas(
+        m_render, [this](const render::Rect& rect) { return m_render->virtualToWidget(rect); });
     buildEmulatorDock();
     wireEmulatorSession();
     buildReferenceApiHelpAndScriptDocks();
@@ -694,6 +699,21 @@ void MainWindow::buildSearchIssuesAndCorpusDocks() {
     m_emuPanel = new EmulatorPanel;
 }
 
+void MainWindow::buildDependenciesDock() {
+    auto* const dependencies = deps::panel(
+        this,
+        [this] {
+            return m_doc->isOpen() ? io::toQString(m_doc->project()->location()) : QString{};
+        },
+        [this] { return unsavedItems().empty() && !m_emuSession->active(); },
+        [this] {
+            if (m_doc->isOpen())
+                openPath(m_doc->root()->fullPath());
+        });
+    m_dependenciesDock = makeDock(m_dockManager, tr("Dependencies"), dependencies);
+    m_dependenciesDock->setObjectName(QStringLiteral("dock_dependencies"));
+}
+
 void MainWindow::buildEmulatorDock() {
     // The console's traffic pane links and opens files the way the Output
     // dock does: same resolver, same router.
@@ -701,7 +721,6 @@ void MainWindow::buildEmulatorDock() {
         [this](const QString& candidate) { return resolveOutputLink(candidate); });
     connect(m_emuPanel->trafficPane(), &OutputPane::linkActivated, this,
             [this](const QString& file, int line) { openAddonFile(file, line); });
-    m_emuPanel->setSession(m_emuSession);
     m_emuDock = makeDock(m_dockManager, tr("Emulator"), m_emuPanel);
     m_emuDock->setObjectName(QStringLiteral("dock_emulator"));
     connect(m_emuSession, &EmulatorSession::logged, this, [this](const emu::LogLine& line) {
@@ -924,6 +943,8 @@ void MainWindow::wireRunPointerInput() {
         switch (button) {
             case Qt::LeftButton: return Left;
             case Qt::RightButton: return Right;
+            case Qt::MiddleButton:
+                return Middle;
             default: return std::nullopt;
         }
     };

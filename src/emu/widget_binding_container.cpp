@@ -91,6 +91,9 @@ namespace {
 [[nodiscard]] const char* elementRefusal(const WidgetRegistry& registry,
                                          const model::Widget& container,
                                          const model::Widget& candidate) {
+    const int limit = render::elementLimit(container);
+    if (limit > 0 && std::cmp_greater_equal(registry.elementCount(container), limit))
+        return "container is full";
     if (&container == &candidate)
         return "a container cannot contain itself";
     if (registry.isInternal(candidate))
@@ -177,12 +180,8 @@ int wScElementCount(lua_State* L) {
     return 1;
 }
 
-// GetElementLimit( self ) -- the docs describe an `elementsLimit` field, but
-// neither the format the editor reads nor a single addon in the corpus carries
-// one, so a run reports the documented "no limit" and never refuses a push.
 int wScElementLimit(lua_State* L) {
-    static_cast<void>(checkScrollable(L));
-    lua_pushinteger(L, 0);
+    lua_pushinteger(L, render::elementLimit(checkScrollable(L)));
     return 1;
 }
 

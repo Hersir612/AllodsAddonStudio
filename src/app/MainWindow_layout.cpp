@@ -113,7 +113,8 @@ std::vector<ads::CDockWidget*> MainWindow::docksInLayoutOrder() const {
     return {m_editorDock,    m_treeDock,   m_propsDock,   m_outputDock,  m_paletteDock,
             m_referenceDock, m_pakDock,    m_textureDock, m_scriptDock,  m_soundDock,
             m_textDock,      m_diffDock,   m_localeDock,  m_historyDock, m_usagesDock,
-            m_searchDock,    m_issuesDock, m_emuDock,     m_corpusDock,  m_apiHelpDock};
+            m_searchDock,    m_issuesDock, m_emuDock,     m_corpusDock,  m_dependenciesDock,
+            m_apiHelpDock};
 }
 
 // Undo the one thing a restored layout gets wrong: panels it never heard of
@@ -194,8 +195,9 @@ void MainWindow::arrangeDocks() {
     auto* outputArea = m_outputDock->dockAreaWidget();
     for (ads::CDockWidget* const dock : {m_issuesDock, m_emuDock, m_soundDock})
         m_dockManager->addDockWidget(ads::CenterDockWidgetArea, dock, outputArea);
-    for (ads::CDockWidget* const dock : {m_textDock, m_diffDock, m_localeDock, m_historyDock,
-                                         m_usagesDock, m_searchDock, m_corpusDock, m_apiHelpDock}) {
+    for (ads::CDockWidget* const dock :
+         {m_textDock, m_diffDock, m_localeDock, m_historyDock, m_usagesDock, m_searchDock,
+          m_corpusDock, m_dependenciesDock, m_apiHelpDock}) {
         m_dockManager->addDockWidget(ads::CenterDockWidgetArea, dock, outputArea);
         dock->toggleView(false);
     }
