@@ -1,0 +1,1784 @@
+{
+    "_comment": "What this build's corpus run answers. Re-record with --write-baseline, in a commit that says what moved and why.",
+    "_unstable": {
+        "ModernUI": [
+            "dndRegistrations"
+        ]
+    },
+    "_unstableWhy": {
+        "ModernUI.dndRegistrations": "LuaJIT hashes userdata by address, so the set of widgets LibDnD has registered is walked in an order that moves with the allocator: the count differs by a few across builds and even between two runs of one binary. Proved twice -- by two builds of one tree (the v0.27.0 tails milestone) and by two runs of this binary while this file was first recorded. Everything else in this corpus is steady."
+    },
+    "reports": [
+        {
+            "addon": "Analyzer",
+            "dndRegistrations": 5,
+            "exercise": {
+                "declared": 70,
+                "delivered": 65,
+                "errors": 0,
+                "inert": 5,
+                "inertNames": [
+                    "frame_over",
+                    "checkbox_over"
+                ],
+                "offScreen": 49,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 1,
+            "handlerErrors": [
+                {
+                    "chunk": "<corpus>/Analyzer/Scripts/ScriptMain.luac",
+                    "count": 4,
+                    "line": 0,
+                    "message": "EVENT_HEALING_RECEIVED is not a personal event"
+                }
+            ],
+            "loadErrors": [
+                {
+                    "chunk": "<corpus>/Analyzer/Scripts/ScriptMain.luac",
+                    "count": 1,
+                    "line": 0,
+                    "message": "EVENT_HEALING_RECEIVED is not a personal event"
+                }
+            ],
+            "path": "<corpus>/Analyzer/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 15,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 2,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+                "EVENT_HEALING_RECEIVED"
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 12,
+            "virtualMs": 81510,
+            "widgetsInGraph": 454,
+            "widgetsShown": 13,
+            "widgetsWritten": 11
+        },
+        {
+            "addon": "ArcHUD",
+            "dndRegistrations": 0,
+            "exercise": {
+                "declared": 9,
+                "delivered": 8,
+                "errors": 3,
+                "inert": 1,
+                "inertNames": [
+                    "mouse_over"
+                ],
+                "offScreen": 9,
+                "offScreenErrors": 3,
+                "skipped": 0
+            },
+            "exitCode": 1,
+            "handlerErrors": [
+                {
+                    "chunk": "<corpus>/ArcHUD/ArcHUD/Scripts/ScriptOptions.lua",
+                    "count": 1,
+                    "line": 532,
+                    "message": "attempt to index local 'entries' (a nil value)"
+                },
+                {
+                    "chunk": "<corpus>/ArcHUD/ArcHUD/Scripts/ScriptFrames.lua",
+                    "count": 2,
+                    "line": 171,
+                    "message": "attempt to call field 'GetMana' (a nil value)"
+                }
+            ],
+            "loadErrors": [
+                {
+                    "chunk": "Scripts/ScriptBitDeprecated.lua",
+                    "count": 1,
+                    "line": 0,
+                    "message": "script not found on disk"
+                },
+                {
+                    "chunk": "<corpus>/ArcHUD/ArcHUD/Scripts/ScriptArcHUD.lua",
+                    "count": 1,
+                    "line": 0,
+                    "message": "<corpus>/ArcHUD/ArcHUD/Scripts/ScriptFrames.lua:171: attempt to call field 'GetMana' (a nil value)"
+                }
+            ],
+            "path": "<corpus>/ArcHUD/ArcHUD/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 1,
+            "scriptsRun": 4,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 7,
+            "virtualMs": 79497,
+            "widgetsInGraph": 87,
+            "widgetsShown": 1,
+            "widgetsWritten": 7
+        },
+        {
+            "addon": "ArtefactSets",
+            "dndRegistrations": 2,
+            "exercise": {
+                "declared": 66,
+                "delivered": 34,
+                "errors": 0,
+                "inert": 32,
+                "inertNames": [
+                    "EditLineEsc",
+                    "edit_changed",
+                    "executeRightClick"
+                ],
+                "offScreen": 51,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/ArtefactSets/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "policyErrors": [
+                "<corpus>/ArtefactSets/Scripts/mainscript.lua:12: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors.",
+                "<corpus>/ArtefactSets/Scripts/mainscript.lua:466: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors.",
+                "<corpus>/ArtefactSets/Scripts/mainscript.lua:1242: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors.",
+                "<corpus>/ArtefactSets/Scripts/mainscript.lua:574: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors.",
+                "<corpus>/ArtefactSets/Scripts/mainscript.lua:740: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors.",
+                "<corpus>/ArtefactSets/Scripts/mainscript.lua:1421: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors.",
+                "<corpus>/ArtefactSets/Scripts/mainscript.lua:1411: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors.",
+                "<corpus>/ArtefactSets/Scripts/mainscript.lua:524: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors.",
+                "<corpus>/ArtefactSets/Scripts/mainscript.lua:531: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors.",
+                "<corpus>/ArtefactSets/Scripts/mainscript.lua:538: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors.",
+                "<corpus>/ArtefactSets/Scripts/mainscript.lua:612: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors.",
+                "<corpus>/ArtefactSets/Scripts/mainscript.lua:271: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors.",
+                "<corpus>/ArtefactSets/Scripts/mainscript.lua:809: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors.",
+                "<corpus>/ArtefactSets/Scripts/mainscript.lua:818: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors.",
+                "<corpus>/ArtefactSets/Scripts/mainscript.lua:462: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors.",
+                "<corpus>/ArtefactSets/Scripts/mainscript.lua:1105: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors.",
+                "<corpus>/ArtefactSets/Scripts/mainscript.lua:1131: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors."
+            ],
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 2,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+                "EVENT_AVATAR_BUFF_APPLIED",
+                "EVENT_AVATAR_BUFF_REMOVED",
+                "EVENT_AVATAR_PARAMS_CHANGED",
+                "EVENT_MAP_CHANGED"
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 167,
+            "virtualMs": 81378,
+            "widgetsInGraph": 256,
+            "widgetsShown": 2,
+            "widgetsWritten": 167
+        },
+        {
+            "addon": "AstralShipAvatarShow",
+            "dndRegistrations": 1,
+            "exercise": {
+                "declared": 1,
+                "delivered": 0,
+                "errors": 0,
+                "inert": 1,
+                "inertNames": [
+                    "acceptMA_tools"
+                ],
+                "offScreen": 0,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/AstralShipAvatarShow/AstralShipAvatarShow/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 1,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 13,
+            "standIns": [
+            ],
+            "stockForms": [
+                "ContextShipDeviceNavigator",
+                "Plates"
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+                "EVENT_UPDATE_SHRINK_RATIO",
+                "EVENT_U_SW_HUB_SET"
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 0,
+            "virtualMs": 79233,
+            "widgetsInGraph": 3,
+            "widgetsShown": 1,
+            "widgetsWritten": 0
+        },
+        {
+            "addon": "AucSwipe",
+            "dndRegistrations": 2,
+            "exercise": {
+                "declared": 48,
+                "delivered": 47,
+                "errors": 0,
+                "inert": 1,
+                "inertNames": [
+                    "acceptMA_tools"
+                ],
+                "offScreen": 44,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/AucSwipe/AucSwipe/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 12,
+            "standIns": [
+                "Icon",
+                "Name",
+                "selection.editBid.copper",
+                "selection.editBid.gold",
+                "selection.editBid.silver",
+                "selection.editBuyOut.copper",
+                "selection.editBuyOut.gold",
+                "selection.editBuyOut.silver",
+                "selection.editTime.text"
+            ],
+            "stockForms": [
+                "ContextAuction"
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+                "EVENT_U_SW_HUB_SET"
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 10,
+            "virtualMs": 80784,
+            "widgetsInGraph": 57,
+            "widgetsShown": 32,
+            "widgetsWritten": 8
+        },
+        {
+            "addon": "BagList",
+            "dndRegistrations": 3,
+            "exercise": {
+                "declared": 106,
+                "delivered": 100,
+                "errors": 1,
+                "inert": 6,
+                "inertNames": [
+                    "show_help",
+                    "edit_name_enter",
+                    "edit_name_esc",
+                    "edit_name_changed"
+                ],
+                "offScreen": 53,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 1,
+            "handlerErrors": [
+                {
+                    "chunk": "<corpus>/BagList/Scripts/BagList.luac.x64",
+                    "count": 1,
+                    "line": 0,
+                    "message": "attempt to call method 'SetWrapText' (a nil value)"
+                }
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/BagList/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 12,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+                "EVENT_U_SW_HUB_SET"
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 29,
+            "virtualMs": 82698,
+            "widgetsInGraph": 130,
+            "widgetsShown": 2,
+            "widgetsWritten": 23
+        },
+        {
+            "addon": "Build Manager Ex",
+            "dndRegistrations": 0,
+            "exercise": {
+                "declared": 15,
+                "delivered": 12,
+                "errors": 0,
+                "inert": 3,
+                "inertNames": [
+                    "action_25",
+                    "build_input_pointing",
+                    "bild_left_click"
+                ],
+                "offScreen": 14,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/BuildManagerEx/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 3,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 35,
+            "virtualMs": 79695,
+            "widgetsInGraph": 208,
+            "widgetsShown": 2,
+            "widgetsWritten": 35
+        },
+        {
+            "addon": "BuildManagerExButton",
+            "dndRegistrations": 1,
+            "exercise": {
+                "declared": 3,
+                "delivered": 2,
+                "errors": 0,
+                "inert": 1,
+                "inertNames": [
+                    "mouse_r_click"
+                ],
+                "offScreen": 3,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/BuildManagerExButton/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 12,
+            "standIns": [
+            ],
+            "stockForms": [
+                "ContextTalents"
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+                "EVENT_U_SW_HUB_SET"
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 3,
+            "virtualMs": 79299,
+            "widgetsInGraph": 4,
+            "widgetsShown": 1,
+            "widgetsWritten": 2
+        },
+        {
+            "addon": "CalcAuthority",
+            "dndRegistrations": 0,
+            "exercise": {
+                "declared": 16,
+                "delivered": 0,
+                "errors": 0,
+                "inert": 16,
+                "inertNames": [
+                    "ShowBtn",
+                    "cross_close",
+                    "Add",
+                    "Log",
+                    "Execute",
+                    "Class",
+                    "Name",
+                    "Tabard",
+                    "AuthorityFame",
+                    "AuthorityFameWithout",
+                    "Loyalty",
+                    "Notes",
+                    "Fame"
+                ],
+                "offScreen": 15,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/CalcAuthority/CalcAuthority/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 3,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 0,
+            "virtualMs": 79728,
+            "widgetsInGraph": 51,
+            "widgetsShown": 2,
+            "widgetsWritten": 0
+        },
+        {
+            "addon": "ClassAddonPro",
+            "dndRegistrations": 4,
+            "exercise": {
+                "declared": 9,
+                "delivered": 6,
+                "errors": 0,
+                "inert": 3,
+                "inertNames": [
+                    "window_close",
+                    "addon_button_left",
+                    "addon_button_right"
+                ],
+                "offScreen": 7,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 1,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+                {
+                    "chunk": "Scripts/AddonBaseUserMods.lua",
+                    "count": 1,
+                    "line": 0,
+                    "message": "script not found on disk"
+                },
+                {
+                    "chunk": "Scripts/AddonBase.lua",
+                    "count": 1,
+                    "line": 0,
+                    "message": "script not found on disk"
+                },
+                {
+                    "chunk": "<corpus>/ClassAddonPro/Scripts/mainscript.luac",
+                    "count": 1,
+                    "line": 0,
+                    "message": "attempt to call field 'GetWarriorCombatAdvantage' (a nil value)"
+                }
+            ],
+            "path": "<corpus>/ClassAddonPro/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 2,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 2,
+            "scriptsRun": 2,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+                "avatar.GetWarriorCombatAdvantage"
+            ],
+            "valuesWritten": 13,
+            "virtualMs": 79497,
+            "widgetsInGraph": 71,
+            "widgetsShown": 18,
+            "widgetsWritten": 12
+        },
+        {
+            "addon": "CrystaltoGold",
+            "dndRegistrations": 3,
+            "exercise": {
+                "declared": 14,
+                "delivered": 14,
+                "errors": 0,
+                "inert": 0,
+                "inertNames": [
+                ],
+                "offScreen": 12,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/CrystaltoGold/CrystaltoGold/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 2,
+            "standIns": [
+            ],
+            "stockForms": [
+                "ContextPlayerTrade"
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 12,
+            "virtualMs": 79662,
+            "widgetsInGraph": 33,
+            "widgetsShown": 2,
+            "widgetsWritten": 12
+        },
+        {
+            "addon": "DOLog",
+            "dndRegistrations": 1,
+            "exercise": {
+                "declared": 1,
+                "delivered": 1,
+                "errors": 0,
+                "inert": 0,
+                "inertNames": [
+                ],
+                "offScreen": 0,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/DOLog/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 3,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 1,
+            "virtualMs": 79233,
+            "widgetsInGraph": 8,
+            "widgetsShown": 2,
+            "widgetsWritten": 1
+        },
+        {
+            "addon": "DepositeBoxList",
+            "dndRegistrations": 1,
+            "exercise": {
+                "declared": 81,
+                "delivered": 0,
+                "errors": 0,
+                "inert": 81,
+                "inertNames": [
+                    "acceptMA_tools",
+                    "mouse_l_click",
+                    "mouse_r_click",
+                    "show_help",
+                    "mouse_over",
+                    "mouse_over_sell",
+                    "edit_name_enter",
+                    "edit_name_esc",
+                    "edit_searchname_changed",
+                    "edit_name_changed"
+                ],
+                "offScreen": 77,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 1,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+                {
+                    "chunk": "<corpus>/DepositeBoxList/DepositeBoxList/Scripts/DepositeBoxList.luac.x64",
+                    "count": 1,
+                    "line": 0,
+                    "message": "attempt to call method 'SetEllipsis' (a nil value)"
+                }
+            ],
+            "path": "<corpus>/DepositeBoxList/DepositeBoxList/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 13,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+                "EVENT_U_SW_HUB_SET"
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 11,
+            "virtualMs": 81873,
+            "widgetsInGraph": 119,
+            "widgetsShown": 2,
+            "widgetsWritten": 11
+        },
+        {
+            "addon": "Healer",
+            "dndRegistrations": 10,
+            "exercise": {
+                "declared": 187,
+                "delivered": 65,
+                "errors": 0,
+                "inert": 0,
+                "inertNames": [
+                ],
+                "offScreen": 46,
+                "offScreenErrors": 0,
+                "skipped": 122
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/Healer/Healer/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 56,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 7,
+            "standIns": [
+            ],
+            "stockForms": [
+                "Raid",
+                "Plates",
+                "Buffs"
+            ],
+            "texturesWithoutPicture": 2,
+            "undocumentedEvents": [
+                "EVENT_UNIT_HEALTH_CHANGED",
+                "EVENT_UNIT_WOUNDS_COMPLEXITY_CHANGED"
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 251,
+            "virtualMs": 81345,
+            "widgetsInGraph": 1084,
+            "widgetsShown": 23,
+            "widgetsWritten": 251
+        },
+        {
+            "addon": "HelpAura",
+            "dndRegistrations": 1,
+            "exercise": {
+                "declared": 2,
+                "delivered": 1,
+                "errors": 1,
+                "inert": 1,
+                "inertNames": [
+                    "HelpAura_tools"
+                ],
+                "offScreen": 1,
+                "offScreenErrors": 1,
+                "skipped": 0
+            },
+            "exitCode": 1,
+            "handlerErrors": [
+                {
+                    "chunk": "<corpus>/HelpAura/HelpAura/mainscript.lua",
+                    "count": 1,
+                    "line": 153,
+                    "message": "attempt to index local 'spellState' (a nil value)"
+                }
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/HelpAura/HelpAura/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 3,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 0,
+            "virtualMs": 79266,
+            "widgetsInGraph": 2,
+            "widgetsShown": 1,
+            "widgetsWritten": 0
+        },
+        {
+            "addon": "HolyWeaponRemorts",
+            "dndRegistrations": 0,
+            "exercise": {
+                "declared": 0,
+                "delivered": 0,
+                "errors": 0,
+                "inert": 0,
+                "inertNames": [
+                ],
+                "offScreen": 0,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/HolyWeaponRemorts/HolyWeaponRemorts/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "policyErrors": [
+                "<corpus>/HolyWeaponRemorts/HolyWeaponRemorts/Scripts/HolyWeaponRemorts.lua:267: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors.",
+                "<corpus>/HolyWeaponRemorts/HolyWeaponRemorts/Scripts/HolyWeaponRemorts.lua:283: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors.",
+                "<corpus>/HolyWeaponRemorts/HolyWeaponRemorts/Scripts/HolyWeaponRemorts.lua:48: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors.",
+                "<corpus>/HolyWeaponRemorts/HolyWeaponRemorts/Scripts/HolyWeaponRemorts.lua:155: E.1: pcall is forbidden in game code. It hides widget errors and cannot catch full API errors."
+            ],
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 1,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 0,
+            "virtualMs": 79200,
+            "widgetsInGraph": 0,
+            "widgetsShown": 0,
+            "widgetsWritten": 0
+        },
+        {
+            "addon": "InspectWidgets",
+            "dndRegistrations": 0,
+            "exercise": {
+                "declared": 104,
+                "delivered": 0,
+                "errors": 0,
+                "inert": 104,
+                "inertNames": [
+                    "toggle_widget_tools",
+                    "node_pressed",
+                    "node_rmb_pressed",
+                    "node_over",
+                    "expand_pressed",
+                    "expand_rmb_pressed",
+                    "expand_over",
+                    "checkbox_pressed",
+                    "checkbox_over",
+                    "frame_over",
+                    "parent_pressed",
+                    "parent_over",
+                    "align_over",
+                    "spin_up_pressed",
+                    "spin_up_over",
+                    "spin_down_pressed",
+                    "spin_down_over",
+                    "spin_input_enter",
+                    "spin_input_escape",
+                    "spin_input_changed",
+                    "extend_pressed",
+                    "extend_over",
+                    "close_pressed",
+                    "close_rmb_pressed",
+                    "close_over",
+                    "minimize_pressed",
+                    "minimize_rmb_pressed",
+                    "minimize_over",
+                    "rect_pressed",
+                    "rect_rmb_pressed",
+                    "rect_dbl_pressed",
+                    "rect_over",
+                    "bottom_right_pressed",
+                    "bottom_right_rmb_pressed",
+                    "bottom_right_dbl_pressed",
+                    "bottom_right_over",
+                    "gizmo_pressed",
+                    "gizmo_rmb_pressed",
+                    "gizmo_over"
+                ],
+                "offScreen": 100,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 1,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+                {
+                    "chunk": "<corpus>/InspectWidgets/Mods/Addons/InspectWidgets/mainscript.luac",
+                    "count": 1,
+                    "line": 0,
+                    "message": "<common>/Scripts/WidgetFactory.lua:97: Assertion failed"
+                }
+            ],
+            "path": "<corpus>/InspectWidgets/Mods/Addons/InspectWidgets/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 0,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 0,
+            "virtualMs": 82632,
+            "widgetsInGraph": 91,
+            "widgetsShown": 4,
+            "widgetsWritten": 0
+        },
+        {
+            "addon": "LibreAlchemy",
+            "dndRegistrations": 0,
+            "exercise": {
+                "declared": 0,
+                "delivered": 0,
+                "errors": 0,
+                "inert": 0,
+                "inertNames": [
+                ],
+                "offScreen": 0,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/LibreAlchemy/LibreAlchemy/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 1,
+            "standIns": [
+            ],
+            "stockForms": [
+                "AlchemyV2"
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 1,
+            "virtualMs": 79200,
+            "widgetsInGraph": 2,
+            "widgetsShown": 0,
+            "widgetsWritten": 1
+        },
+        {
+            "addon": "ModernBossMod",
+            "dndRegistrations": 0,
+            "exercise": {
+                "declared": 69,
+                "delivered": 66,
+                "errors": 0,
+                "inert": 3,
+                "inertNames": [
+                    "acegui_sliderval_esc"
+                ],
+                "offScreen": 69,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/ModernBossMod/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 74,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 2,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 6,
+            "virtualMs": 81477,
+            "widgetsInGraph": 290,
+            "widgetsShown": 3,
+            "widgetsWritten": 6
+        },
+        {
+            "addon": "ModernDamageMeter",
+            "dndRegistrations": 8,
+            "exercise": {
+                "declared": 144,
+                "delivered": 144,
+                "errors": 0,
+                "inert": 0,
+                "inertNames": [
+                ],
+                "offScreen": 125,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/ModernDamageMeter/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 152,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 51,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 1,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 99,
+            "virtualMs": 83952,
+            "widgetsInGraph": 268,
+            "widgetsShown": 2,
+            "widgetsWritten": 99
+        },
+        {
+            "addon": "ModernScrollingBattleText",
+            "dndRegistrations": 0,
+            "exercise": {
+                "declared": 25,
+                "delivered": 24,
+                "errors": 0,
+                "inert": 1,
+                "inertNames": [
+                    "acegui_sliderval_esc"
+                ],
+                "offScreen": 25,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/ModernScrollingBattleText/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 8,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 46,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 9,
+            "virtualMs": 80025,
+            "widgetsInGraph": 104,
+            "widgetsShown": 3,
+            "widgetsWritten": 9
+        },
+        {
+            "addon": "ModernUI",
+            "dndRegistrations": 33,
+            "exercise": {
+                "declared": 1426,
+                "delivered": 1396,
+                "errors": 0,
+                "inert": 26,
+                "inertNames": [
+                    "hover_player_group",
+                    "hover_player_name",
+                    "hover_target_group",
+                    "hover_target_name",
+                    "mui_bagstock_sortcheck",
+                    "mui_bagstock_sort",
+                    "mui_bagstock_sortopt",
+                    "mui_ui_checkbox_hover",
+                    "mui_ui_radio_hover",
+                    "mui_ui_dropdown_hover",
+                    "mui_ui_dropdown_pick_hover",
+                    "mui_bag_lmb",
+                    "mui_bag_rmb",
+                    "mui_bag_hover",
+                    "mui_bag_sort",
+                    "mui_bank_sort",
+                    "acegui_sliderval_esc"
+                ],
+                "offScreen": 1358,
+                "offScreenErrors": 0,
+                "skipped": 4
+            },
+            "exitCode": 1,
+            "handlerErrors": [
+                {
+                    "chunk": "<corpus>/ModernUI/Scripts/ClassBar.lua",
+                    "count": 1,
+                    "line": 99,
+                    "message": "attempt to call field 'GetWarriorCombatAdvantage' (a nil value)"
+                }
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/ModernUI/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 4,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 87,
+            "standIns": [
+                "SetBackgroundTexture",
+                "common.SetIconFlash"
+            ],
+            "stockForms": [
+                "Plates",
+                "ContextActionbar",
+                "Main",
+                "SoulTalents"
+            ],
+            "texturesWithoutPicture": 2,
+            "undocumentedEvents": [
+                "EVENT_AVATAR_WARRIOR_COMBAT_ADVANTAGE_CHANGED"
+            ],
+            "unimplemented": [
+                "avatar.GetWarriorCombatAdvantage"
+            ],
+            "valuesWritten": 225,
+            "virtualMs": 126126,
+            "widgetsInGraph": 2834,
+            "widgetsShown": 123,
+            "widgetsWritten": 160
+        },
+        {
+            "addon": "Mount",
+            "dndRegistrations": 3,
+            "exercise": {
+                "declared": 59,
+                "delivered": 58,
+                "errors": 0,
+                "inert": 1,
+                "inertNames": [
+                    "mouse_over_01"
+                ],
+                "offScreen": 29,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/Mount/Mount/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 14,
+            "standIns": [
+                "Locked"
+            ],
+            "stockForms": [
+                "ActionbarControls"
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+                "EVENT_U_SW_HUB_SET"
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 12,
+            "virtualMs": 81147,
+            "widgetsInGraph": 82,
+            "widgetsShown": 2,
+            "widgetsWritten": 9
+        },
+        {
+            "addon": "PetsSearch2",
+            "dndRegistrations": 7,
+            "exercise": {
+                "declared": 163,
+                "delivered": 147,
+                "errors": 25,
+                "inert": 16,
+                "inertNames": [
+                    "mouse_dbl_click_MPC",
+                    "show_help",
+                    "edit_name_enter",
+                    "mouse_over_sell"
+                ],
+                "offScreen": 152,
+                "offScreenErrors": 25,
+                "skipped": 0
+            },
+            "exitCode": 1,
+            "handlerErrors": [
+                {
+                    "chunk": "<corpus>/PetsSearch2/PetsSearch2/Scripts/PacifierCooldown.luac.x64",
+                    "count": 3,
+                    "line": 0,
+                    "message": "attempt to index field 'BottomInputPanelEditLine' (a nil value)"
+                },
+                {
+                    "chunk": "<corpus>/PetsSearch2/PetsSearch2/Scripts/MyPetsCount.luac.x64",
+                    "count": 9,
+                    "line": 0,
+                    "message": "changing sizingX is prohibited"
+                },
+                {
+                    "chunk": "<corpus>/PetsSearch2/PetsSearch2/Scripts/PacifierCooldown.luac.x64",
+                    "count": 2,
+                    "line": 0,
+                    "message": "attempt to call method 'SetEllipsis' (a nil value)"
+                },
+                {
+                    "chunk": "<corpus>/PetsSearch2/PetsSearch2/Scripts/MyPetsCount.luac.x64",
+                    "count": 9,
+                    "line": 0,
+                    "message": "attempt to index field 'items' (a nil value)"
+                },
+                {
+                    "chunk": "<corpus>/PetsSearch2/PetsSearch2/Scripts/CristallinList.luac.x64",
+                    "count": 1,
+                    "line": 0,
+                    "message": "attempt to call method 'SetWrapText' (a nil value)"
+                },
+                {
+                    "chunk": "<corpus>/PetsSearch2/PetsSearch2/Scripts/PacifierCooldown.luac.x64",
+                    "count": 1,
+                    "line": 0,
+                    "message": "no child named 'Name' in 'WindowSettings'"
+                }
+            ],
+            "loadErrors": [
+                {
+                    "chunk": "<corpus>/PetsSearch2/PetsSearch2/Scripts/Settings_01.luac.x64",
+                    "count": 1,
+                    "line": 0,
+                    "message": "attempt to call method 'SetEllipsis' (a nil value)"
+                },
+                {
+                    "chunk": "<corpus>/PetsSearch2/PetsSearch2/Scripts/PetsSearch.luac.x64",
+                    "count": 1,
+                    "line": 0,
+                    "message": "attempt to call field 'SendEvent' (a nil value)"
+                },
+                {
+                    "chunk": "<corpus>/PetsSearch2/PetsSearch2/Scripts/PacifierCooldown.luac.x64",
+                    "count": 1,
+                    "line": 0,
+                    "message": "attempt to call method 'SetEllipsis' (a nil value)"
+                }
+            ],
+            "path": "<corpus>/PetsSearch2/PetsSearch2/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 27,
+            "standIns": [
+                "Announce",
+                "Canvas",
+                "DropdownBarText",
+                "MainScreenControl3D"
+            ],
+            "stockForms": [
+                "Main",
+                "Minimap",
+                "Map",
+                "Checkroom",
+                "RemortList",
+                "ContextAuction",
+                "ContextDepositeBox",
+                "ContextAnnounceCustom"
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 40,
+            "virtualMs": 84579,
+            "widgetsInGraph": 225,
+            "widgetsShown": 25,
+            "widgetsWritten": 34
+        },
+        {
+            "addon": "PicCastbar",
+            "dndRegistrations": 1,
+            "exercise": {
+                "declared": 1,
+                "delivered": 1,
+                "errors": 0,
+                "inert": 0,
+                "inertNames": [
+                ],
+                "offScreen": 0,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/PicCastbar/PicCastbar/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 2,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+                "EVENT_INVENTORY_ITEM_ADDED"
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 0,
+            "virtualMs": 79233,
+            "widgetsInGraph": 9,
+            "widgetsShown": 1,
+            "widgetsWritten": 0
+        },
+        {
+            "addon": "PostList",
+            "dndRegistrations": 2,
+            "exercise": {
+                "declared": 29,
+                "delivered": 25,
+                "errors": 0,
+                "inert": 4,
+                "inertNames": [
+                    "edit_name_enter",
+                    "edit_name_changed"
+                ],
+                "offScreen": 6,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/PostList/PostList/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 12,
+            "standIns": [
+                "Editline",
+                "Gold",
+                "Send"
+            ],
+            "stockForms": [
+                "MailBox"
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+                "EVENT_U_SW_HUB_SET"
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 14,
+            "virtualMs": 80157,
+            "widgetsInGraph": 38,
+            "widgetsShown": 29,
+            "widgetsWritten": 9
+        },
+        {
+            "addon": "QuickTeleport",
+            "dndRegistrations": 3,
+            "exercise": {
+                "declared": 58,
+                "delivered": 44,
+                "errors": 0,
+                "inert": 14,
+                "inertNames": [
+                    "window_settings",
+                    "item_click",
+                    "checkbox_over",
+                    "button_over",
+                    "edit_enter",
+                    "edit_esc",
+                    "edit_change",
+                    "edit_focus_change"
+                ],
+                "offScreen": 33,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/QuickTeleport/QuickTeleport/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 2,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 19,
+            "virtualMs": 81114,
+            "widgetsInGraph": 25,
+            "widgetsShown": 2,
+            "widgetsWritten": 19
+        },
+        {
+            "addon": "ShipControlZ",
+            "dndRegistrations": 0,
+            "exercise": {
+                "declared": 76,
+                "delivered": 0,
+                "errors": 0,
+                "inert": 76,
+                "inertNames": [
+                    "mouse_over",
+                    "RadarItemReaction",
+                    "ShipR",
+                    "RadarR",
+                    "Addon",
+                    "AddonR"
+                ],
+                "offScreen": 7,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 1,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+                {
+                    "chunk": "<corpus>/ShipControlZ/ShipControlZ/Scripts/MainScript.luac",
+                    "count": 1,
+                    "line": 0,
+                    "message": "no child named '2:14:1' in 'Devices'"
+                }
+            ],
+            "path": "<corpus>/ShipControlZ/ShipControlZ/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 6,
+            "standIns": [
+            ],
+            "stockForms": [
+                "UserAddonManager",
+                "ContextShipDeviceCrosshair"
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 0,
+            "virtualMs": 81708,
+            "widgetsInGraph": 288,
+            "widgetsShown": 227,
+            "widgetsWritten": 0
+        },
+        {
+            "addon": "StatManager",
+            "dndRegistrations": 1,
+            "exercise": {
+                "declared": 2,
+                "delivered": 2,
+                "errors": 0,
+                "inert": 0,
+                "inertNames": [
+                ],
+                "offScreen": 0,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/StatManager/Mods/Addons/StatManager/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 6,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 1,
+            "virtualMs": 79266,
+            "widgetsInGraph": 2,
+            "widgetsShown": 2,
+            "widgetsWritten": 1
+        },
+        {
+            "addon": "TargetMountHP",
+            "dndRegistrations": 1,
+            "exercise": {
+                "declared": 0,
+                "delivered": 0,
+                "errors": 0,
+                "inert": 0,
+                "inertNames": [
+                ],
+                "offScreen": 0,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 1,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+                {
+                    "chunk": "<corpus>/TargetMountHP/TargetMountHP/Scripts/ScriptMain.luac",
+                    "count": 1,
+                    "line": 0,
+                    "message": "attempt to index field 'wtHungry' (a nil value)"
+                }
+            ],
+            "path": "<corpus>/TargetMountHP/TargetMountHP/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 2,
+            "standIns": [
+            ],
+            "stockForms": [
+                "Plates"
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 0,
+            "virtualMs": 79200,
+            "widgetsInGraph": 3,
+            "widgetsShown": 1,
+            "widgetsWritten": 0
+        },
+        {
+            "addon": "Universe",
+            "dndRegistrations": 55,
+            "exercise": {
+                "declared": 186,
+                "delivered": 18,
+                "errors": 0,
+                "inert": 168,
+                "inertNames": [
+                    "ShowMoveModeTopPanel",
+                    "OnAssertChange",
+                    "ShowTopPanel",
+                    "OnCheckChange",
+                    "OnShopChange",
+                    "OnTestShop",
+                    "OnConfigRaidChange",
+                    "OnRaidLockChanged",
+                    "OnRaidFilter",
+                    "addClick",
+                    "OnAddBarPointing",
+                    "OnPlayerBarLeftClick",
+                    "OnPlayerBarRightClick",
+                    "OnPlayerBarPointing",
+                    "OnConfigTargeterChange",
+                    "OnTargetLockChanged",
+                    "DropDownBtnOnPointing",
+                    "executeRightClick"
+                ],
+                "offScreen": 114,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 1,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+                {
+                    "chunk": "<corpus>/Universe/Scripts/mainscript.luac",
+                    "count": 1,
+                    "line": 0,
+                    "message": "<corpus>/Universe/Scripts/GUIController.luac:0: attempt to index a nil value"
+                }
+            ],
+            "path": "<corpus>/Universe/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 60,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 45,
+            "standIns": [
+                "MainScreenControl3D"
+            ],
+            "stockForms": [
+                "Main"
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 815,
+            "virtualMs": 85338,
+            "widgetsInGraph": 2391,
+            "widgetsShown": 268,
+            "widgetsWritten": 725
+        },
+        {
+            "addon": "UniverseMeter",
+            "dndRegistrations": 3,
+            "exercise": {
+                "declared": 116,
+                "delivered": 86,
+                "errors": 6,
+                "inert": 30,
+                "inertNames": [
+                    "PlayerPanelOnPointing"
+                ],
+                "offScreen": 110,
+                "offScreenErrors": 6,
+                "skipped": 0
+            },
+            "exitCode": 1,
+            "handlerErrors": [
+                {
+                    "chunk": "<corpus>/UniverseMeter/Scripts/AoUMeterGUI.luac",
+                    "count": 6,
+                    "line": 0,
+                    "message": "attempt to index a nil value"
+                }
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/UniverseMeter/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 107,
+            "scenario": {
+                "done": 307,
+                "name": "Бартош",
+                "steps": 307
+            },
+            "scriptsMissing": 0,
+            "scriptsRun": 20,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+                "EVENT_HEALING_RECEIVED"
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 216,
+            "virtualMs": 83028,
+            "widgetsInGraph": 1204,
+            "widgetsShown": 169,
+            "widgetsWritten": 161
+        }
+    ]
+}

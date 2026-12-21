@@ -1,0 +1,611 @@
+{
+  "zone": {
+    "name": "Яр",
+    "sysName": "Battleground_Yar",
+    "mapName": "Яр",
+    "mapSysName": "Battleground_Yar"
+  },
+  "avatar": {
+    "name": "Велес",
+    "level": 60,
+    "player": true,
+    "className": "WARRIOR",
+    "classLabel": "Воин",
+    "raceSysName": "Kanian",
+    "health": 54000,
+    "maxHealth": 54000
+  },
+  "target": {
+    "name": "Зоряна",
+    "level": 60,
+    "player": true,
+    "className": "DRUID",
+    "classLabel": "Язычник",
+    "raceSysName": "Xadaganian",
+    "health": 54000,
+    "maxHealth": 54000
+  },
+  "group": [
+    {
+      "name": "Вихрь",
+      "level": 60,
+      "player": true,
+      "className": "PRIEST",
+      "classLabel": "Жрец",
+      "raceSysName": "Kanian",
+      "health": 54000,
+      "maxHealth": 54000
+    },
+    {
+      "name": "Ясень",
+      "level": 60,
+      "player": true,
+      "className": "MAGE",
+      "classLabel": "Волшебник",
+      "raceSysName": "Kanian",
+      "health": 54000,
+      "maxHealth": 54000
+    },
+    {
+      "name": "Соловей",
+      "level": 60,
+      "player": true,
+      "className": "BARD",
+      "classLabel": "Бард",
+      "raceSysName": "Kanian",
+      "health": 54000,
+      "maxHealth": 54000
+    },
+    {
+      "name": "Мороз",
+      "level": 60,
+      "player": true,
+      "className": "DRUID",
+      "classLabel": "Язычник",
+      "raceSysName": "Kanian",
+      "health": 54000,
+      "maxHealth": 54000
+    },
+    {
+      "name": "Клевер",
+      "level": 60,
+      "player": true,
+      "className": "PALADIN",
+      "classLabel": "Храмовник",
+      "raceSysName": "Kanian",
+      "health": 54000,
+      "maxHealth": 54000
+    }
+  ],
+  "mobs": [
+    {
+      "name": "Волна",
+      "level": 60,
+      "player": true,
+      "className": "PALADIN",
+      "classLabel": "Храмовник",
+      "raceSysName": "Xadaganian",
+      "health": 54000,
+      "maxHealth": 54000
+    },
+    {
+      "name": "Тихон",
+      "level": 60,
+      "player": true,
+      "className": "STALKER",
+      "classLabel": "Разведчик",
+      "raceSysName": "Xadaganian",
+      "health": 54000,
+      "maxHealth": 54000
+    },
+    {
+      "name": "Зарница",
+      "level": 60,
+      "player": true,
+      "className": "ENGINEER",
+      "classLabel": "Инженер",
+      "raceSysName": "Xadaganian",
+      "health": 54000,
+      "maxHealth": 54000
+    },
+    {
+      "name": "Лира",
+      "level": 60,
+      "player": true,
+      "className": "PSIONIC",
+      "classLabel": "Мистик",
+      "raceSysName": "Xadaganian",
+      "health": 54000,
+      "maxHealth": 54000
+    },
+    {
+      "name": "Север",
+      "level": 60,
+      "player": true,
+      "className": "NECROMANCER",
+      "classLabel": "Некромант",
+      "raceSysName": "Xadaganian",
+      "health": 54000,
+      "maxHealth": 54000
+    },
+    {
+      "name": "Гром",
+      "level": 60,
+      "player": true,
+      "className": "STALKER",
+      "classLabel": "Разведчик",
+      "raceSysName": "Kanian",
+      "health": 54000,
+      "maxHealth": 54000
+    },
+    {
+      "name": "Руна",
+      "level": 60,
+      "player": true,
+      "className": "WARLOCK",
+      "classLabel": "Демонолог",
+      "raceSysName": "Xadaganian",
+      "health": 54000,
+      "maxHealth": 54000
+    },
+    {
+      "name": "Заря",
+      "level": 60,
+      "player": true,
+      "className": "ENGINEER",
+      "classLabel": "Инженер",
+      "raceSysName": "Kanian",
+      "health": 54000,
+      "maxHealth": 54000
+    },
+    {
+      "name": "Тень",
+      "level": 60,
+      "player": true,
+      "className": "MAGE",
+      "classLabel": "Волшебник",
+      "raceSysName": "Xadaganian",
+      "health": 54000,
+      "maxHealth": 54000
+    },
+    {
+      "name": "Радон",
+      "level": 60,
+      "player": true,
+      "className": "PSIONIC",
+      "classLabel": "Мистик",
+      "raceSysName": "Kanian",
+      "health": 54000,
+      "maxHealth": 54000
+    },
+    {
+      "name": "Полынь",
+      "level": 60,
+      "player": true,
+      "className": "WARRIOR",
+      "classLabel": "Воин",
+      "raceSysName": "Xadaganian",
+      "health": 54000,
+      "maxHealth": 54000
+    },
+    {
+      "name": "Шторм",
+      "level": 60,
+      "player": true,
+      "className": "NECROMANCER",
+      "classLabel": "Некромант",
+      "raceSysName": "Kanian",
+      "health": 54000,
+      "maxHealth": 54000
+    },
+    {
+      "name": "Берилл",
+      "level": 60,
+      "player": true,
+      "className": "WARLOCK",
+      "classLabel": "Демонолог",
+      "raceSysName": "Kanian",
+      "health": 54000,
+      "maxHealth": 54000
+    },
+    {
+      "name": "Арктур",
+      "level": 60,
+      "player": true,
+      "className": "MAGE",
+      "classLabel": "Волшебник",
+      "raceSysName": "Xadaganian",
+      "health": 54000,
+      "maxHealth": 54000
+    },
+    {
+      "name": "Искра",
+      "level": 60,
+      "player": true,
+      "className": "MAGE",
+      "classLabel": "Волшебник",
+      "raceSysName": "Kanian",
+      "health": 54000,
+      "maxHealth": 54000
+    },
+    {
+      "name": "Янтарь",
+      "level": 60,
+      "player": true,
+      "className": "BARD",
+      "classLabel": "Бард",
+      "raceSysName": "Xadaganian",
+      "health": 54000,
+      "maxHealth": 54000
+    }
+  ],
+  "battle": {
+    "avatarMark": "League",
+    "checkpoints": [
+      {
+        "sysName": "Mill",
+        "name": "Мельница",
+        "captureDurationMs": 10000,
+        "state": "ENUM_RecapturablePlayerSpawnPlaceState_Captured",
+        "owner": "League",
+        "attackersCount": 0,
+        "defendersCount": 1,
+        "radius": 12,
+        "linked": "Tower"
+      },
+      {
+        "sysName": "Tower",
+        "name": "Башня",
+        "captureDurationMs": 10000,
+        "state": "ENUM_RecapturablePlayerSpawnPlaceState_Captured",
+        "owner": "Empire",
+        "attackersCount": 0,
+        "defendersCount": 1,
+        "radius": 12
+      },
+      {
+        "sysName": "Bridge",
+        "name": "Мост",
+        "captureDurationMs": 10000,
+        "state": "ENUM_RecapturablePlayerSpawnPlaceState_Free",
+        "owner": "",
+        "attackersCount": 0,
+        "defendersCount": 0,
+        "radius": 12
+      },
+      {
+        "sysName": "Mine",
+        "name": "Рудник",
+        "captureDurationMs": 10000,
+        "state": "ENUM_RecapturablePlayerSpawnPlaceState_Captured",
+        "owner": "Empire",
+        "attackersCount": 0,
+        "defendersCount": 1,
+        "radius": 12
+      }
+    ]
+  },
+  "queues": {
+    "currentBattle": "Event_Battleground_Yar",
+    "events": [
+      {
+        "sysName": "Event_Battleground_Yar",
+        "name": "Яр",
+        "description": "Удерживайте три контрольные точки. Побеждает команда, набравшая 1500 очков.",
+        "category": "EventCategory_Battleground",
+        "type": "group",
+        "mechanics": "ENUM_MatchMakingMechanicsType_BATTLEGROUND",
+        "capacity": 24,
+        "durationMs": 60000,
+        "winCounter": 1500,
+        "allowQuickExit": true,
+        "achievements": [
+          {
+            "sysName": "kills",
+            "name": "Убийства",
+            "description": "Побеждённые противники",
+            "showInTable": true,
+            "finalWeight": 0
+          },
+          {
+            "sysName": "deaths",
+            "name": "Смерти",
+            "description": "Количество смертей",
+            "showInTable": true,
+            "finalWeight": 0
+          },
+          {
+            "sysName": "damage",
+            "name": "Урон",
+            "description": "Нанесённый урон",
+            "showInTable": true,
+            "finalWeight": 0
+          },
+          {
+            "sysName": "healing",
+            "name": "Лечение",
+            "description": "Восстановленное здоровье",
+            "showInTable": true,
+            "finalWeight": 0
+          },
+          {
+            "sysName": "points",
+            "name": "Очки",
+            "description": "За удержание контрольных точек",
+            "showInTable": false,
+            "finalWeight": 5
+          }
+        ]
+      }
+    ],
+    "battle": {
+      "waitForScenario": true,
+      "members": [
+        {
+          "name": "Велес",
+          "shardName": "Наследие",
+          "unit": "avatar",
+          "mark": "League",
+          "faction": "League",
+          "raceClass": "WARRIOR",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Зоряна",
+          "shardName": "Наследие",
+          "unit": "Зоряна",
+          "mark": "Empire",
+          "faction": "Empire",
+          "raceClass": "DRUID",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Вихрь",
+          "shardName": "Наследие",
+          "unit": "Вихрь",
+          "mark": "League",
+          "faction": "League",
+          "raceClass": "PRIEST",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Волна",
+          "shardName": "Наследие",
+          "unit": "Волна",
+          "mark": "Empire",
+          "faction": "Empire",
+          "raceClass": "PALADIN",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Ясень",
+          "shardName": "Наследие",
+          "unit": "Ясень",
+          "mark": "League",
+          "faction": "League",
+          "raceClass": "MAGE",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Тихон",
+          "shardName": "Наследие",
+          "unit": "Тихон",
+          "mark": "Empire",
+          "faction": "Empire",
+          "raceClass": "STALKER",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Соловей",
+          "shardName": "Наследие",
+          "unit": "Соловей",
+          "mark": "League",
+          "faction": "League",
+          "raceClass": "BARD",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Зарница",
+          "shardName": "Наследие",
+          "unit": "Зарница",
+          "mark": "Empire",
+          "faction": "Empire",
+          "raceClass": "ENGINEER",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Мороз",
+          "shardName": "Наследие",
+          "unit": "Мороз",
+          "mark": "League",
+          "faction": "League",
+          "raceClass": "DRUID",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Лира",
+          "shardName": "Наследие",
+          "unit": "Лира",
+          "mark": "Empire",
+          "faction": "Empire",
+          "raceClass": "PSIONIC",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Клевер",
+          "shardName": "Наследие",
+          "unit": "Клевер",
+          "mark": "League",
+          "faction": "League",
+          "raceClass": "PALADIN",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Север",
+          "shardName": "Наследие",
+          "unit": "Север",
+          "mark": "Empire",
+          "faction": "Empire",
+          "raceClass": "NECROMANCER",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Гром",
+          "shardName": "Наследие",
+          "unit": "Гром",
+          "mark": "League",
+          "faction": "League",
+          "raceClass": "STALKER",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Руна",
+          "shardName": "Наследие",
+          "unit": "Руна",
+          "mark": "Empire",
+          "faction": "Empire",
+          "raceClass": "WARLOCK",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Заря",
+          "shardName": "Наследие",
+          "unit": "Заря",
+          "mark": "League",
+          "faction": "League",
+          "raceClass": "ENGINEER",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Тень",
+          "shardName": "Наследие",
+          "unit": "Тень",
+          "mark": "Empire",
+          "faction": "Empire",
+          "raceClass": "MAGE",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Радон",
+          "shardName": "Наследие",
+          "unit": "Радон",
+          "mark": "League",
+          "faction": "League",
+          "raceClass": "PSIONIC",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Полынь",
+          "shardName": "Наследие",
+          "unit": "Полынь",
+          "mark": "Empire",
+          "faction": "Empire",
+          "raceClass": "WARRIOR",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Шторм",
+          "shardName": "Наследие",
+          "unit": "Шторм",
+          "mark": "League",
+          "faction": "League",
+          "raceClass": "NECROMANCER",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Сокол",
+          "shardName": "Наследие",
+          "unit": "Сокол",
+          "mark": "Empire",
+          "faction": "Empire",
+          "raceClass": "PRIEST",
+          "present": false,
+          "achievements": []
+        },
+        {
+          "name": "Берилл",
+          "shardName": "Наследие",
+          "unit": "Берилл",
+          "mark": "League",
+          "faction": "League",
+          "raceClass": "WARLOCK",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Арктур",
+          "shardName": "Наследие",
+          "unit": "Арктур",
+          "mark": "Empire",
+          "faction": "Empire",
+          "raceClass": "MAGE",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Искра",
+          "shardName": "Наследие",
+          "unit": "Искра",
+          "mark": "League",
+          "faction": "League",
+          "raceClass": "MAGE",
+          "present": true,
+          "achievements": []
+        },
+        {
+          "name": "Янтарь",
+          "shardName": "Наследие",
+          "unit": "Янтарь",
+          "mark": "Empire",
+          "faction": "Empire",
+          "raceClass": "BARD",
+          "present": true,
+          "achievements": []
+        }
+      ],
+      "teams": [
+        {
+          "mark": "League",
+          "achievements": [
+            {
+              "name": "Очки",
+              "sysName": "points",
+              "description": "За удержание контрольных точек",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "mark": "Empire",
+          "achievements": [
+            {
+              "name": "Очки",
+              "sysName": "points",
+              "description": "За удержание контрольных точек",
+              "value": 0
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

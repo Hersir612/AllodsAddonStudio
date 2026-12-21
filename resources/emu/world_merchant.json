@@ -1,0 +1,49 @@
+{
+  "avatar": {"name": "Купец", "portraits": ["Portrait_Trader"], "banners": ["Banner_Fair"], "className": "PSIONIC", "player": true, "health": 100, "maxHealth": 100, "level": 60},
+  "group": [{"name": "Ювелир", "player": true, "health": 80, "maxHealth": 80}],
+  "exchangePartner": "Ювелир",
+  "exchangeIncoming": true,
+  "exchangeAutoAccept": false,
+  "sheet": {
+    "achievements": [{"rule": "Rule_Fair", "value": 120}],
+    "factions": [{"sysName": "Faction_Fair", "same": true, "friendly": true, "passive": true}]
+  },
+  "poweredWeapons": {"event": "Rule_Fair"},
+  "_thresholds": "Example reputation ladder for this merchant realm only.",
+  "reputationThresholds": {
+    "REPUTATION_LEVEL_HOSTILITY": -30000, "REPUTATION_LEVEL_ENEMY": -20000,
+    "REPUTATION_LEVEL_UNFRIENDLY": -10000, "REPUTATION_LEVEL_NEUTRAL": 0,
+    "REPUTATION_LEVEL_KINDLY": 10000, "REPUTATION_LEVEL_FRIENDLY": 20000,
+    "REPUTATION_LEVEL_CONFIDENTIAL": 30000
+  },
+  "reputations": [{"factionId": "Faction_Fair", "rep": 12000, "level": 4, "nextLevel": 5}],
+  "psionicContacts": [{"type": "PSIONIC_CONTACT_NORMAL", "subject": "Ювелир", "durationMs": 60000, "remainingMs": 21000}],
+  "spells": [
+    {"sysName": "TradeSpell", "linkedTalents": ["LinkedSpell","TradeAbility"], "prepareDurationMs": 500},
+    {"sysName": "LinkedSpell"}
+  ],
+  "abilities": [{"sysName": "TradeAbility", "linkedTalents": ["TradeSpell"]}],
+  "builds": {"count": 1, "unlocked": 1, "active": 0, "viewed": 0, "freeTalent": 3, "freeRuby": 2},
+  "talents": {"base": {"layers": 1, "lines": 1}, "fields": {"fields": 1, "rows": 1, "columns": 1}},
+  "currencies": [
+    {"sysName": "Coins", "name": "Монеты", "value": 35},
+    {"sysName": "Marks", "name": "Знаки", "value": 60},
+    {"sysName": "TalentPoint", "name": "Очки талантов", "value": 3},
+    {"sysName": "Ruby", "name": "Вехи развития", "value": 2}
+  ],
+  "containers": [{
+    "slotType": "ITEM_CONT_INVENTORY",
+    "size": 10,
+    "filled": [
+      {"slot": 0, "item": {"sysName": "RuneI", "count": 2, "stackLimit": 10, "rune": {"level": 1, "upgradedItem": "RuneII"}}},
+      {"slot": 1, "item": {"sysName": "Combiner", "runeCombiner": true}},
+      {"slot": 2, "item": {"sysName": "Item_GoldDust", "count": 300, "stackLimit": 1000}},
+      {"slot": 3, "item": {"sysName": "Item_CrystalCrumb", "count": 50, "stackLimit": 100}},
+      {"slot": 4, "item": {"sysName": "RuneII", "stackLimit": 10, "rune": {"level": 2}}},
+      {"slot": 5, "item": {"sysName": "Token", "activation": {"required": true, "cost": 45, "alternativeCurrencies": ["Coins","Marks"]}}},
+      {"slot": 6, "item": {"sysName": "Sword", "dressSlot": "DRESS_SLOT_MAINHAND", "itemClassName": "Оружие"}},
+      {"slot": 7, "item": {"sysName": "Disassembler", "craft": {"disassembler": {"slots": ["DRESS_SLOT_MAINHAND"],"classes":["Оружие"]}}}}
+    ]
+  }],
+  "currencyExchangeActive": true
+}

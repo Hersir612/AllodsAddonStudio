@@ -1,0 +1,12 @@
+{
+  "avatar": {"name": "Trader", "player": true},
+  "currencies": [{"sysName": "myrrh", "value": 99}],
+  "containers": [{
+    "slotType": "ITEM_CONT_INVENTORY", "size": 6,
+    "filled": [
+      {"slot": 0, "item": {"sysName": "Cell", "count": 3, "stackLimit": 10}},
+      {"slot": 1, "item": {"sysName": "Other", "count": 7, "stackLimit": 10}},
+      {"slot": 5, "item": {"sysName": "Cell", "count": 5, "stackLimit": 10}}
+    ]
+  }]
+}

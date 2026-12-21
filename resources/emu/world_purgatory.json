@@ -1,0 +1,39 @@
+{
+  "zone": {
+    "name": "Новоград", "subZone": "Торговая площадь", "allod": "Кания",
+    "sysName": "Novograd", "sysSubName": "Novograd_Market",
+    "mapSysName": "ZoneLeague1", "mapName": "Новоград", "attributes": ["Capital"]
+  },
+  "avatar": {
+    "name": "Велес", "level": 60, "player": true, "className": "WARRIOR",
+    "classLabel": "Воин", "health": 12500, "maxHealth": 12500, "zonesMap": "ZoneLeague1",
+    "posX": 1200, "posY": 800, "posZ": 30
+  },
+  "target": {
+    "name": "Тень", "level": 60, "player": false, "aggressive": true,
+    "health": 30000, "maxHealth": 30000, "posX": 1203, "posY": 800, "posZ": 30
+  },
+  "group": [
+    {"name": "Ясна", "player": true, "level": 60, "className": "PRIEST", "classLabel": "Жрец",
+     "health": 12000, "maxHealth": 12000, "posX": 1200, "posY": 804, "posZ": 30}
+  ],
+  "mobs": [
+    {"name": "Торговец миррой", "player": false, "zonesMap": "ZoneLeague1",
+     "posX": 1150, "posY": 840, "posZ": 30}
+  ],
+  "npc": {
+    "interactors": [
+      {"name": "Торговец миррой", "isVendor": true, "vendorType": "VENDOR_MYRRH"}
+    ]
+  },
+  "maps": {
+    "zonesMaps": [
+      {"sysName": "ZoneLeague1", "name": "Новоград", "zones": ["Novograd"],
+       "geodata": {"x": 700, "y": 300, "width": 1000, "height": 1000},
+       "markerObjects": [{"marker": "Marker_Vendor", "posX": 1150, "posY": 840, "posZ": 30}]}
+    ],
+    "markers": [{"sysName": "Marker_Vendor", "name": "Торговец миррой", "icon": "MapMarkerVendor"}]
+  },
+  "currencies": [{"sysName": "myrrh", "name": "Мирра", "value": 100}],
+  "classMechanics": {"sparkCost": 120, "sparkReturnDelayMs": 30000}
+}

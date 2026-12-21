@@ -1,0 +1,3 @@
+{
+  "steps": [{"atMs": 400, "do": "item-enabled", "sysName": "KeeperChest", "state": true}]
+}

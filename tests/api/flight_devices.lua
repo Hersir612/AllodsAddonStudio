@@ -1,0 +1,87 @@
+-- case flight.transport default functions/TransportGetShipInfo functions/TransportGetPosition functions/TransportGetVelocities functions/TransportGetDirection functions/TransportCanDrawInterface functions/TransportGetMass functions/TransportGetHealthMaximum functions/TransportGetEnergy functions/TransportGetAcceleratorNominalMass functions/TransportGetInsight
+local ship, other = hangar.GetActiveShip(), hangar.GetShips()[2]
+local info, energy = transport.GetShipInfo(ship), transport.GetEnergy(ship)
+assert(info.name == hangar.GetShipInfo(ship).name and info.ownerName == object.GetName(avatar.GetId()))
+assert(apitype(info.ownerGuildName) == "WString" and info.isEnhanced and info.gearScore == 14200)
+assert(info.techLevel == 3 and info.quality == 2 and transport.GetHealthMaximum(ship) == 24000)
+assert(energy.value == 68 and energy.limit == 100 and energy.changeRate == -1.5)
+assert(transport.GetMass(ship) == 980 and transport.GetAcceleratorNominalMass(ship) == 120)
+assert(transport.CanDrawInterface(ship) and not transport.CanDrawInterface(other))
+assert(transport.GetAcceleratorNominalMass(other) == nil)
+assert(transport.GetInsight(ship) == 240 and transport.GetInsight(other) == 0)
+local pos, v = transport.GetPosition(ship), transport.GetVelocities(ship)
+assert(pos.posX == 1200 and pos.posY == 340 and pos.posZ == -80)
+assert(v.horizontal == 42.5 and v.vertical == -3 and v.angular == 0.35 and transport.GetDirection(ship) == 1.57)
+
+-- case flight.shield vessel functions/DeviceGetShieldStrength functions/TransportGetShieldStrength functions/DeviceIsOffline
+local ship = hangar.GetActiveShip()
+local shield, passive = transport.GetDevices(ship)[1], transport.GetDevices(ship)[2]
+assert(device.GetUsableDeviceType(shield) == USDEV_SHIELD and device.IsOffline(shield))
+assert(not device.IsOffline(passive) and not device.CanUse(shield))
+local strength = device.GetShieldStrength(shield)
+assert(strength.value == 2100 and strength.maxValue == 2100)
+local front = transport.GetShieldStrength(ship, SHIP_SIDE_FRONT)
+assert(front.value == strength.value and front.maxValue == strength.maxValue)
+local rear = transport.GetShieldStrength(ship, SHIP_SIDE_REAR)
+assert(rear.value == 0 and rear.maxValue == 0)
+assert(not pcall(device.GetShieldStrength, passive))
+
+-- case flight.devices default functions/DeviceCanUse functions/DeviceIsUsable functions/DeviceIsInUse functions/DeviceGetUsableDeviceType functions/DeviceGetUsableDeviceInfo functions/DeviceGetTransport functions/DeviceGetTitle functions/DeviceGetShipSlotInfo functions/DeviceGetMass functions/DeviceGetCannonTarget functions/DeviceGetItemInstalled functions/DeviceIsShieldRegenInProgress
+local ship = hangar.GetActiveShip()
+local parts = transport.GetDevices(ship)
+local cannon, nav, plate = parts[1], parts[2], parts[3]
+assert(device.GetTransport(cannon) == ship and device.GetTitle(cannon) == hangar.GetDeviceInfo(cannon).name)
+assert(device.GetMass(cannon) == 120 and device.GetMass(plate) == 300)
+local slot = device.GetShipSlotInfo(cannon)
+assert(slot.side == SHIP_SIDE_FRONT and slot.interfaceSlot == 1 and slot.sysSlotType == "FrontCannon")
+assert(device.IsUsable(cannon) and not device.IsUsable(plate) and device.GetUsableDeviceInfo(plate) == nil)
+assert(device.CanUse(cannon) and device.CanUse(nav) and not device.CanUse(plate))
+assert(device.IsInUse(nav) and not device.IsInUse(cannon))
+local info = device.GetUsableDeviceInfo(cannon)
+assert(info.name == device.GetTitle(cannon) and info.id == cannon and info.type == USDEV_CANNON)
+assert(info.actionsCount == 2 and info.hasCrosshair and not device.GetUsableDeviceInfo(nav).hasCrosshair)
+assert(object.GetName(device.GetCannonTarget(cannon)) and device.GetCannonTarget(nav) == nil)
+assert(itemLib.GetName(device.GetItemInstalled(cannon)) and device.GetItemInstalled(nav) == nil)
+assert(device.IsShieldRegenInProgress(plate) and not device.IsShieldRegenInProgress(cannon))
+assert(device.GetUsableDeviceType(cannon) == USDEV_CANNON and device.GetUsableDeviceType(plate) == USDEV_NOT_USABLE_DEVICE)
+
+-- case flight.actions default functions/DeviceGetUsableDeviceActionInfo functions/DeviceGetUsableDeviceActionsInfo functions/DeviceGetCooldown
+local parts = transport.GetDevices(hangar.GetActiveShip())
+local list = device.GetUsableDeviceActionsInfo(parts[1])
+assert(list[2] == nil and device.GetUsableDeviceActionsInfo(parts[3]) == nil)
+local first, second = list[0], device.GetUsableDeviceActionInfo(parts[1], 1)
+assert(first.active and first.enabled and first.cost == 15 and apitype(first.description) == "ValuedText")
+assert(first.isPointed and first.radius == 6 and first.range == 80 and first.minRange == 5)
+assert(second.name == list[1].name and not second.active and not second.enabled and not second.isPointed)
+assert(second.cost == nil and second.radius == nil and device.GetUsableDeviceActionInfo(parts[1], 2) == nil)
+local cooldown = device.GetCooldown(parts[1], 0)
+assert(cooldown.remainingMs == 0 and cooldown.durationMs == 0 and first.cooldown.predictedCooldown == 4000)
+assert(first.cooldown.remainingMs == cooldown.remainingMs and first.cooldown.durationMs == cooldown.durationMs)
+assert(not pcall(device.GetCooldown, parts[1], 2) and not pcall(device.GetCooldown, parts[3], 0))
+
+-- case flight.deviceQuests default functions/DeviceGetRelatedQuestObjectives functions/DeviceHasRelatedQuestObjectives
+local parts = transport.GetDevices(hangar.GetActiveShip())
+assert(device.HasRelatedQuestObjectives(parts[2]) and not device.HasRelatedQuestObjectives(parts[1]))
+assert(device.GetRelatedQuestObjectives(parts[1]) == nil)
+local goals = device.GetRelatedQuestObjectives(parts[2])
+assert(goals[0] == nil and avatar.GetQuestObjectiveInfo(goals[1]))
+assert(device.HasRelatedQuestObjectives(parts[2], goals[1]))
+assert(not device.HasRelatedQuestObjectives(parts[2], avatar.GetId()))
+
+-- case flight.navigator default functions/DeviceNavigatorGetTarget functions/DeviceNavigatorGetZoomedObject functions/DeviceNavigatorSetTarget functions/DeviceNavigatorZoom functions/DeviceGetNavigatorTargetChests functions/DeviceHasNavigatorFollowedMarker events/TransportObservingFinished events/TransportObservingStarted
+local other = hangar.GetShips()[2]
+local starts, stops = 0, 0
+common.RegisterEventHandler(function() starts = starts + 1 end, "EVENT_TRANSPORT_OBSERVING_STARTED")
+common.RegisterEventHandler(function() stops = stops + 1 end, "EVENT_TRANSPORT_OBSERVING_FINISHED")
+assert(device.NavigatorGetTarget() == other and device.NavigatorGetZoomedObject() == other)
+local chests = device.GetNavigatorTargetChests()
+assert(chests[0] == nil and #chests == 2 and apitype(chests[1]) == "WString")
+assert(device.HasNavigatorFollowedMarker() == false)
+device.NavigatorZoom(nil)
+assert(device.NavigatorGetZoomedObject() == nil and device.NavigatorGetTarget() == other)
+device.NavigatorSetTarget(nil)
+assert(device.NavigatorGetTarget() == nil and device.GetNavigatorTargetChests() == nil)
+device.NavigatorZoom(other)
+assert(device.NavigatorGetZoomedObject() == other and device.NavigatorGetTarget() == nil)
+device.NavigatorSetTarget(other)
+assert(device.NavigatorGetTarget() == other and starts == 1 and stops == 1)

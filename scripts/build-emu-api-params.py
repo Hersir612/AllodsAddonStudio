@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Build the emulator's parameter-type list (resources/emu/api_params.txt).
+
+Input: resources/apidocs/api.json (built by scripts/build-api-db.py).
+Output: one line per library function whose parameters are ALL of a kind the
+emulator can produce a live value for:
+
+    unit.GetSex<TAB>ObjectId
+    avatar.GetMetaUpgradeResults<TAB>ObjectId,ObjectId,ObjectId,number
+
+Why this exists: the shape audit (api_shapes.txt) could only call functions that
+take no arguments -- 78 of 1544 -- because producing a valid ObjectId for the
+rest "would mean knowing what each one wants". The cards know: every parameter
+is typed in the "-- параметры:" block, and 367 of the ~1150 documented
+parameters are an ObjectId, which is one call away from any run. This file is
+that knowledge, in the form the C++ side can act on.
+
+What it deliberately leaves out: a function with even ONE parameter of a kind
+nothing here can produce (a table, a function, a widget, a resource id of a
+family with no live example). Half-supplying arguments would call functions with
+nils and report whatever came back, which is worse than not calling them: the
+audit's value is that a finding is a finding.
+
+The kinds, and why each is producible:
+  ObjectId  - avatar.GetId(), and any creature the roster holds
+  UniqueId  - the account id of a player in the roster
+  WString   - userMods.ToWString of anything
+  number    - the enums and indexes are numbers; 1 is the first of everything
+  string    - a sysName; the empty one is a legal string and a legal miss
+  boolean   - false
+
+Usage: scripts/build-emu-api-params.py <api.json> <out.txt>
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+# The block every card carries. Two spellings, because the corpus has both.
+PARAMS = re.compile(
+    r"--\s*(?:параметры|входные параметры)\s*:\s*\n(.*?)(?:\n\s*\n|\n--)", re.S | re.I)
+# "name: TYPE - prose". The type stops at the dash the prose starts with -- and
+# the cards write that dash both as "-" and as "--", so both are read. Taking
+# only the single one dropped object.GetName and unit.GetLevel, which is to say
+# it dropped the two most-called functions in the whole API without a word.
+ONE = re.compile(r"^([A-Za-z_]\w*)\s*:\s*([^-]+?)\s+-{1,2}\s")
+
+# What the emulator can put on the stack, keyed by how the docs open the type.
+KINDS = (
+    ("objectid", "ObjectId"),
+    ("uniqueid", "UniqueId"),
+    ("wstring", "WString"),
+    ("number", "number"),
+    ("string", "string"),
+    ("bool", "boolean"),
+)
+
+
+def kind_of(written: str) -> str | None:
+    """The kind a documented type names, or None for one we cannot produce."""
+    text = written.strip().lower()
+    # "(not nil)", "or nil", "nil or ..." all describe the same underlying type:
+    # whether it MAY be absent is the callee's business, not the caller's.
+    text = re.sub(r"\s*\(not nil\)", "", text)
+    text = re.sub(r"\s*or nil$", "", text).strip()
+    text = re.sub(r"^nil or\s+", "", text).strip()
+    for prefix, kind in KINDS:
+        if text.startswith(prefix):
+            return kind
+    if text in ("int", "integer", "float"):
+        return "number"
+    return None
+
+
+def parameters_of(function: dict) -> list[str] | None:
+    """The kinds of every parameter, or None when one of them is unsupported."""
+    signature = re.search(r"\(([^)]*)\)", function.get("sig", ""))
+    if not signature or not signature.group(1).strip():
+        return []  # no arguments: the audit already calls these
+    wanted = len([a for a in signature.group(1).split(",") if a.strip()])
+    block = PARAMS.search(function.get("md", ""))
+    if not block:
+        return None  # the card names no types; guessing them is not reading them
+    kinds: list[str] = []
+    for line in block.group(1).split("\n"):
+        named = ONE.match(line.strip())
+        if named:
+            kinds.append(kind_of(named.group(2)))
+    # Fewer typed lines than the signature has arguments means the block and the
+    # signature disagree, and the block is the one that can be wrong quietly.
+    if len(kinds) < wanted or any(k is None for k in kinds[:wanted]):
+        return None
+    return kinds[:wanted]
+
+
+def main() -> int:
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    source, out = Path(sys.argv[1]), Path(sys.argv[2])
+    database = json.loads(source.read_text(encoding="utf-8"))
+    rows: list[tuple[str, list[str]]] = []
+    unsupported = 0
+    for function in database["functions"]:
+        qualified = function.get("qual", "")
+        if ":" in qualified or "." not in qualified:
+            continue  # a method, or a global: this file is about libraries
+        kinds = parameters_of(function)
+        if kinds is None:
+            unsupported += 1
+            continue
+        if kinds:
+            rows.append((qualified, kinds))
+    rows.sort()
+    with out.open("w", encoding="utf-8") as f:
+        f.write("# Generated by scripts/build-emu-api-params.py from "
+                "resources/apidocs/api.json.\n"
+                "# <qualified name>\\t<kind of each parameter, in order>\n"
+                "# Only functions whose parameters are ALL of a kind a run can produce;\n"
+                f"# {unsupported} function(s) name at least one it cannot, and are left out.\n")
+        for qualified, kinds in rows:
+            f.write(f"{qualified}\t{','.join(kinds)}\n")
+    print(f"{out}: {len(rows)} function(s) callable with live arguments, "
+          f"{unsupported} left out")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

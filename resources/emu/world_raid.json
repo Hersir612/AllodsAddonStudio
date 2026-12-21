@@ -1,0 +1,327 @@
+{
+  "_comment": "A raid of 25 in five subgroups in front of Бартош, the last boss of Raid_16_0. The zone carries its SYSTEM names as well as its readable ones: an addon that arms one boss module and not another gates on those. The avatar is in the first group and is never listed -- it is always there. Pair it with scenario_raidboss.json, which names these creatures and this boss abilities.",
+  "zone": {
+    "name": "Дворец Садрок",
+    "subZone": "Тронный зал",
+    "sysName": "Raid_16_0",
+    "mapSysName": "Raid_16_0",
+    "mapName": "Дворец Садрок",
+    "allod": "Тенсес"
+  },
+  "avatar": {
+    "name": "Рейдлид",
+    "level": 60,
+    "player": true,
+    "className": "WARRIOR",
+    "classLabel": "Воин",
+    "raceSysName": "Kanian",
+    "sex": 1,
+    "health": 42000,
+    "maxHealth": 42000,
+    "mana": 0,
+    "maxMana": 0,
+    "classId": "CharacterClassId_Warrior",
+    "rage": 0,
+    "posX": 100.0,
+    "posY": 100.0,
+    "posZ": 0.0
+  },
+  "raid": [
+    [
+      {
+        "name": "Танк",
+        "level": 60,
+        "className": "PALADIN",
+        "classLabel": "Паладин",
+        "health": 58000,
+        "maxHealth": 58000,
+        "posX": 104.0,
+        "posY": 100.0
+      },
+      {
+        "name": "Лекарь Ива",
+        "level": 60,
+        "className": "PRIEST",
+        "classLabel": "Жрец",
+        "health": 31000,
+        "maxHealth": 31000,
+        "mana": 24000,
+        "maxMana": 24000,
+        "raidRights": [
+          "RAID_MEMBER_RIGHT_LOOT_MASTER"
+        ]
+      },
+      {
+        "name": "Маг Тис",
+        "level": 60,
+        "className": "MAGE",
+        "classLabel": "Маг",
+        "health": 26000,
+        "maxHealth": 26000,
+        "mana": 22000,
+        "maxMana": 22000
+      },
+      {
+        "name": "Лучник Осока",
+        "level": 60,
+        "className": "STALKER",
+        "classLabel": "Разведчик",
+        "health": 28000,
+        "maxHealth": 28000
+      }
+    ],
+    [
+      {
+        "name": "Танк Дуб",
+        "level": 60,
+        "className": "PALADIN",
+        "classLabel": "Паладин",
+        "health": 57000,
+        "maxHealth": 57000,
+        "raidRights": [
+          "RAID_MEMBER_RIGHT_LEADER_HELPER"
+        ]
+      },
+      {
+        "name": "Лекарь Клён",
+        "level": 60,
+        "className": "PRIEST",
+        "classLabel": "Жрец",
+        "health": 30000,
+        "maxHealth": 30000,
+        "mana": 23000,
+        "maxMana": 23000
+      },
+      {
+        "name": "Маг Ольха",
+        "level": 60,
+        "className": "MAGE",
+        "classLabel": "Маг",
+        "health": 25000,
+        "maxHealth": 25000,
+        "mana": 21000,
+        "maxMana": 21000
+      },
+      {
+        "name": "Бард Липа",
+        "level": 60,
+        "className": "BARD",
+        "classLabel": "Бард",
+        "health": 27000,
+        "maxHealth": 27000,
+        "mana": 20000,
+        "maxMana": 20000
+      },
+      {
+        "name": "Воин Вяз",
+        "level": 60,
+        "className": "WARRIOR",
+        "classLabel": "Воин",
+        "health": 40000,
+        "maxHealth": 40000
+      }
+    ],
+    [
+      {
+        "name": "Лекарь Ясень",
+        "level": 60,
+        "className": "PRIEST",
+        "classLabel": "Жрец",
+        "health": 30000,
+        "maxHealth": 30000,
+        "mana": 23000,
+        "maxMana": 23000
+      },
+      {
+        "name": "Маг Верба",
+        "level": 60,
+        "className": "MAGE",
+        "classLabel": "Маг",
+        "health": 25000,
+        "maxHealth": 25000,
+        "mana": 21000,
+        "maxMana": 21000
+      },
+      {
+        "name": "Некрос Терн",
+        "level": 60,
+        "className": "NECROMANCER",
+        "classLabel": "Некромант",
+        "health": 27000,
+        "maxHealth": 27000,
+        "followers": [
+          {
+            "name": "Скелет",
+            "level": 58,
+            "health": 9000,
+            "maxHealth": 9000
+          }
+        ]
+      },
+      {
+        "name": "Воин Граб",
+        "level": 60,
+        "className": "WARRIOR",
+        "classLabel": "Воин",
+        "health": 41000,
+        "maxHealth": 41000
+      },
+      {
+        "name": "Разведчик Хмель",
+        "level": 60,
+        "className": "STALKER",
+        "classLabel": "Разведчик",
+        "health": 28000,
+        "maxHealth": 28000
+      }
+    ],
+    [
+      {
+        "name": "Лекарь Рябина",
+        "level": 60,
+        "className": "PRIEST",
+        "classLabel": "Жрец",
+        "health": 30000,
+        "maxHealth": 30000,
+        "mana": 23000,
+        "maxMana": 23000
+      },
+      {
+        "name": "Мистик Сосна",
+        "level": 60,
+        "className": "PSIONIC",
+        "classLabel": "Мистик",
+        "health": 26000,
+        "maxHealth": 26000
+      },
+      {
+        "name": "Воин Кедр",
+        "level": 60,
+        "className": "WARRIOR",
+        "classLabel": "Воин",
+        "health": 40000,
+        "maxHealth": 40000
+      },
+      {
+        "name": "Маг Пихта",
+        "level": 60,
+        "className": "MAGE",
+        "classLabel": "Маг",
+        "health": 25000,
+        "maxHealth": 25000,
+        "mana": 21000,
+        "maxMana": 21000
+      },
+      {
+        "name": "Бард Ветла",
+        "level": 60,
+        "className": "BARD",
+        "classLabel": "Бард",
+        "health": 27000,
+        "maxHealth": 27000,
+        "mana": 20000,
+        "maxMana": 20000
+      }
+    ],
+    [
+      {
+        "name": "Танк Бук",
+        "level": 60,
+        "className": "PALADIN",
+        "classLabel": "Паладин",
+        "health": 56000,
+        "maxHealth": 56000
+      },
+      {
+        "name": "Лекарь Тополь",
+        "level": 60,
+        "className": "PRIEST",
+        "classLabel": "Жрец",
+        "health": 30000,
+        "maxHealth": 30000,
+        "mana": 23000,
+        "maxMana": 23000
+      },
+      {
+        "name": "Воин Ольха-2",
+        "level": 60,
+        "className": "WARRIOR",
+        "classLabel": "Воин",
+        "health": 40000,
+        "maxHealth": 40000
+      },
+      {
+        "name": "Маг Осина",
+        "level": 60,
+        "className": "MAGE",
+        "classLabel": "Маг",
+        "health": 25000,
+        "maxHealth": 25000,
+        "mana": 21000,
+        "maxMana": 21000
+      },
+      {
+        "name": "Разведчик Полынь",
+        "level": 60,
+        "className": "STALKER",
+        "classLabel": "Разведчик",
+        "health": 28000,
+        "maxHealth": 28000
+      }
+    ]
+  ],
+  "_comment_party": "Права рейда лежат НА УЧАСТНИКЕ (raidRights): их раздаёт лидер через raid.AddRight, и raid.GetLeaderHelpers/GetLootMaster выводятся из них, а не хранятся рядом.",
+  "raidLeader": "",
+  "raidAutomatic": false,
+  "containers": [
+    { "slotType": "ITEM_CONT_INVENTORY", "size": 12 }
+  ],
+  "loot": {
+    "source": "Бартош",
+    "open": false,
+    "money": 12500,
+    "rolls": [
+      {
+        "item": {
+          "sysName": "BartoshIdol",
+          "name": "Идол Бартоша",
+          "quality": "ITEM_QUALITY_RARE",
+          "imageRef": "/Interface/Icons/Misc/Quest/Idol.(UITexture).xdb",
+          "count": 2
+        },
+        "greedNeed": true,
+        "remainingMs": 30000,
+        "looters": ["Рейдлид", "Танк", "Лекарь Ива"],
+        "choices": ["", "CHOICE_GREED_NEED_PASS", "CHOICE_GREED_NEED_PASS"]
+      }
+    ]
+  },
+  "mobs": [
+    {
+      "name": "Бартош",
+      "bossPlate": true,
+      "primaryTarget": "Танк",
+      "level": 63,
+      "health": 4200000,
+      "maxHealth": 4200000,
+      "creatureRace": "ENUM_CreatureRace_DEMON",
+      "posX": 120.0,
+      "posY": 100.0
+    }
+  ],
+  "experience": {
+    "currentExp": 5400000,
+    "currentLevelExp": 5200000,
+    "nextLevelExp": 5600000
+  },
+  "soulExperience": 41000,
+  "fps": 60.0,
+  "epochMs": 1755000000000,
+  "map": {
+    "isTerrain": false,
+    "isAstralIsland": true,
+    "isStartInstance": false,
+    "size": 1400.0,
+    "description": "Астральный остров с логовом Бартоша."
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "steps": [
+    {"atMs": 1, "do": "chat-message", "source": "avatar", "chatType": "CHAT_TYPE_PARTY", "text": "https://example.org/a?b=1 пример.рф"},
+    {"atMs": 2, "do": "chat-message", "source": "avatar", "chatType": "CHAT_TYPE_GUILD", "text": "https://example.org/a?b=1"},
+    {"atMs": 3, "do": "chat-message", "source": "avatar", "chatType": "CHAT_TYPE_WHISPER", "text": "Hi", "isEcho": true, "recipient": "Guest"}
+  ]
+}

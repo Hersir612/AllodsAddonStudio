@@ -1,0 +1,6081 @@
+{
+  "_comment": "The emulator's default world: one avatar with a target and a small group, standing in a named zone. Copy it, edit it, and point Emulator -> World Fixture at your copy to run an addon against a different situation.",
+  "zone": {
+    "name": "Новоград",
+    "subZone": "Торговая площадь",
+    "sysName": "Novograd",
+    "sysSubName": "Novograd_Market",
+    "allod": "Кания",
+    "mapSysName": "ZoneLeague1",
+    "mapName": "Новоград",
+    "attributes": [
+      "Capital",
+      "NoPvP",
+      "Goblinoball"
+    ]
+  },
+  "avatar": {
+    "name": "Тестировщик",
+    "level": 60,
+    "player": true,
+    "className": "WARRIOR",
+    "classLabel": "Воин",
+    "raceSysName": "Kanian",
+    "creatureRace": "ENUM_CreatureRace_HUMANOID",
+    "sex": 1,
+    "health": 8500,
+    "maxHealth": 10000,
+    "mana": 3000,
+    "maxMana": 4200,
+    "inCombat": false,
+    "dead": false,
+    "posX": 1200.0,
+    "posY": 800.0,
+    "posZ": 30.0,
+    "dir": 1.57,
+    "classId": "CharacterClassId_Warrior",
+    "rage": 45,
+    "pvpFlag": false,
+    "buffs": [
+      {
+        "sysName": "WarriorBattleStance",
+        "imageRef": "/Interface/Icons/Spells/Warrior/WarriorDefender.(UITexture).xdb",
+        "name": "Боевая стойка",
+        "positive": true,
+        "durationMs": 0,
+        "removable": true,
+        "producer": "Тестировщик",
+        "producerSpell": "Spell_BattleStance"
+      },
+      {
+        "sysName": "FoodWellFed",
+        "imageRef": "/Interface/Icons/Misc/Food/BoarChop.(UITexture).xdb",
+        "name": "Сытость",
+        "positive": true,
+        "stackCount": 1,
+        "durationMs": 1800000,
+        "remainingMs": 940000,
+        "removable": true,
+        "producerMapModifier": "MapModifier_Feast"
+      },
+      {
+        "_comment": "A faction allegiance, worn as a permanent buff. Addons read the NAME of this one rather than a flag -- HelpAura switches on it to decide which set of auras is the right one to wear.",
+        "sysName": "FactionExpeditionSupporter",
+        "imageRef": "/Interface/Icons/Misc/Buffs/BuffLeader01.(UITexture).xdb",
+        "name": "Сторонник Экспедиции",
+        "positive": true,
+        "durationMs": 0,
+        "removable": false,
+        "producerBuff": "Buff_FactionAura"
+      }
+    ],
+    "will": 72,
+    "veteranRank": "Ветеран Лиги",
+    "veteranRankDescription": "Три года в строю.",
+    "title": "Покоритель Тепа",
+    "titles": [
+      "Покоритель Тэпа",
+      "Защитник Новограда"
+    ],
+    "great": true,
+    "followers": [
+      {
+        "name": "Волчок",
+        "level": 60,
+        "player": false,
+        "pet": true,
+        "raceSysName": "Beast",
+        "health": 5000,
+        "maxHealth": 5000,
+        "inCombat": true,
+        "posX": 1202.0,
+        "posY": 801.0,
+        "posZ": 30.0
+      }
+    ],
+    "trioName2": "",
+    "trioName3": "",
+    "fairyPowerBonus": 180,
+    "fairyZodiacSign": "Zodiac_Lion",
+    "moodEmote": "Emote_Sit",
+    "characterForm": "CharacterForm_BattleStance",
+    "healAbsorbValue": 0.0,
+    "healAbsorbLimit": 0.0,
+    "healAbsorbFactor": 0.0,
+    "zonesMap": "ZoneLeague1",
+    "transport": "Буревестник",
+    "ritualEnabled": true,
+    "canHaveEnemy": true,
+    "itemClasses": ["Weapon", "Armor", "Shield", "Artefact", "Rune"],
+    "slotUnlocks": [
+      {
+        "slot": "DRESS_SLOT_ARTIFACT3",
+        "fullyUnlocked": false,
+        "qualities": [
+          "ITEM_QUALITY_RARE",
+          "ITEM_QUALITY_EPIC"
+        ]
+      },
+      {
+        "_comment": "Пустой список у неразлоченного слота -- документированное «слот недоступен», а не отсутствие информации.",
+        "slot": "DRESS_SLOT_TABARD",
+        "fullyUnlocked": false,
+        "qualities": []
+      }
+    ]
+  },
+  "target": {
+    "name": "Тренировочный манекен",
+    "level": 60,
+    "player": false,
+    "raceSysName": "Construct",
+    "creatureRace": "ENUM_CreatureRace_MECHANICAL",
+    "health": 12000,
+    "maxHealth": 40000,
+    "posX": 1215.0,
+    "posY": 808.0,
+    "posZ": 30.0,
+    "inCombat": false,
+    "dead": false,
+    "buffs": [
+      {
+        "sysName": "TrainingWeakness",
+        "imageRef": "/Interface/Icons/CommonState/Debuff_Vulnerability.(UITexture).xdb",
+        "name": "Уязвимость",
+        "positive": false,
+        "stackCount": 3,
+        "durationMs": 20000,
+        "remainingMs": 12500,
+        "removable": true,
+        "producer": "Тестировщик",
+        "producerAbility": "Ability_Sunder"
+      }
+    ],
+    "aggressive": true,
+    "tagged": true,
+    "taggedByAvatar": true,
+    "usable": true,
+    "bossPlate": true,
+    "fatalityDeath": true,
+    "canHaveEnemy": true,
+    "overtipCustomView": "ENUM_MobWorld_OvertipCustomView_IMPORTANT",
+    "overtipTexture": "OvertipEliteBadge",
+    "healAbsorbValue": 1500.0,
+    "healAbsorbLimit": 4000.0,
+    "healAbsorbFactor": 0.35,
+    "detectors": [
+      "CLIENT_DETECTOR_QUEST_NPC"
+    ],
+    "diminishing": {
+      "ENUM_DiminishingGroup_Stun": 2,
+      "ENUM_DiminishingGroup_Slow": 0
+    },
+    "quality": "UNIT_QUALITY_ELITE",
+    "woundsComplexity": 2
+  },
+  "experience": {
+    "currentExp": 41250000,
+    "currentLevelExp": 40000000,
+    "nextLevelExp": 45000000,
+    "extraExp": 120000,
+    "extraExpCap": 2000000,
+    "bonus": 1.5,
+    "pvpExp": 3400
+  },
+  "soulExperience": 8600,
+  "money": 1374250,
+  "_comment_stable": "Конюшня: два ездовых животных, одно вызвано, у второго два скина.",
+  "stable": {
+    "singleFeedSatiationTime": 1800000,
+    "maxSatiationTime": 7200000,
+    "maxLevel": 10,
+    "maxGrade": 3,
+    "slotsCount": 6,
+    "foodCount": 12,
+    "maxExperienceToday": 5000,
+    "active": 0,
+    "_talentComment": "Каталог талантов конюшни: слоты маунтов ссылаются на эти sysName. Пара Charge/Endurance объявляет общий conflictGroup — SelectTalents обязан отвергнуть выбор обоих сразу.",
+    "talentCurrency": "Currency_MountToken",
+    "metamorphSwitchCost": 250,
+    "metamorphSwitchCurrency": "Currency_MountToken",
+    "talents": [
+      {
+        "sysName": "MountTalent_Charge",
+        "name": "Натиск",
+        "description": "Рывок сбивает противника с ног.",
+        "price": 120,
+        "unlock": "Unlock_MountRiding",
+        "talentGroups": [
+          "MountTalentGroup_Offence"
+        ],
+        "conflictGroups": [
+          "MountTalentGroup_Defence"
+        ]
+      },
+      {
+        "sysName": "MountTalent_Endurance",
+        "name": "Выносливость",
+        "description": "Животное дольше держит галоп.",
+        "price": 80,
+        "unlockItems": [
+          "HealPotionBig"
+        ],
+        "talentGroups": [
+          "MountTalentGroup_Defence"
+        ]
+      },
+      {
+        "sysName": "MountTalent_Surefoot",
+        "name": "Твёрдый шаг",
+        "description": "Не спотыкается на бездорожье.",
+        "price": 60,
+        "talentGroups": [
+          "MountTalentGroup_Travel"
+        ]
+      },
+      {
+        "_comment": "Из группы Defence, но в ДРУГОМ слоте, чем Натиск — иначе конфликт нечем выразить: два таланта одного слота и так взаимоисключающи.",
+        "sysName": "MountTalent_Barding",
+        "name": "Попона",
+        "description": "Прикрывает бока животного.",
+        "price": 90,
+        "talentGroups": [
+          "MountTalentGroup_Defence"
+        ]
+      }
+    ],
+    "mounts": [
+      {
+        "sysName": "Mount_Warhorse",
+        "imageRef": "/Interface/Icons/Mounts/KaniaHorse.(UITexture).xdb",
+        "name": "Боевой конь",
+        "description": "Выносливый скакун лиги.",
+        "grade": 2,
+        "level": 4,
+        "experience": 3200,
+        "levelExperience": 3000,
+        "nextLevelExperience": 4500,
+        "experienceToday": 250,
+        "satiationMs": 5400000,
+        "currentLevelStats": {
+          "speed": 9.5,
+          "health": 1200,
+          "regen": 12.0,
+          "castTimeMs": 3000
+        },
+        "nextLevelStats": {
+          "speed": 10.2,
+          "health": 1400,
+          "regen": 14.0,
+          "castTimeMs": 3000
+        },
+        "health": 940,
+        "talentSlots": [
+          {
+            "name": "Ход",
+            "description": "Как животное несёт всадника.",
+            "talents": [
+              "MountTalent_Charge",
+              "MountTalent_Endurance"
+            ]
+          },
+          {
+            "name": "Дорога",
+            "hasCustomRank": true,
+            "talents": [
+              "MountTalent_Surefoot",
+              "MountTalent_Barding"
+            ]
+          }
+        ],
+        "selectedTalents": [
+          "MountTalent_Endurance"
+        ],
+        "activeSkin": 1,
+        "skins": [
+          {
+            "sysName": "Skin_Bay",
+            "imageRef": "/Interface/Icons/Mounts/KaniaHorse.(UITexture).xdb",
+            "name": "Гнедой",
+            "description": "Обычная масть.",
+            "sourceDescription": "Доступен сразу."
+          },
+          {
+            "sysName": "Skin_Black",
+            "imageRef": "/Interface/Icons/Mounts/KaniaHorseBlack.(UITexture).xdb",
+            "name": "Вороной",
+            "description": "Чёрная масть.",
+            "sourceDescription": "Награда за репутацию."
+          }
+        ]
+      },
+      {
+        "sysName": "Mount_Exo",
+        "imageRef": "/Interface/Icons/Mounts/Exoskelet.(UITexture).xdb",
+        "name": "Экзоскелет",
+        "description": "Механический костюм.",
+        "grade": 1,
+        "level": 1,
+        "isExoMount": true,
+        "canBeFeeded": false,
+        "satiationMs": 0,
+        "timeActivatedLeftMs": 600000,
+        "timeTotalLeftMs": 86400000,
+        "currentLevelStats": {
+          "speed": 7.0,
+          "health": 800,
+          "regen": 0.0,
+          "castTimeMs": 1500
+        },
+        "nextLevelStats": {
+          "speed": 7.0,
+          "health": 800,
+          "regen": 0.0,
+          "castTimeMs": 1500
+        },
+        "activeSkin": 0,
+        "skins": [
+          {
+            "sysName": "Skin_Exo",
+            "imageRef": "/Interface/Icons/Mounts/Exoskelet.(UITexture).xdb",
+            "name": "Стальной"
+          }
+        ]
+      },
+      {
+        "_comment": "Взят у побратима: единственное, что social.GiveBackMount может вернуть. Свой маунт возвращают через GetBackMount, и это РАЗНЫЕ вызовы.",
+        "sysName": "Mount_LentStrider",
+        "imageRef": "/Interface/Icons/Mounts/HadaganHorseBrown.(UITexture).xdb",
+        "name": "Одолженный бегун",
+        "description": "Скакун Миланы, взят на время.",
+        "grade": 1,
+        "level": 3,
+        "borrowedFrom": "Милана",
+        "activeSkin": 0,
+        "skins": [
+          {
+            "sysName": "Skin_Strider",
+            "imageRef": "/Interface/Icons/Mounts/HadaganHorseBrown.(UITexture).xdb",
+            "name": "Каштановый"
+          }
+        ],
+        "currentLevelStats": {
+          "speed": 8.0,
+          "health": 900,
+          "regen": 10.0,
+          "castTimeMs": 3000
+        },
+        "nextLevelStats": {
+          "speed": 8.6,
+          "health": 1000,
+          "regen": 11.0,
+          "castTimeMs": 3000
+        }
+      },
+      {
+        "_comment": "Метаморф: у него ОДНО собственное имя (mount.GetMetamorphName) и облики поверх него, из которых платный только второй.",
+        "sysName": "Mount_Metamorph",
+        "imageRef": "/Interface/Icons/Mounts/MetamorphSpeedUp.(UITexture).xdb",
+        "name": "Метаморф",
+        "description": "Меняет облик по желанию хозяина.",
+        "grade": 3,
+        "level": 6,
+        "canBeMorphed": true,
+        "currentLevelStats": {
+          "speed": 9.0,
+          "health": 1100,
+          "regen": 13.0,
+          "castTimeMs": 2500
+        },
+        "nextLevelStats": {
+          "speed": 9.4,
+          "health": 1250,
+          "regen": 14.0,
+          "castTimeMs": 2500
+        },
+        "activeSkin": 0,
+        "skins": [
+          {
+            "sysName": "Skin_MetaWolf",
+            "imageRef": "/Interface/Icons/Mounts/Wolf.(UITexture).xdb",
+            "name": "Волк",
+            "description": "Облик волка.",
+            "sourceDescription": "Идёт с животным."
+          },
+          {
+            "sysName": "Skin_MetaDrake",
+            "imageRef": "/Interface/Icons/Mounts/MountDrake01.(UITexture).xdb",
+            "name": "Дрейк",
+            "description": "Облик дрейка.",
+            "sourceDescription": "Покупается за жетоны.",
+            "switchCost": true
+          }
+        ]
+      }
+    ],
+    "exoMount": 1,
+    "metamorph": 3
+  },
+  "reputations": [
+    {
+      "factionId": "FactionId_League",
+      "rep": 12000,
+      "level": 4,
+      "nextLevel": 5
+    },
+    {
+      "factionId": "FactionId_Merchants",
+      "rep": 3100,
+      "level": 2,
+      "nextLevel": 3
+    }
+  ],
+  "fps": 60.0,
+  "_answersComment": "Questions the client answers yes or no to and the emulator has no subsystem behind. Listed here so they are discoverable; every one of them may be left out, and the value below is the default.",
+  "inspectAllowed": true,
+  "payToPlayShard": false,
+  "soundEnabled": true,
+  "maxCharacterScenes": 7,
+  "readyCheckWindowMs": 30000,
+  "_epochComment": "Unix time the run's clock starts from (2026-08-22 12:00 UTC). Virtual milliseconds are added to it, so mission.GetGlobalDateTime moves with the run rather than with the host's clock.",
+  "epochMs": 1787400000000,
+  "group": [
+    {
+      "name": "Лекарь",
+      "level": 60,
+      "className": "PRIEST",
+      "classLabel": "Жрец",
+      "raceSysName": "Elf",
+      "sex": 2,
+      "health": 5200,
+      "maxHealth": 6000,
+      "mana": 4100,
+      "maxMana": 5000,
+      "guildName": "Тихая Гавань",
+      "guildRank": 3,
+      "guildLevel": 5,
+      "guildId": 8100,
+      "canHaveEnemy": true,
+      "zonesMap": "ZoneLeague2",
+      "title": "Хранитель Света",
+      "_mountComment": "Верхом: два числа — всё, что mount.GetUnitMountHealth показывает о ЧУЖОМ животном. Своё лежит в конюшне со статами и именем.",
+      "mountHealth": 640,
+      "mountHealthLimit": 900,
+      "reputationLevel": "REPUTATION_LEVEL_FRIENDLY",
+      "gearScore": 41250
+    },
+    {
+      "name": "Разведчик",
+      "level": 58,
+      "className": "STALKER",
+      "classLabel": "Разведчик",
+      "raceSysName": "Gibberling",
+      "health": 4300,
+      "maxHealth": 5500,
+      "mana": 900,
+      "maxMana": 2000,
+      "trioName2": "Разведчица",
+      "trioName3": "Разведчик-младший",
+      "canHaveEnemy": true,
+      "zonesMap": "ZoneLeague1",
+      "gearScore": 38900,
+      "afk": true
+    }
+  ],
+  "_comment_invite": "Приглашение, которое аватар ДЕРЖИТ. Ответ его забирает -- потому второй Accept и становится документированной ошибкой, а не вторым вступлением.",
+  "groupInvite": {
+    "inviterName": "Лучница Тайя",
+    "inviterShard": "Тенсес"
+  },
+  "groupAutomatic": false,
+  "containers": [
+    {
+      "_comment": "Сумка на 30 слотов, занято 22 -- НАМЕРЕННО С ДЫРАМИ (слоты 0..1,3..9,11..22,29; дыра в слоте 2 — опорная для сьют). Так выглядит настоящая сумка, и обход её через ipairs обязан сломаться здесь ровно так же, как в игре.",
+      "slotType": "ITEM_CONT_INVENTORY",
+      "size": 30,
+      "filled": [
+        {
+          "slot": 0,
+          "item": {
+            "sysName": "HealPotionBig",
+            "imageRef": "/Interface/Icons/Misc/Potions/BigBottleRed.(UITexture).xdb",
+            "name": "Большое зелье лечения",
+            "quality": "ITEM_QUALITY_GOODS",
+            "level": 40,
+            "count": 12,
+            "stackLimit": 20,
+            "itemClassSysName": "Consumable",
+            "itemClassName": "Расходуемое",
+            "description": "Восстанавливает 4200 здоровья.",
+            "kinds": {
+              "usable": true,
+              "multipleUse": true,
+              "canActivateForUse": true
+            },
+            "warningUseText": "Зелье снимает эффект «Сытость».",
+            "useStack": true,
+            "useAmount": 5,
+            "usages": [
+              {
+                "consumeItems": 1,
+                "description": "Выпить",
+                "image": "UsageDrink",
+                "maxStack": 10
+              },
+              {
+                "consumeItems": 3,
+                "description": "Разлить по флягам",
+                "image": "UsageSplit",
+                "givenItem": "ManaPotionBig",
+                "givenCount": 1
+              }
+            ],
+            "spell": "Spell_HealSelf",
+            "stateCooldownMs": 3600000,
+            "source": "ENUM_ItemSource_Vendor",
+            "ownershipLimit": 20,
+            "sellPrice": 150
+          }
+        },
+        {
+          "slot": 1,
+          "item": {
+            "sysName": "ManaPotionBig",
+            "imageRef": "/Interface/Icons/Misc/Potions/BigBottleBlue.(UITexture).xdb",
+            "name": "Большое зелье маны",
+            "quality": "ITEM_QUALITY_GOODS",
+            "level": 40,
+            "count": 5,
+            "stackLimit": 20,
+            "itemClassSysName": "Consumable",
+            "itemClassName": "Расходуемое",
+            "kinds": {
+              "usable": true,
+              "multipleUse": true,
+              "canActivateForUse": true
+            },
+            "source": "ENUM_ItemSource_Crafted",
+            "alternativePrices": [
+              {
+                "currency": "Currency_Crystal",
+                "value": 4
+              }
+            ]
+          }
+        },
+        {
+          "slot": 3,
+          "item": {
+            "sysName": "ArtefactOfWrathII",
+            "imageRef": "/Interface/Icons/Misc/Astral/ArtefactNew.(UITexture).xdb",
+            "name": "Артефакт Гнева II",
+            "quality": "ITEM_QUALITY_EPIC",
+            "level": 60,
+            "dressSlot": "DRESS_SLOT_ARTIFACT2",
+            "itemClassSysName": "Artefact",
+            "itemClassName": "Артефакт",
+            "binding": "ITEM_BINDING_BIND_ON_EQUIP",
+            "hasSetBonus": true,
+            "description": "Часть набора «Ярость Тенсеса».",
+            "setBonus": "WrathOfTenses",
+            "compatibleSlots": [
+              "DRESS_SLOT_ARTIFACT1",
+              "DRESS_SLOT_ARTIFACT2",
+              "DRESS_SLOT_ARTIFACT3"
+            ],
+            "bonus": {
+              "innateStats": {
+                "ENUM_InnateStats_Plain": {
+                  "base": 18.0
+                }
+              }
+            },
+            "metaImprovement": 12.0,
+            "onRewardsExchange": true,
+            "canExchange": true
+          }
+        },
+        {
+          "slot": 7,
+          "item": {
+            "sysName": "ArtefactOfWrathIII",
+            "imageRef": "/Interface/Icons/Misc/Astral/ArtefactMeta.(UITexture).xdb",
+            "name": "Артефакт Гнева III",
+            "quality": "ITEM_QUALITY_LEGENDARY",
+            "level": 60,
+            "dressSlot": "DRESS_SLOT_ARTIFACT3",
+            "itemClassSysName": "Artefact",
+            "itemClassName": "Артефакт",
+            "binding": "ITEM_BINDING_BIND_ON_EQUIP",
+            "hasSetBonus": true,
+            "setBonus": "WrathOfTenses",
+            "compatibleSlots": [
+              "DRESS_SLOT_ARTIFACT1",
+              "DRESS_SLOT_ARTIFACT2",
+              "DRESS_SLOT_ARTIFACT3"
+            ],
+            "activation": {
+              "required": true,
+              "cost": 150,
+              "activators": [
+                {
+                  "name": "Праздничный жетон",
+                  "description": "Жетон сезонного события.",
+                  "image": "EventBadgeIcon"
+                }
+              ],
+              "alternativeCurrencies": [
+                "Currency_Crystal"
+              ]
+            },
+            "metaImprovement": 42.5
+          }
+        },
+        {
+          "slot": 8,
+          "item": {
+            "sysName": "QuestScroll",
+            "imageRef": "/Interface/Icons/Misc/Papers/LetterSealed.(UITexture).xdb",
+            "name": "Свиток поручения",
+            "quality": "ITEM_QUALITY_COMMON",
+            "level": 1,
+            "tradable": false,
+            "bound": true,
+            "binding": "ITEM_BINDING_BIND_ON_PICKUP",
+            "itemClassSysName": "Quest",
+            "itemClassName": "Задание",
+            "source": "ENUM_ItemSource_QuestItem",
+            "dropWarning": "Свиток нельзя будет получить снова. Выбросить?",
+            "blockingCause": "ENUM_ActionFailCause_CreatureLevelTooSmall",
+            "blockingInNotPredicate": false,
+            "kinds": {
+              "questRelated": true,
+              "questOperator": true
+            }
+          }
+        },
+        {
+          "slot": 12,
+          "item": {
+            "sysName": "CursedBlade",
+            "imageRef": "/Interface/Icons/Equipment/Sword/SwordDemonic.(UITexture).xdb",
+            "name": "Проклятый клинок",
+            "quality": "ITEM_QUALITY_RARE",
+            "level": 57,
+            "dressSlot": "DRESS_SLOT_MAINHAND",
+            "cursed": true,
+            "tradable": false,
+            "itemClassSysName": "Weapon",
+            "itemClassName": "Оружие",
+            "kinds": {
+              "weapon": true,
+              "canDrop": false,
+              "canSendByMail": false
+            },
+            "craftTool": {
+              "properties": [
+                "ENUM_ToolProperty_Quality"
+              ],
+              "improvers": [
+                {
+                  "item": "Item_GoldDust",
+                  "properties": [
+                    "ENUM_ToolProperty_Stable",
+                    "ENUM_ToolProperty_Handy"
+                  ]
+                }
+              ]
+            },
+            "craft": {
+              "disassembler": {
+                "slots": [
+                  "DRESS_SLOT_MAINHAND",
+                  "DRESS_SLOT_OFFHAND"
+                ],
+                "classes": [
+                  "Оружие",
+                  "Артефакт"
+                ]
+              }
+            },
+            "dropWarning": "Клинок вернётся к владельцу. Выбросить?",
+            "sellPrice": 4200,
+            "gearScore": 1800
+          }
+        },
+        {
+          "slot": 29,
+          "item": {
+            "sysName": "EventBadge",
+            "imageRef": "/Interface/Icons/Misc/Quest/SacrificialBadge.(UITexture).xdb",
+            "name": "Праздничный жетон",
+            "quality": "ITEM_QUALITY_UNCOMMON",
+            "level": 1,
+            "count": 3,
+            "stackLimit": 99,
+            "temporaryDurationMs": 86400000,
+            "temporaryRemainingMs": 43200000,
+            "itemClassSysName": "Token",
+            "itemClassName": "Жетон",
+            "activation": {
+              "isActivator": true
+            },
+            "kinds": {
+              "usable": true,
+              "useOnMount": true,
+              "useOnMountTakesActions": true,
+              "canActivateForUseOnMount": true
+            },
+            "useOnMountCursor": "UseOnMount",
+            "usagesOnMount": [
+              {
+                "consumeItems": 1,
+                "sysName": "MountRecolor",
+                "warning": "Масть маунта изменится навсегда.",
+                "description": "Перекрасить"
+              }
+            ],
+            "coupon": true,
+            "couponItems": [
+              "HealPotionBig",
+              "ManaPotionBig"
+            ],
+            "source": "ENUM_ItemSource_FixedDrop"
+          }
+        },
+        {
+          "slot": 4,
+          "item": {
+            "_comment": "Энчант: у предмета есть enchantSlot, а enchantSlots -- нет. Быть энчантом и НЕСТИ энчанты -- два разных вопроса, и одним флагом их не задать.",
+            "sysName": "Item_GemOfWrath",
+            "imageRef": "/Interface/Icons/Misc/Itemmall/Gem01.(UITexture).xdb",
+            "name": "Самоцвет Гнева",
+            "quality": "ITEM_QUALITY_RARE",
+            "level": 60,
+            "count": 1,
+            "itemClassSysName": "Enchant",
+            "itemClassName": "Самоцвет",
+            "description": "Вставляется в атакующий слот.",
+            "enchantSlot": "ENUM_EnchantSlot_Offence",
+            "enchantQualities": [
+              "ITEM_QUALITY_RARE",
+              "ITEM_QUALITY_EPIC"
+            ],
+            "category": "OffenceUnlockers",
+            "kinds": {
+              "gem": true
+            }
+          }
+        },
+        {
+          "slot": 5,
+          "item": {
+            "_comment": "Самоцвет, который в латы не влезет: их качество RARE, а он берёт только EPIC. Это и есть ENUM_EnchantInsertionResult_UNFITTED_DRESS_SLOT_UNLOCKS.",
+            "sysName": "Item_GemOfDragons",
+            "imageRef": "/Interface/Icons/Misc/Itemmall/Gem02.(UITexture).xdb",
+            "name": "Драконий самоцвет",
+            "quality": "ITEM_QUALITY_EPIC",
+            "level": 60,
+            "count": 1,
+            "itemClassSysName": "Enchant",
+            "itemClassName": "Самоцвет",
+            "enchantSlot": "ENUM_EnchantSlot_Offence",
+            "enchantQualities": [
+              "ITEM_QUALITY_EPIC"
+            ],
+            "kinds": {
+              "gem": true,
+              "convertible": true
+            }
+          }
+        },
+        {
+          "slot": 6,
+          "item": {
+            "sysName": "Item_GoldDust",
+            "imageRef": "/Interface/Icons/Misc/Itemmall/GoldDust.(UITexture).xdb",
+            "name": "Золотая пыль",
+            "quality": "ITEM_QUALITY_GOODS",
+            "count": 4200,
+            "stackLimit": 10000,
+            "itemClassSysName": "RuneMaterial",
+            "itemClassName": "Материал",
+            "description": "Плата за работу с рунами.",
+            "craft": {
+              "skills": [
+                {
+                  "skill": "Skill_Runecraft",
+                  "learned": true,
+                  "minLevel": 1,
+                  "maxLevel": 40
+                }
+              ],
+              "components": [
+                "ComponentProperty_Metal"
+              ],
+              "foraging": {
+                "isInstrument": false,
+                "skills": [
+                  "Skill_Mining"
+                ]
+              }
+            },
+            "kinds": {
+              "usable": true,
+              "useOnItem": true,
+              "useOnItemTakesActions": true,
+              "canActivateForUseOnItem": true
+            },
+            "useOnItemCursor": "UseGoldDust",
+            "usagesOnItem": [
+              {
+                "consumeItems": 2,
+                "consumeTargetItem": 0,
+                "description": "Позолотить",
+                "image": "UsageGild",
+                "givenUnlock": "Unlock_GildedGear"
+              },
+              {
+                "consumeItems": 5,
+                "consumeTargetItem": 1,
+                "description": "Переплавить вместе",
+                "givenCurrency": "Currency_Crystal",
+                "givenCount": 3
+              }
+            ]
+          }
+        },
+        {
+          "slot": 9,
+          "item": {
+            "sysName": "Item_CrystalCrumb",
+            "imageRef": "/Interface/Icons/Misc/Mining/CrystalMeteoriteDust.(UITexture).xdb",
+            "name": "Кристаллическая крошка",
+            "quality": "ITEM_QUALITY_GOODS",
+            "count": 180,
+            "stackLimit": 10000,
+            "itemClassSysName": "RuneMaterial",
+            "itemClassName": "Материал",
+            "runeCombiner": true,
+            "craft": {
+              "skills": [
+                {
+                  "skill": "Skill_Runecraft",
+                  "learned": true,
+                  "minLevel": 20
+                }
+              ],
+              "alchemyJoker": true
+            }
+          }
+        },
+        {
+          "slot": 11,
+          "item": {
+            "_comment": "Сундучок: единственный предмет, у которого есть И бандл, И зверь бестиария, И скин маунта -- четыре вызова itemLib, которым иначе не на чем сработать.",
+            "sysName": "MercenaryChest",
+            "imageRef": "/Interface/Icons/Misc/Chests/Chest01.(UITexture).xdb",
+            "name": "Сундук наёмника",
+            "quality": "ITEM_QUALITY_UNCOMMON",
+            "level": 60,
+            "itemClassSysName": "Container",
+            "itemClassName": "Контейнер",
+            "description": "Открывается пачками.",
+            "kinds": {
+              "usable": true,
+              "userChoice": true
+            },
+            "source": "ENUM_ItemSource_WorldDrop",
+            "boxUsesStack": true,
+            "bundle": [
+              "HealPotionBig",
+              "ManaPotionBig",
+              "Item_GoldDust"
+            ],
+            "includedMob": {
+              "beastType": "ENUM_BeastType_Boss",
+              "name": "Тень наёмника",
+              "title": "Забытый страж",
+              "description": "Охраняет то, что осталось.",
+              "race": "ENUM_CreatureRace_HUMANOID"
+            },
+            "includedMountSkin": "Skin_Black",
+            "ownershipLimit": 5
+          }
+        },
+        {
+          "slot": 13,
+          "item": {
+            "sysName": "Item_CagedFerret",
+            "imageRef": "/Interface/Icons/Mounts/WA_Ferret_Pet.(UITexture).xdb",
+            "name": "Хорёк в клетке",
+            "quality": "ITEM_QUALITY_GOODS",
+            "level": 40,
+            "count": 1,
+            "itemClassSysName": "Beast",
+            "itemClassName": "Зверёк",
+            "kinds": {
+              "beast": true
+            }
+          }
+        },
+        {
+          "slot": 14,
+          "item": {
+            "sysName": "Item_AstralProbe",
+            "imageRef": "/Interface/Icons/Misc/Astral/Bage01.(UITexture).xdb",
+            "name": "Астральный зонд",
+            "quality": "ITEM_QUALITY_GOODS",
+            "level": 40,
+            "count": 1,
+            "itemClassSysName": "Device",
+            "itemClassName": "Устройство",
+            "kinds": {
+              "probe": true,
+              "pointed": true,
+              "usable": true,
+              "useItemTakesActions": true
+            }
+          }
+        },
+        {
+          "slot": 15,
+          "item": {
+            "sysName": "Item_GuildCharter",
+            "imageRef": "/Interface/Icons/Misc/Papers/PapersMilitary.(UITexture).xdb",
+            "name": "Гильдейская грамота",
+            "quality": "ITEM_QUALITY_GOODS",
+            "level": 40,
+            "count": 1,
+            "itemClassSysName": "Guild",
+            "itemClassName": "Гильдейское",
+            "kinds": {
+              "guildCreator": true
+            }
+          }
+        },
+        {
+          "slot": 16,
+          "item": {
+            "sysName": "Item_GuildBrick",
+            "imageRef": "/Interface/Icons/Misc/Papers/ClayTablet.(UITexture).xdb",
+            "name": "Гильдейский кирпич",
+            "quality": "ITEM_QUALITY_GOODS",
+            "level": 40,
+            "count": 1,
+            "itemClassSysName": "Guild",
+            "itemClassName": "Гильдейское",
+            "kinds": {
+              "guildComponent": true
+            }
+          }
+        },
+        {
+          "slot": 17,
+          "item": {
+            "sysName": "Item_CopiedMap",
+            "imageRef": "/Interface/Icons/Misc/Papers/PartAstralMap.(UITexture).xdb",
+            "name": "Копия звёздной карты",
+            "quality": "ITEM_QUALITY_GOODS",
+            "level": 40,
+            "count": 1,
+            "itemClassSysName": "Curio",
+            "itemClassName": "Диковина",
+            "kinds": {
+              "copied": true
+            },
+            "extraDescs": [
+              {
+                "header": "Пометка картографа",
+                "text": "Копия снята с оригинала Гильдии Искателей."
+              }
+            ]
+          }
+        },
+        {
+          "slot": 18,
+          "item": {
+            "sysName": "Item_MetaConvertor",
+            "imageRef": "/Interface/Icons/Misc/Astral/ArtifactUnity.(UITexture).xdb",
+            "name": "Мета-конвертер",
+            "quality": "ITEM_QUALITY_GOODS",
+            "level": 40,
+            "count": 1,
+            "itemClassSysName": "MetaTool",
+            "itemClassName": "Мета-инструмент",
+            "kinds": {
+              "metaEnhancerConvertor": true
+            }
+          }
+        },
+        {
+          "slot": 19,
+          "item": {
+            "sysName": "Item_FestiveCloak",
+            "imageRef": "/Interface/Icons/Equipment/Cloak/9MayCostCloak.(UITexture).xdb",
+            "name": "Праздничный плащ",
+            "quality": "ITEM_QUALITY_GOODS",
+            "level": 40,
+            "count": 1,
+            "itemClassSysName": "Lifestyle",
+            "itemClassName": "Наряд",
+            "kinds": {
+              "hideLifestyleWhileNotEquipped": true
+            }
+          }
+        },
+        {
+          "slot": 20,
+          "item": {
+            "sysName": "Item_SosBeacon",
+            "imageRef": "/Interface/Icons/Misc/Quest/Beacon.(UITexture).xdb",
+            "name": "Маяк бедствия",
+            "quality": "ITEM_QUALITY_GOODS",
+            "level": 40,
+            "count": 1,
+            "itemClassSysName": "Signal",
+            "itemClassName": "Сигнальное",
+            "kinds": {
+              "sosMessageSender": true
+            }
+          }
+        },
+        {
+          "slot": 21,
+          "item": {
+            "sysName": "Item_SealedParcel",
+            "imageRef": "/Interface/Icons/Misc/Itemmall/InBoxItemParcel.(UITexture).xdb",
+            "name": "Запечатанная посылка",
+            "quality": "ITEM_QUALITY_GOODS",
+            "level": 40,
+            "count": 1,
+            "itemClassSysName": "Parcel",
+            "itemClassName": "Посылка",
+            "kinds": {
+              "unpackOnPickup": true
+            }
+          }
+        },
+        {
+          "slot": 22,
+          "item": {
+            "sysName": "Item_MetaDuplicator",
+            "imageRef": "/Interface/Icons/Misc/Astral/ArtifactVictory.(UITexture).xdb",
+            "name": "Мета-дупликатор",
+            "quality": "ITEM_QUALITY_GOODS",
+            "level": 40,
+            "count": 1,
+            "itemClassSysName": "MetaTool",
+            "itemClassName": "Мета-инструмент",
+            "kinds": {}
+          }
+        }
+      ]
+    },
+    {
+      "_comment": "Банк, гардероб и бестиарий НЕ описаны намеренно: их содержимое сервер присылает только когда игрок к ним подошёл, а прогон никуда не подходил. Размер 0 и пустой список -- это ответ клиента про закрытый контейнер, а не пробел эмулятора.",
+      "slotType": "ITEM_CONT_INVENTORY_OVERFLOW",
+      "size": 0,
+      "filled": []
+    },
+    {
+      "_comment": "контейнер прокачанного оружия: предметы в нём -- ФЕЙКОВЫЕ, это каталог того, что в него может попасть, а не имущество аватара.",
+      "slotType": "ITEM_CONT_POWEREDLSWEAPON",
+      "size": 4,
+      "filled": [
+        {
+          "slot": 0,
+          "item": {
+            "sysName": "PoweredBlade",
+            "imageRef": "/Interface/Icons/Equipment/Sword/SwordKnight.(UITexture).xdb",
+            "name": "Заряженный клинок",
+            "quality": "ITEM_QUALITY_EXCELLENT",
+            "level": 60,
+            "itemClassSysName": "Weapon",
+            "itemClassName": "Оружие",
+            "description": "Растёт вместе с эвентом."
+          }
+        },
+        {
+          "slot": 1,
+          "item": {
+            "sysName": "PoweredBladeInactive",
+            "imageRef": "/Interface/Icons/Equipment/Sword/SwordIron.(UITexture).xdb",
+            "name": "Клинок (не заряжен)",
+            "quality": "ITEM_QUALITY_EXCELLENT",
+            "level": 60,
+            "itemClassSysName": "Weapon",
+            "itemClassName": "Оружие"
+          }
+        },
+        {
+          "slot": 2,
+          "item": {
+            "sysName": "PoweredShield",
+            "imageRef": "/Interface/Icons/Equipment/Shield/ShieldKnight.(UITexture).xdb",
+            "name": "Заряженный щит",
+            "quality": "ITEM_QUALITY_RARE",
+            "level": 58,
+            "itemClassSysName": "Shield",
+            "itemClassName": "Щит"
+          }
+        },
+        {
+          "slot": 3,
+          "item": {
+            "sysName": "PlainBlade",
+            "imageRef": "/Interface/Icons/Equipment/Sword/SwordCrude.(UITexture).xdb",
+            "name": "Обычный клинок",
+            "quality": "ITEM_QUALITY_GOODS",
+            "level": 55,
+            "itemClassSysName": "Weapon",
+            "itemClassName": "Оружие"
+          }
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "slotType": "ITEM_CONT_EQUIPMENT",
+      "worn": [
+        {
+          "slot": "DRESS_SLOT_MAINHAND",
+          "item": {
+            "sysName": "TenshesGreatsword",
+            "imageRef": "/Interface/Icons/Equipment/Weapon65Meta/2HSword.(UITexture).xdb",
+            "name": "Двуручный меч Тенсеса",
+            "quality": "ITEM_QUALITY_EPIC",
+            "level": 60,
+            "dressSlot": "DRESS_SLOT_MAINHAND",
+            "bound": true,
+            "binding": "ITEM_BINDING_BIND_ON_EQUIP",
+            "tradable": false,
+            "itemClassSysName": "Weapon",
+            "itemClassName": "Оружие",
+            "description": "Урон 812-1140.",
+            "kinds": {
+              "weapon": true
+            },
+            "category": "Fortified",
+            "compatibleSlots": [
+              "DRESS_SLOT_MAINHAND"
+            ],
+            "bonus": {
+              "innateStats": {
+                "ENUM_InnateStats_Plain": {
+                  "base": 48.0,
+                  "enchants": 6.0
+                },
+                "ENUM_InnateStats_Rage": {
+                  "base": 21.0
+                }
+              },
+              "miscStats": {
+                "minDamage": {
+                  "base": 812.0
+                },
+                "maxDamage": {
+                  "base": 1140.0
+                },
+                "weaponSpeed": 2.4,
+                "summondDps": false,
+                "hideDPS": false
+              }
+            },
+            "actionGroups": [
+              {
+                "actionGroup": "ActionGroup_Melee",
+                "statBonuses": {
+                  "ENUM_InnateStats_Plain": 12.5
+                }
+              },
+              {
+                "statBonuses": {
+                  "ENUM_InnateStats_Lethality": 30.0
+                }
+              }
+            ],
+            "budgets": {
+              "ENUM_FloatingBudgetType_MainBudget": 1180.0,
+              "ENUM_FloatingBudgetType_OffenceBudget": 640.0
+            },
+            "extraDescs": [
+              {
+                "text": "Из этого предмета можно добыть: Осколок Тенсеса.",
+                "ratings": [
+                  {
+                    "name": "shardChance",
+                    "value": 12.5,
+                    "textValue": "Шанс добычи"
+                  }
+                ]
+              },
+              {
+                "text": "Требует умения «Двуручное оружие»."
+              }
+            ]
+          }
+        },
+        {
+          "slot": "DRESS_SLOT_ARMOR",
+          "item": {
+            "sysName": "PlateOfTheLegion",
+            "imageRef": "/Interface/Icons/Equipment/Armor/OrdenPlateArmor.(UITexture).xdb",
+            "name": "Латы Легиона",
+            "quality": "ITEM_QUALITY_RARE",
+            "level": 58,
+            "dressSlot": "DRESS_SLOT_ARMOR",
+            "bound": true,
+            "binding": "ITEM_BINDING_BIND_ON_EQUIP",
+            "tradable": false,
+            "itemClassSysName": "Armor",
+            "itemClassName": "Броня",
+            "_enchantComment": "Носитель энчантов: enchantSlots непуст. Латы привязаны, иначе CanInsertEnchant отвечал бы ENUM_EnchantInsertionResult_ITEM_UNBOUND раньше всех прочих проверок.",
+            "enchantSlots": [
+              "ENUM_EnchantSlot_Offence",
+              "ENUM_EnchantSlot_Defence"
+            ],
+            "slotStats": {
+              "ENUM_EnchantSlot_Offence": [
+                1,
+                4
+              ],
+              "ENUM_EnchantSlot_Defence": [
+                2,
+                3,
+                5
+              ]
+            },
+            "category": "Reforgable",
+            "compatibleSlots": [
+              "DRESS_SLOT_ARMOR"
+            ],
+            "setBonus": "LegionPlate",
+            "bonus": {
+              "innateStats": {
+                "ENUM_InnateStats_Endurance": {
+                  "base": 35.0,
+                  "enchants": 8.0
+                },
+                "ENUM_InnateStats_Vitality": {
+                  "base": 52.0
+                }
+              },
+              "resistances": {
+                "RESISTANCE_PHYSICAL": {
+                  "base": 120.0
+                },
+                "RESISTANCE_ELEMENTAL": {
+                  "base": 40.0,
+                  "enchants": 15.0
+                }
+              },
+              "specStats": {
+                "SpecialStat_Determination": {
+                  "base": 45.0
+                }
+              },
+              "miscStats": {
+                "stamina": {
+                  "base": 140.0,
+                  "enchants": 12.0
+                }
+              }
+            },
+            "budgets": {
+              "ENUM_FloatingBudgetType_MainBudget": 960.0,
+              "ENUM_FloatingBudgetType_DefenceBudget": 720.0
+            }
+          }
+        },
+        {
+          "slot": "DRESS_SLOT_ARTIFACT1",
+          "item": {
+            "sysName": "ArtefactOfWrathI",
+            "imageRef": "/Interface/Icons/Misc/Astral/ArtefactOld.(UITexture).xdb",
+            "name": "Артефакт Гнева I",
+            "quality": "ITEM_QUALITY_RARE",
+            "level": 60,
+            "dressSlot": "DRESS_SLOT_ARTIFACT1",
+            "itemClassSysName": "Artefact",
+            "itemClassName": "Артефакт",
+            "binding": "ITEM_BINDING_BIND_ON_EQUIP",
+            "hasSetBonus": true,
+            "setBonus": "WrathOfTenses",
+            "compatibleSlots": [
+              "DRESS_SLOT_ARTIFACT1",
+              "DRESS_SLOT_ARTIFACT2",
+              "DRESS_SLOT_ARTIFACT3"
+            ],
+            "bonus": {
+              "innateStats": {
+                "ENUM_InnateStats_CritChance": {
+                  "base": 4.0
+                }
+              }
+            }
+          }
+        },
+        {
+          "slot": "DRESS_SLOT_OFFENSIVERUNE1",
+          "item": {
+            "sysName": "RuneOfWrathV",
+            "imageRef": "/Interface/Icons/Misc/Itemmall/BlankRune05.(UITexture).xdb",
+            "name": "Руна Гнева V",
+            "quality": "ITEM_QUALITY_RARE",
+            "level": 60,
+            "dressSlot": "DRESS_SLOT_OFFENSIVERUNE1",
+            "bound": true,
+            "tradable": false,
+            "binding": "ITEM_BINDING_BIND_ON_PICKUP",
+            "itemClassSysName": "Rune",
+            "itemClassName": "Руна",
+            "compatibleSlots": [
+              "DRESS_SLOT_OFFENSIVERUNE1"
+            ],
+            "rune": {
+              "level": 5,
+              "zodiacSign": "Zodiac_Lion",
+              "offensiveBonus": 12.5,
+              "defensiveBonus": 0.0,
+              "upgradedItem": "RuneOfWrathVI"
+            }
+          }
+        },
+        {
+          "slot": "DRESS_SLOT_DEFENSIVERUNE1",
+          "item": {
+            "sysName": "RuneOfStoneIII",
+            "imageRef": "/Interface/Icons/Misc/Itemmall/BlankRune08.(UITexture).xdb",
+            "name": "Руна Камня III",
+            "quality": "ITEM_QUALITY_RARE",
+            "level": 60,
+            "dressSlot": "DRESS_SLOT_DEFENSIVERUNE1",
+            "bound": true,
+            "tradable": false,
+            "binding": "ITEM_BINDING_BIND_ON_PICKUP",
+            "itemClassSysName": "Rune",
+            "itemClassName": "Руна",
+            "compatibleSlots": [
+              "DRESS_SLOT_DEFENSIVERUNE1"
+            ],
+            "rune": {
+              "level": 3,
+              "zodiacSign": "Zodiac_Bear",
+              "offensiveBonus": 0.0,
+              "defensiveBonus": 7.0
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "_comment_itemCatalogue": "Каталог категорий и сетовые бонусы -- игровые, не аватарские: пустая сумка их не отменяет. sysName категорий -- КЛИЕНТСКИЕ: стоковый ScriptGenericSlotTemplateItem сравнивает с 'Recipes', 'Fortified' и 'Reforgable', а ScriptCommonUtility ищет '<Гнездо>Unlockers'.",
+  "itemCategories": [
+    {
+      "sysName": "Recipes",
+      "name": "Рецепты",
+      "showAuction": true
+    },
+    {
+      "sysName": "Fortified",
+      "name": "Укреплённое",
+      "showAuction": true
+    },
+    {
+      "sysName": "Reforgable",
+      "name": "Поддаётся перековке",
+      "showAuction": true
+    },
+    {
+      "sysName": "Unlockers",
+      "name": "Открыватели гнёзд"
+    },
+    {
+      "sysName": "OffenceUnlockers",
+      "name": "Открыватели атакующих гнёзд",
+      "parent": "Unlockers"
+    },
+    {
+      "sysName": "DefenceUnlockers",
+      "name": "Открыватели защитных гнёзд",
+      "parent": "Unlockers"
+    },
+    {
+      "sysName": "SpecialUnlockers",
+      "name": "Открыватели особых гнёзд",
+      "parent": "Unlockers"
+    }
+  ],
+  "setBonuses": [
+    {
+      "sysName": "WrathOfTenses",
+      "name": "Ярость Тенсеса",
+      "description": "Три предмета: +<N1> к прямому урону. Все три: +<N2> к ярости.",
+      "loreDescription": "Тенсес не прощал и не отступал.",
+      "sourceGlossary": "Glossary_TensesSet"
+    },
+    {
+      "sysName": "LegionPlate",
+      "name": "Строй Легиона",
+      "description": "Два предмета: +<N1> к стойкости.",
+      "loreDescription": "Легион стоял, пока стоял хотя бы один.",
+      "sourceGlossary": "Glossary_LegionSet"
+    }
+  ],
+  "zodiacSigns": [
+    {
+      "sysName": "Zodiac_Lion",
+      "name": "Лев",
+      "description": "Знак нападения. Руны Льва усиливают атаку.",
+      "image": "ZodiacLion"
+    },
+    {
+      "sysName": "Zodiac_Bear",
+      "name": "Медведь",
+      "description": "Знак защиты. Руны Медведя усиливают оборону.",
+      "image": "ZodiacBear"
+    }
+  ],
+  "buffRanks": [
+    {
+      "_comment": "Цепочка рангов принадлежит РЕСУРСУ бафа, а не тому, на ком он висит. У бафа без цепочки ранг всё равно один -- так сказано в карточке.",
+      "sysName": "WarriorBattleStance",
+      "ranks": [
+        "WarriorBattleStance",
+        "WarriorBattleStanceII",
+        "WarriorBattleStanceIII"
+      ]
+    }
+  ],
+  "warriorCombatAdvantage": 3,
+  "warriorDamagePool": 1840,
+  "warriorDamagePoolLimit": 5000,
+  "talents": {
+    "_comment": "Таблицы талантов заданы РАЗМЕРАМИ, а не поимённым списком: клетка внутри объявленного диапазона в клиенте есть всегда, и опубликованный билд-менеджер читает GetFieldTalentInfo(поле,4,3).ranks[1].name без единой проверки. Три поля -- не произвол: у него в XDB ровно TalentsPanel0..2.",
+    "spentPoints": 3,
+    "buildsCount": 3,
+    "base": {
+      "layers": 4,
+      "lines": 6,
+      "cells": [
+        {
+          "layer": 0,
+          "line": 0,
+          "learned": true,
+          "ranks": [
+            {
+              "name": "Тяжёлый удар",
+              "desc": "Урон +12%."
+            }
+          ]
+        },
+        {
+          "layer": 0,
+          "line": 1,
+          "learned": true,
+          "ranks": [
+            {
+              "name": "Крепкая хватка",
+              "desc": "Оружие не выбивается."
+            }
+          ]
+        },
+        {
+          "layer": 1,
+          "line": 2,
+          "locked": true,
+          "ranks": [
+            {
+              "name": "Ярость",
+              "desc": "Требует открытия."
+            }
+          ]
+        }
+      ]
+    },
+    "fields": {
+      "fields": 3,
+      "rows": 5,
+      "columns": 4,
+      "cells": [
+        {
+          "field": 0,
+          "row": 0,
+          "column": 0,
+          "learned": true,
+          "ranks": [
+            {
+              "name": "Натиск",
+              "desc": "Рывок к цели."
+            }
+          ]
+        },
+        {
+          "field": 0,
+          "row": 4,
+          "column": 3,
+          "ranks": [
+            {
+              "name": "Оборона",
+              "desc": "Ветка обороны."
+            }
+          ]
+        },
+        {
+          "field": 1,
+          "row": 4,
+          "column": 3,
+          "ranks": [
+            {
+              "name": "Нападение",
+              "desc": "Ветка нападения."
+            }
+          ]
+        },
+        {
+          "field": 2,
+          "row": 4,
+          "column": 3,
+          "ranks": [
+            {
+              "name": "Поддержка",
+              "desc": "Ветка поддержки."
+            }
+          ]
+        },
+        {
+          "field": 1,
+          "row": 2,
+          "column": 2,
+          "empty": true,
+          "ranks": []
+        }
+      ]
+    }
+  },
+  "guild": {
+    "_comment": "Гильдия: четыре ранга, четыре члена, аватар — офицер (ранг 1), а не лидер.",
+    "name": "Стальные Клыки",
+    "description": "Гильдия ветеранов Лиги.",
+    "message": "Рейд в четверг в 20:00.",
+    "money": 4820000,
+    "level": 7,
+    "membersLimit": 60,
+    "progress": {
+      "_comment": "min < authority < max, because CalcAuthority draws a bar across that span: a fixture where max equalled min would make it divide by zero.",
+      "authority": 184500,
+      "monthAuthority": 21300,
+      "minAuthority": 150000,
+      "maxAuthority": 250000,
+      "unlockedLevel": 8,
+      "nextLevelPrice": 2500000
+    },
+    "ranks": [
+      {
+        "sysName": "Leader",
+        "name": "Глава",
+        "description": "Всё.",
+        "rights": [
+          "GUILD_RIGHT_INVITE",
+          "GUILD_RIGHT_KICK",
+          "GUILD_MEMBER_RIGHT_MODIFY_MESSAGE",
+          "GUILD_MEMBER_RIGHT_MODIFY_DESCRIPTION",
+          "GUILD_MEMBER_RIGHT_MODIFY_MEMBER_DESCRIPTION",
+          "GUILD_MEMBER_RIGHT_PROMOTE_DEMOTE",
+          "GUILD_RIGHT_BANK"
+        ]
+      },
+      {
+        "sysName": "Officer",
+        "name": "Офицер",
+        "description": "Набор, новости, описания и управление рангами.",
+        "rights": [
+          "GUILD_RIGHT_INVITE",
+          "GUILD_MEMBER_RIGHT_MODIFY_MESSAGE",
+          "GUILD_MEMBER_RIGHT_MODIFY_DESCRIPTION",
+          "GUILD_MEMBER_RIGHT_MODIFY_MEMBER_DESCRIPTION",
+          "GUILD_MEMBER_RIGHT_PROMOTE_DEMOTE"
+        ]
+      },
+      {
+        "sysName": "Veteran",
+        "name": "Ветеран",
+        "description": "Опытный боец.",
+        "rights": [
+          "GUILD_RIGHT_INVITE"
+        ]
+      },
+      {
+        "sysName": "Recruit",
+        "name": "Новобранец",
+        "description": "Испытательный срок.",
+        "rights": []
+      }
+    ],
+    "members": [
+      {
+        "name": "Бранимир",
+        "level": 95,
+        "rank": 0,
+        "onlineStatus": "ENUM_AvatarOnlineStatus_Online",
+        "authority": 184000,
+        "monthAuthority": 12000,
+        "weekAuthority": 3100,
+        "dayAuthority": 450,
+        "fame": 9200,
+        "monthFame": 600,
+        "weekFame": 150,
+        "dayFame": 20,
+        "loyalty": 100,
+        "class": "Воин",
+        "sysClassName": "WARRIOR",
+        "zoneName": "Новоград",
+        "subZoneName": "",
+        "description": "Глава с основания."
+      },
+      {
+        "name": "Тестировщик",
+        "level": 95,
+        "rank": 1,
+        "isAvatar": true,
+        "onlineStatus": "ENUM_AvatarOnlineStatus_Online",
+        "authority": 97400,
+        "monthAuthority": 8100,
+        "weekAuthority": 2400,
+        "dayAuthority": 380,
+        "fame": 5100,
+        "monthFame": 410,
+        "weekFame": 95,
+        "dayFame": 12,
+        "loyalty": 92,
+        "class": "Воин",
+        "sysClassName": "WARRIOR",
+        "zoneName": "Новоград",
+        "subZoneName": "Верхний город",
+        "description": "Офицер."
+      },
+      {
+        "name": "Милана",
+        "level": 88,
+        "rank": 2,
+        "onlineStatus": "ENUM_AvatarOnlineStatus_Offline",
+        "authority": 41200,
+        "monthAuthority": 2200,
+        "weekAuthority": 0,
+        "dayAuthority": 0,
+        "fame": 1800,
+        "loyalty": 71,
+        "class": "Жрец",
+        "sysClassName": "PRIEST",
+        "zoneName": "Кания",
+        "subZoneName": "",
+        "description": ""
+      },
+      {
+        "name": "Тихомир",
+        "level": 42,
+        "rank": 3,
+        "onlineStatus": "ENUM_AvatarOnlineStatus_Offline",
+        "authority": 900,
+        "loyalty": 15,
+        "class": "Разбойник",
+        "sysClassName": "STALKER",
+        "zoneName": "Тэп",
+        "subZoneName": "",
+        "description": "Новичок."
+      }
+    ],
+    "_comment_estate": "Хозяйство гильдии: банк с историей, два поля талантов (в первом две выученных клетки и одна открытая рядом), босс на второй стадии, оплот, награды, миссии и накидки.",
+    "bank": {
+      "realMinimumTransaction": 1000,
+      "minimumTransaction": 100,
+      "maximumTransaction": 5000000,
+      "maximumGuildMoney": 100000000,
+      "operationHistorySize": 200,
+      "moneyHistorySize": 100,
+      "memberHistorySize": 50,
+      "guildHistoryPageSize": 20
+    },
+    "balances": [
+      {
+        "member": "Тестировщик",
+        "balance": 125000
+      },
+      {
+        "member": "Гром",
+        "balance": -40000
+      }
+    ],
+    "operations": [
+      {
+        "balanceChange": 250000,
+        "comment": "Взнос на рейд",
+        "reason": "ENUM_MoneyChangeReason_DirectTransfer",
+        "timeMs": 1787390000000,
+        "actor": "Тестировщик",
+        "members": [
+          "Тестировщик"
+        ],
+        "ranks": [
+          1
+        ],
+        "tabards": [
+          "ENUM_TabardType_Common"
+        ]
+      },
+      {
+        "balanceChange": -75000,
+        "comment": "Налог",
+        "reason": "ENUM_MoneyChangeReason_Taxes",
+        "timeMs": 1787380000000,
+        "actor": "Гром"
+      }
+    ],
+    "itemOperations": [
+      {
+        "timeMs": 1787385000000,
+        "actor": "Тестировщик",
+        "item": "Item_GuildPotion",
+        "vendor": "Гильдейский снабженец"
+      }
+    ],
+    "talentRows": 3,
+    "talentColumns": 3,
+    "talentPoints": 4,
+    "experience": 480000,
+    "dropTalentCost": 15000,
+    "rewardFactor": 1.25,
+    "learnTalentCurrency": "Currency_GuildMight",
+    "dropTalentCurrency": "Currency_GuildMight",
+    "talentFields": [
+      {
+        "name": "Ратное дело",
+        "description": "Боевые вехи гильдии.",
+        "startRow": 1,
+        "startColumn": 1,
+        "icon": "GuildFieldWar"
+      },
+      {
+        "name": "Ремёсла",
+        "startRow": 0,
+        "startColumn": 0
+      }
+    ],
+    "abilities": [
+      {
+        "sysName": "GuildAbility_Vigor",
+        "name": "Бодрость",
+        "description": "Восстановление гильдии ускорено.",
+        "shortDescription": "+10% восстановления",
+        "rank": 2,
+        "spells": [
+          "Spell_GuildVigor"
+        ],
+        "sysInfo": "Guild/Talents/Vigor.xdb",
+        "icon": "GuildAbilityVigor"
+      },
+      {
+        "sysName": "GuildAbility_Fortitude",
+        "name": "Стойкость",
+        "description": "Носители накидки крепче.",
+        "rank": 1
+      }
+    ],
+    "talents": [
+      {
+        "field": 0,
+        "row": 1,
+        "column": 1,
+        "start": true,
+        "learned": true,
+        "group": "War",
+        "quality": 2,
+        "ability": "GuildAbility_Vigor"
+      },
+      {
+        "field": 0,
+        "row": 1,
+        "column": 2,
+        "learned": true,
+        "group": "War",
+        "quality": 2,
+        "ability": "GuildAbility_Fortitude"
+      },
+      {
+        "field": 0,
+        "row": 2,
+        "column": 2,
+        "group": "War",
+        "quality": 1,
+        "ability": "GuildAbility_Fortitude"
+      },
+      {
+        "field": 0,
+        "row": 0,
+        "column": 0,
+        "locked": true,
+        "group": "War",
+        "quality": 3,
+        "ability": "GuildAbility_Vigor"
+      },
+      {
+        "field": 1,
+        "row": 0,
+        "column": 0,
+        "start": true,
+        "group": "Craft",
+        "quality": 1,
+        "ability": "GuildAbility_Fortitude"
+      }
+    ],
+    "season": {
+      "bonusPool": 12000,
+      "authority": 48000,
+      "secureAuthority": 30000,
+      "minAuthority": 40000,
+      "maxAuthority": 90000,
+      "unlockedLevel": 3,
+      "level": 2
+    },
+    "boss": {
+      "exists": true,
+      "name": "Каменный страж",
+      "selfName": "Гранит",
+      "description": "Страж, выращенный гильдией.",
+      "experience": 76000,
+      "gearScore": 4200,
+      "maxAvailableAbilities": 3,
+      "currentState": 1,
+      "states": [
+        {
+          "experienceRequired": 0,
+          "experienceLimit": 50000,
+          "maxAvailableAbilities": 1,
+          "openSlots": [
+            "ENUM_GuildBossAbilitySlot_CommonPassive"
+          ]
+        },
+        {
+          "experienceRequired": 50000,
+          "experienceLimit": 150000,
+          "maxAvailableAbilities": 3,
+          "openSlots": [
+            "ENUM_GuildBossAbilitySlot_CommonPassive",
+            "ENUM_GuildBossAbilitySlot_CommonActive",
+            "ENUM_GuildBossAbilitySlot_RarePassive"
+          ]
+        }
+      ],
+      "selectedSpells": [
+        "Spell_BossSlam"
+      ],
+      "selectedAbilities": [
+        "Ability_BossArmor"
+      ],
+      "slotSpells": [
+        {
+          "slot": "ENUM_GuildBossAbilitySlot_CommonActive",
+          "list": [
+            "Spell_BossSlam",
+            "Spell_BossRoar"
+          ]
+        }
+      ],
+      "slotAbilities": [
+        {
+          "slot": "ENUM_GuildBossAbilitySlot_CommonPassive",
+          "list": [
+            "Ability_BossArmor"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "sysName": "BossVariation_Stone",
+          "name": "Каменный страж",
+          "description": "Тяжёлый и медленный.",
+          "preview": "BossStonePreview",
+          "background": "BossStoneBackground",
+          "spells": [
+            "Spell_BossSlam"
+          ],
+          "abilities": [
+            "Ability_BossArmor"
+          ],
+          "previewStates": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    "bossQuests": [
+      {
+        "quest": "Quest_WolvesOfTheGlade",
+        "count": 1,
+        "texture": "GuildQuestWolves",
+        "requiredItems": [
+          "Item_WolfFang"
+        ]
+      },
+      {
+        "quest": "Quest_GuildStone",
+        "count": 0
+      }
+    ],
+    "hall": {
+      "exists": true,
+      "name": "Оплот Стальных Клыков",
+      "experience": 32000,
+      "experienceDaily": 1800,
+      "currentState": 1,
+      "teleportSpell": "Spell_GuildHallTeleport",
+      "states": [
+        {
+          "description": "Пустая площадка.",
+          "requiredExp": 0
+        },
+        {
+          "description": "Возведены стены.",
+          "requiredExp": 25000
+        },
+        {
+          "description": "Достроена башня.",
+          "requiredExp": 80000
+        }
+      ],
+      "quests": [
+        {
+          "quest": "Quest_MessageToTheCaptain",
+          "count": 2,
+          "texture": "GuildHallQuest"
+        }
+      ]
+    },
+    "rewards": [
+      {
+        "level": 5,
+        "amount": 1,
+        "name": "Знамя гильдии",
+        "description": "Даёт бонус в бою.",
+        "icon": "GuildRewardBanner"
+      },
+      {
+        "level": 8,
+        "amount": 2,
+        "name": "Гильдейский маунт",
+        "description": "Ездовое животное гильдии."
+      }
+    ],
+    "missions": [
+      {
+        "currency": "Currency_GuildGlory",
+        "softCap": 5000,
+        "name": "Слава гильдии",
+        "description": "Собрать славу в сражениях.",
+        "icon": "GuildMissionGlory",
+        "rewardMoney": 100000,
+        "rewardExperience": 50000,
+        "rewardAuthority": 500
+      }
+    ],
+    "mounts": [
+      {
+        "item": "Item_GuildWarhorse",
+        "ranks": [
+          0,
+          1
+        ]
+      }
+    ],
+    "currencies": [
+      "Currency_GuildMight",
+      "Currency_GuildGlory"
+    ],
+    "profitableCurrencies": [
+      "Currency_GuildGlory"
+    ],
+    "buffs": [
+      "FoodWellFed"
+    ],
+    "tabards": [
+      {
+        "type": "ENUM_TabardType_Common",
+        "count": 12
+      },
+      {
+        "type": "ENUM_TabardType_Champion",
+        "count": 2
+      }
+    ],
+    "distributedTabards": [
+      {
+        "type": "ENUM_TabardType_Common",
+        "count": 4
+      }
+    ],
+    "tabardBonus": {
+      "alchemyDurationPercent": 15,
+      "characteristicBonus": 12.5,
+      "characteristicPercent": 3.0,
+      "reputationBonus": 5.0,
+      "reputationPercent": 10.0
+    },
+    "championTabardItem": "Item_ChampionTabard",
+    "tabardItem": "Item_GuildTabard",
+    "bannerItems": [
+      "Item_GuildBannerTier1",
+      "Item_GuildBannerTier2"
+    ],
+    "creationTimeMs": 1700000000000,
+    "enableTimeMs": 1750000000000,
+    "canRename": true,
+    "id": 4711
+  },
+  "_comment_options": "Экран настроек клиента: страницы -> группы -> блоки -> опции. Порядок страниц ЗНАЧИМ: Universe берёт options.GetPageIds()[3] и ищет там опцию с индексом 6 в первом блоке первой группы -- переключатель рейдового интерфейса для группы. ModernUI обходит всё дерево по команде /mui opts.",
+  "options": {
+    "pages": [
+      {
+        "sysCustomType": "OptionsPageVideo",
+        "name": "Графика",
+        "description": "Качество изображения и производительность.",
+        "groups": [
+          {
+            "sysCustomType": "OptionsGroupVideoGeneral",
+            "name": "Общие",
+            "blocks": [
+              {
+                "sysCustomType": "OptionsBlockVideoQuality",
+                "name": "Качество",
+                "options": [
+                  {
+                    "sysCustomId": "VideoQualityPreset",
+                    "sysCustomType": "OptionQualityPreset",
+                    "name": "Общее качество",
+                    "description": "Готовый набор настроек качества.",
+                    "data": "UI_OPTION_DATA_DISCRETE",
+                    "view": "UI_OPTION_VIEW_LIST",
+                    "defaultIndex": 2,
+                    "baseIndex": 3,
+                    "values": [
+                      {
+                        "name": "Низкое",
+                        "stringValue": "low"
+                      },
+                      {
+                        "name": "Среднее",
+                        "stringValue": "medium"
+                      },
+                      {
+                        "name": "Высокое",
+                        "stringValue": "high"
+                      },
+                      {
+                        "name": "Максимальное",
+                        "stringValue": "ultra"
+                      }
+                    ]
+                  },
+                  {
+                    "sysCustomId": "VideoFullscreen",
+                    "name": "Полноэкранный режим",
+                    "data": "UI_OPTION_DATA_BOOLEAN",
+                    "view": "UI_OPTION_VIEW_CHECKBOX",
+                    "defaultIndex": 1,
+                    "valueCount": 2,
+                    "restartToApply": true
+                  },
+                  {
+                    "sysCustomId": "VideoGamma",
+                    "name": "Яркость",
+                    "description": "Общая яркость изображения.",
+                    "data": "UI_OPTION_DATA_DISCRETE_FLOAT",
+                    "view": "UI_OPTION_VIEW_SLIDER",
+                    "defaultIndex": 5,
+                    "valueCount": 11,
+                    "needPreview": true,
+                    "minName": "Темнее",
+                    "maxName": "Ярче"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "sysCustomType": "OptionsPageSound",
+        "name": "Звук",
+        "groups": [
+          {
+            "sysCustomType": "OptionsGroupSoundVolume",
+            "name": "Громкость",
+            "blocks": [
+              {
+                "sysCustomType": "OptionsBlockSoundVolume",
+                "name": "Уровни",
+                "options": [
+                  {
+                    "sysCustomId": "SoundMasterVolume",
+                    "name": "Общая громкость",
+                    "data": "UI_OPTION_DATA_DISCRETE_FLOAT",
+                    "view": "UI_OPTION_VIEW_SLIDER",
+                    "defaultIndex": 8,
+                    "baseIndex": 6,
+                    "valueCount": 11
+                  },
+                  {
+                    "sysCustomId": "SoundMusicEnabled",
+                    "name": "Музыка",
+                    "data": "UI_OPTION_DATA_BOOLEAN",
+                    "view": "UI_OPTION_VIEW_CHECKBOX",
+                    "defaultIndex": 1,
+                    "valueCount": 2
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "sysCustomType": "OptionsPageGameplay",
+        "name": "Игровой процесс",
+        "groups": [
+          {
+            "sysCustomType": "OptionsGroupGameplayCombat",
+            "name": "Бой",
+            "blocks": [
+              {
+                "sysCustomType": "OptionsBlockGameplayTarget",
+                "name": "Цели",
+                "options": [
+                  {
+                    "sysCustomId": "GameplayAutoTarget",
+                    "name": "Автовыбор цели",
+                    "data": "UI_OPTION_DATA_BOOLEAN",
+                    "view": "UI_OPTION_VIEW_CHECKBOX",
+                    "defaultIndex": 1,
+                    "valueCount": 2
+                  },
+                  {
+                    "sysCustomId": "GameplayStickyTarget",
+                    "name": "Не сбрасывать цель",
+                    "data": "UI_OPTION_DATA_BOOLEAN",
+                    "view": "UI_OPTION_VIEW_CHECKBOX",
+                    "defaultIndex": 0,
+                    "valueCount": 2
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "_comment": "Страница с индексом 3. Первый блок первой группы обязан содержать не меньше семи опций: Universe берёт седьмую (индекс 6) как переключатель рейдового интерфейса.",
+        "sysCustomType": "OptionsPageInterface",
+        "name": "Интерфейс",
+        "description": "Как выглядит и ведёт себя интерфейс.",
+        "groups": [
+          {
+            "sysCustomType": "OptionsGroupInterfaceFrames",
+            "name": "Рамки",
+            "blocks": [
+              {
+                "sysCustomType": "OptionsBlockInterfaceParty",
+                "name": "Группа и рейд",
+                "options": [
+                  {
+                    "sysCustomId": "InterfaceShowPartyFrames",
+                    "name": "Показывать рамки группы",
+                    "data": "UI_OPTION_DATA_BOOLEAN",
+                    "view": "UI_OPTION_VIEW_CHECKBOX",
+                    "defaultIndex": 1,
+                    "valueCount": 2
+                  },
+                  {
+                    "sysCustomId": "InterfaceShowPartyBuffs",
+                    "name": "Показывать бафы группы",
+                    "data": "UI_OPTION_DATA_BOOLEAN",
+                    "view": "UI_OPTION_VIEW_CHECKBOX",
+                    "defaultIndex": 1,
+                    "valueCount": 2
+                  },
+                  {
+                    "sysCustomId": "InterfaceShowPartyPets",
+                    "name": "Показывать питомцев группы",
+                    "data": "UI_OPTION_DATA_BOOLEAN",
+                    "view": "UI_OPTION_VIEW_CHECKBOX",
+                    "defaultIndex": 0,
+                    "valueCount": 2
+                  },
+                  {
+                    "sysCustomId": "InterfacePartyFrameScale",
+                    "name": "Размер рамок группы",
+                    "data": "UI_OPTION_DATA_DISCRETE_FLOAT",
+                    "view": "UI_OPTION_VIEW_SLIDER",
+                    "defaultIndex": 4,
+                    "valueCount": 9
+                  },
+                  {
+                    "sysCustomId": "InterfacePartySortOrder",
+                    "name": "Порядок в рамках группы",
+                    "data": "UI_OPTION_DATA_DISCRETE",
+                    "view": "UI_OPTION_VIEW_LIST",
+                    "defaultIndex": 0,
+                    "values": [
+                      {
+                        "name": "По вступлению",
+                        "stringValue": "join"
+                      },
+                      {
+                        "name": "По роли",
+                        "stringValue": "role"
+                      },
+                      {
+                        "name": "По имени",
+                        "stringValue": "name"
+                      }
+                    ]
+                  },
+                  {
+                    "sysCustomId": "InterfaceShowRaidNumbers",
+                    "name": "Номера в рейде",
+                    "data": "UI_OPTION_DATA_BOOLEAN",
+                    "view": "UI_OPTION_VIEW_CHECKBOX",
+                    "defaultIndex": 0,
+                    "valueCount": 2
+                  },
+                  {
+                    "_comment": "Индекс 6 в блоке: та самая опция, которую ищет Universe.",
+                    "sysCustomId": "InterfacePartyGUIToRaidGUI",
+                    "sysCustomType": "OptionPartyToRaidGui",
+                    "name": "Рейдовый интерфейс для группы",
+                    "description": "Показывать группу в рейдовых рамках.",
+                    "data": "UI_OPTION_DATA_BOOLEAN",
+                    "view": "UI_OPTION_VIEW_CHECKBOX",
+                    "defaultIndex": 0,
+                    "valueCount": 2
+                  }
+                ]
+              },
+              {
+                "sysCustomType": "OptionsBlockInterfaceTooltips",
+                "name": "Подсказки",
+                "options": [
+                  {
+                    "sysCustomId": "InterfaceTooltipDelay",
+                    "name": "Задержка подсказки",
+                    "data": "UI_OPTION_DATA_DISCRETE_FLOAT",
+                    "view": "UI_OPTION_VIEW_SLIDER",
+                    "defaultIndex": 2,
+                    "valueCount": 6
+                  },
+                  {
+                    "sysCustomId": "InterfaceTooltipCompare",
+                    "name": "Сравнивать с надетым",
+                    "data": "UI_OPTION_DATA_BOOLEAN",
+                    "view": "UI_OPTION_VIEW_CHECKBOX",
+                    "defaultIndex": 1,
+                    "valueCount": 2
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "sysCustomType": "OptionsGroupInterfaceAddons",
+            "name": "Дополнения",
+            "enabled": false,
+            "blocks": [
+              {
+                "sysCustomType": "OptionsBlockInterfaceAddonsList",
+                "name": "Управление",
+                "enabled": false,
+                "options": [
+                  {
+                    "sysCustomId": "InterfaceAddonsHeader",
+                    "name": "Список дополнений",
+                    "data": "UI_OPTION_DATA_FIXED",
+                    "view": "UI_OPTION_VIEW_LABEL",
+                    "enabled": false
+                  },
+                  {
+                    "sysCustomId": "InterfaceAddonsReload",
+                    "name": "Перезагрузить дополнения",
+                    "description": "Перезапускает все дополнения.",
+                    "data": "UI_OPTION_DATA_ACTION",
+                    "view": "UI_OPTION_VIEW_PUSH_BUTTON",
+                    "useAttemptWarning": "Несохранённые настройки дополнений будут потеряны."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "_comment_maps": "Каталог интерфейсных карт: три блока, пять карт зон, три типа маркеров и модификатор. Имена блоков настоящие: восемь аддонов корпуса определяют язык клиента, сравнивая имя блока со своей таблицей переводов, и пустой каталог отвечает им 'английский'. Текущая карта -- ZoneLeague1, её прямоугольник геоданных описан вокруг того места, где стоит аватар.",
+  "maps": {
+    "blocks": [
+      {
+        "sysName": "MapBlock_League",
+        "name": "Лига",
+        "description": "Земли Лиги: Новоград, Светлолесье, Сиверия."
+      },
+      {
+        "sysName": "MapBlock_Empire",
+        "name": "Империя",
+        "description": "Земли Империи."
+      },
+      {
+        "sysName": "MapBlock_World",
+        "name": "Карты мира",
+        "description": "Общие карты и Астрал."
+      }
+    ],
+    "zonesMaps": [
+      {
+        "sysName": "ZoneLeague1",
+        "name": "Новоград",
+        "description": "Столица Лиги.",
+        "block": "MapBlock_League",
+        "zones": [
+          "Novograd"
+        ],
+        "showQuestProgress": true,
+        "minLevel": 1,
+        "maxLevel": 12,
+        "zoneFloor": -50,
+        "zoneCeil": 400,
+        "texture": "MapNovograd",
+        "geodata": {
+          "x": 700,
+          "y": 300,
+          "width": 1000,
+          "height": 1000
+        },
+        "modifiers": [
+          "MapModifier_Holiday"
+        ],
+        "markerObjects": [
+          {
+            "marker": "Marker_Vendor",
+            "posX": 1150.0,
+            "posY": 840.0,
+            "posZ": 30.0
+          },
+          {
+            "marker": "Marker_Vendor",
+            "posX": 1265.0,
+            "posY": 745.0,
+            "posZ": 30.0
+          },
+          {
+            "marker": "Marker_Mailbox",
+            "posX": 1190.0,
+            "posY": 770.0,
+            "posZ": 30.0
+          },
+          {
+            "marker": "Marker_Dungeon",
+            "posX": 940.0,
+            "posY": 1080.0,
+            "posZ": 12.0
+          }
+        ]
+      },
+      {
+        "sysName": "ZoneLeague2",
+        "name": "Светлолесье",
+        "description": "Лесной аллод Лиги.",
+        "block": "MapBlock_League",
+        "zones": [
+          "Svetlolesie"
+        ],
+        "minLevel": 5,
+        "maxLevel": 20,
+        "inCalendar": true,
+        "texture": "MapSvetlolesie",
+        "geodata": {
+          "x": 4000,
+          "y": 2000,
+          "width": 2400,
+          "height": 2400
+        }
+      },
+      {
+        "sysName": "ZoneLeague3",
+        "name": "Сиверия",
+        "description": "Северный аллод Лиги, портал ещё не открыт.",
+        "block": "MapBlock_League",
+        "zones": [
+          "Siveria"
+        ],
+        "needTeleportUnlock": true,
+        "minLevel": 18,
+        "texture": "MapSiveria"
+      },
+      {
+        "sysName": "ZoneEmpire1",
+        "name": "Незебград",
+        "description": "Столица Империи.",
+        "block": "MapBlock_Empire",
+        "zones": [
+          "Nezebgrad"
+        ],
+        "texture": "MapNezebgrad"
+      },
+      {
+        "sysName": "ZoneWorld_Astral",
+        "name": "Астрал",
+        "description": "Карта неизвестных мест.",
+        "block": "MapBlock_World",
+        "unknown": true,
+        "showPositions": false,
+        "navigable": false,
+        "common": true
+      }
+    ],
+    "markers": [
+      {
+        "sysName": "Marker_Vendor",
+        "name": "Торговец",
+        "description": "Продаёт припасы.",
+        "priority": 1,
+        "icon": "MapMarkerVendor"
+      },
+      {
+        "sysName": "Marker_Mailbox",
+        "name": "Почтовый ящик",
+        "description": "Отсюда можно отправить письмо.",
+        "priority": 2,
+        "icon": "MapMarkerMail"
+      },
+      {
+        "sysName": "Marker_Dungeon",
+        "name": "Вход в подземелье",
+        "description": "Вход в инстанс.",
+        "priority": 0,
+        "icon": "MapMarkerDungeon"
+      }
+    ],
+    "modifiers": [
+      {
+        "sysName": "MapModifier_Holiday",
+        "name": "Праздничная зона",
+        "description": "В городе праздник: опыт за задания увеличен.",
+        "difficult": 1,
+        "icon": "MapModifierHoliday"
+      }
+    ],
+    "sos": [
+      {
+        "requesterName": "Следопыт Ланс",
+        "message": "Нужна помощь у восточных ворот!",
+        "zonesMap": "ZoneLeague1",
+        "posX": 1320.0,
+        "posY": 930.0,
+        "posZ": 30.0,
+        "durationMs": 300000,
+        "remainingMs": 184000
+      }
+    ],
+    "tracks": [
+      {
+        "sysName": "Track_Standard",
+        "playerName": "Хорунжий Лиги",
+        "text": "<name> несёт знамя Лиги",
+        "unit": "Лекарь",
+        "level": 58,
+        "durationMs": 600000,
+        "remainingMs": 421000
+      }
+    ]
+  },
+  "_comment_quests": "Три задания: одно в работе с двумя целями, одно готово к сдаче, одно провалено. Все три относятся к карте Новограда: два важных (одно из них -- финализирующее) и одно неважное.",
+  "quests": [
+    {
+      "sysName": "Quest_WolvesOfTheGlade",
+      "name": "Волки Просеки",
+      "goal": "Проредить стаю у Просеки.",
+      "plotLine": "Novograd",
+      "level": 42,
+      "requiredLevel": 40,
+      "state": "QUEST_IN_PROGRESS",
+      "zonesMap": "ZoneLeague1",
+      "finalQuest": true,
+      "returnLocation": {
+        "zonesMap": "ZoneLeague1",
+        "posX": 1205.0,
+        "posY": 795.0,
+        "posZ": 30.0,
+        "indoor": true
+      },
+      "rewardMoney": 12500,
+      "rewardExperience": 84000,
+      "rewardLoyalty": 2,
+      "rewardAuthority": 15,
+      "objectives": [
+        {
+          "name": "Убить волков",
+          "description": "Волки у Просеки.",
+          "progress": 7,
+          "required": 12,
+          "type": "QUEST_COUNT_KILL",
+          "locations": [
+            {
+              "zonesMap": "ZoneLeague1",
+              "posX": 980.0,
+              "posY": 1010.0,
+              "posZ": 24.0,
+              "radius": 60.0
+            },
+            {
+              "zonesMap": "ZoneLeague1",
+              "posX": 1055.0,
+              "posY": 1120.0,
+              "posZ": 22.0
+            },
+            {
+              "zonesMap": "ZoneLeague2",
+              "posX": 4800.0,
+              "posY": 2600.0,
+              "posZ": 15.0
+            }
+          ],
+          "unit": "Волк чащи"
+        },
+        {
+          "name": "Собрать клыки",
+          "description": "Клыки вожаков.",
+          "progress": 3,
+          "required": 3,
+          "type": "QUEST_COUNT_ITEM"
+        },
+        {
+          "name": "Служебный счётчик",
+          "description": "",
+          "progress": 1,
+          "required": 1,
+          "type": "QUEST_COUNT_SPECIAL",
+          "internal": true,
+          "showCounterValue": false
+        }
+      ],
+      "returnable": true,
+      "image": "QuestWolvesPicture"
+    },
+    {
+      "sysName": "Quest_MessageToTheCaptain",
+      "name": "Донесение капитану",
+      "goal": "Передать донесение.",
+      "plotLine": "Novograd",
+      "level": 40,
+      "requiredLevel": 38,
+      "state": "QUEST_READY_TO_RETURN",
+      "zonesMap": "ZoneLeague1",
+      "lowQuest": true,
+      "rewardMoney": 3000,
+      "rewardExperience": 21000,
+      "objectives": [
+        {
+          "name": "Найти капитана",
+          "description": "",
+          "progress": 1,
+          "required": 1,
+          "type": "QUEST_COUNT_SPECIAL",
+          "device": "Навигатор"
+        }
+      ],
+      "autoNavigation": false
+    },
+    {
+      "sysName": "Quest_TimedDelivery",
+      "name": "Срочная доставка",
+      "goal": "Доставить груз до заката.",
+      "plotLine": "Novograd",
+      "level": 41,
+      "state": "QUEST_FAILED",
+      "zonesMap": "ZoneLeague1",
+      "canCancel": false,
+      "timerDurationMs": 1800000,
+      "timerTimeLeftMs": 0,
+      "objectives": [
+        {
+          "name": "Доставить груз",
+          "description": "",
+          "progress": 0,
+          "required": 1,
+          "type": "QUEST_COUNT_ITEM",
+          "item": "QuestScroll"
+        }
+      ]
+    },
+    {
+      "sysName": "Quest_NotYetOffered",
+      "name": "Ещё не выдан",
+      "goal": "Поговорить с Жданом.",
+      "level": 40,
+      "offered": true,
+      "shared": true
+    },
+    {
+      "sysName": "Quest_LongDone",
+      "name": "Давно выполнен",
+      "goal": "Уже сделано.",
+      "level": 20,
+      "completed": true,
+      "state": "QUEST_COMPLETED"
+    },
+    {
+      "sysName": "Quest_FromScroll",
+      "name": "Свиток",
+      "goal": "Прочитать свиток.",
+      "level": 30,
+      "offered": true,
+      "fromItem": "HealPotionBig"
+    },
+    {
+      "sysName": "Quest_SecretStep1",
+      "name": "Первый шаг тайны",
+      "goal": "Найти осколок.",
+      "level": 45
+    }
+  ],
+  "freeStatPoints": 5,
+  "_comment_hangar": "Ангар: два корабля, один в полёте с тремя устройствами (пушка, навигатор, пассивная броня).",
+  "hangar": {
+    "ships": [
+      {
+        "name": "Буревестник",
+        "hullName": "Тяжёлый корпус",
+        "hullDescription": "Корпус третьего поколения.",
+        "skinName": "Штормовая раскраска",
+        "techLevel": 3,
+        "quality": 2,
+        "gearScore": 14200,
+        "enhanced": true,
+        "active": true,
+        "energy": 68,
+        "energyLimit": 100,
+        "energyChangeRate": -1.5,
+        "health": 21000,
+        "healthMaximum": 24000,
+        "shieldStrength": 3400,
+        "mass": 980.0,
+        "horizontalSpeed": 42.5,
+        "verticalSpeed": -3.0,
+        "angularSpeed": 0.35,
+        "posX": 1200.0,
+        "posY": 340.0,
+        "posZ": -80.0,
+        "direction": 1.57,
+        "_devicesComment": "side and slot together name the mount point, and addons build a widget name out of the pair -- ShipControlZ asks its own form for a child called \"2:1:1\". So these three sit on three faces of the hull rather than in slots 0, 1, 2 of nowhere.",
+        "devices": [
+          {
+            "name": "Носовое орудие",
+            "description": "Бьёт вперёд.",
+            "mass": 120.0,
+            "side": "SHIP_SIDE_FRONT",
+            "slot": 1,
+            "sysSlotType": "FrontCannon",
+            "usable": "USDEV_CANNON",
+            "cooldownMs": 4000,
+            "cannonTarget": "Астральный хищник",
+            "installedItem": "Item_CrystalCrumb",
+            "actions": [
+              {
+                "name": "Залп",
+                "description": "Наносит <N1> урона.",
+                "image": "ActionVolley",
+                "enabled": true,
+                "cost": 15,
+                "pointed": true,
+                "radius": 6.0,
+                "range": 80.0,
+                "minRange": 5.0
+              },
+              {
+                "_comment": "Второе действие БЕСПЛАТНО и не требует точки -- поля cost/radius у него отсутствуют, а не равны нулю.",
+                "name": "Перезарядка",
+                "image": "ActionReload",
+                "enabled": false
+              }
+            ],
+            "activeAction": 0
+          },
+          {
+            "name": "Навигатор",
+            "description": "Ведёт к цели.",
+            "mass": 40.0,
+            "side": "SHIP_SIDE_REAR",
+            "slot": 3,
+            "sysSlotType": "Bridge",
+            "usable": "USDEV_NAVIGATOR",
+            "usedBy": "Тестировщик"
+          },
+          {
+            "name": "Броневые плиты",
+            "description": "Просто броня.",
+            "mass": 300.0,
+            "side": "SHIP_SIDE_LEFT",
+            "slot": 13,
+            "sysSlotType": "PortArmour",
+            "shieldRegenerating": true
+          },
+          {
+            "_comment": "Руль: именно наличие того, чем можно править, делает корабль управляемым -- transport.CanDrawInterface отвечает по этому.",
+            "name": "Штурвал",
+            "description": "Рулевое управление.",
+            "usable": "USDEV_RUDDER",
+            "mass": 1.5,
+            "slot": 3,
+            "side": "SHIP_SIDE_GENERAL"
+          },
+          {
+            "name": "Ходовой двигатель",
+            "description": "Горизонтальный двигатель.",
+            "usable": "USDEV_ENGINE_HORIZONTAL",
+            "mass": 12.0,
+            "slot": 4,
+            "side": "SHIP_SIDE_REAR"
+          }
+        ],
+        "hull": "VisualShip_HeavyHull",
+        "skin": "ShipSkin_Storm",
+        "cannonVisualType": "ENUM_CANNON_VISUAL_TYPE_BRIG",
+        "summoned": true
+      },
+      {
+        "name": "Синица",
+        "hullName": "Лёгкий корпус",
+        "hullDescription": "Разведчик.",
+        "techLevel": 1,
+        "gearScore": 4100,
+        "health": 7000,
+        "healthMaximum": 7000,
+        "mass": 310.0,
+        "devices": [],
+        "hull": "VisualShip_LightHull",
+        "cannonVisualType": "ENUM_CANNON_VISUAL_TYPE_CORVET",
+        "lent": true
+      }
+    ],
+    "astral": {
+      "inSector": true,
+      "inHub": false,
+      "hubRadius": 2500.0,
+      "playerUnlockLevel": 4,
+      "_comment": "сектора адресуются ИМЕНЕМ РЕСУРСА, а не местом в списке: ребро, POI, червоточина и цель астролябии ссылаются по имени, потому что карта пишется в порядке чтения и ребро регулярно смотрит вперёд.",
+      "sector": "AstralSector_Tep3",
+      "hubX": 0.0,
+      "hubY": 0.0,
+      "hubZ": 120.0,
+      "addons": [
+        {
+          "name": "Кольцо Тэп",
+          "description": "Ближний круг.",
+          "x1": -500.0,
+          "y1": -500.0,
+          "x2": 500.0,
+          "y2": 500.0,
+          "levelOffset": 0,
+          "isSphere": false
+        },
+        {
+          "name": "Сфера Хаоса",
+          "description": "Дальний круг.",
+          "x1": -900.0,
+          "y1": -900.0,
+          "x2": 900.0,
+          "y2": 900.0,
+          "levelOffset": 10,
+          "isSphere": true
+        }
+      ],
+      "sectors": [
+        {
+          "sysName": "AstralSector_Tep3",
+          "name": "Сектор Тэп-3",
+          "description": "Обжитый край.",
+          "techLevel": 1,
+          "quality": 2,
+          "requiredUnlock": 2,
+          "ticketsCount": 0,
+          "maxServerProgress": 5,
+          "number": 3,
+          "x": 120.0,
+          "y": -40.0,
+          "addon": 0,
+          "edges": [
+            "AstralSector_Tep4",
+            "AstralSector_Chaos1"
+          ],
+          "unlockLevel": 2,
+          "jumpAvailable": true,
+          "directPoi": "AstralPoi_TepDock",
+          "quests": [
+            "Quest_MessageToTheCaptain",
+            "Quest_NotInTheBook"
+          ]
+        },
+        {
+          "sysName": "AstralSector_Tep4",
+          "name": "Сектор Тэп-4",
+          "techLevel": 1,
+          "quality": 1,
+          "requiredUnlock": 3,
+          "ticketsCount": 1,
+          "number": 4,
+          "x": 160.0,
+          "y": -10.0,
+          "addon": 0,
+          "edges": [
+            "AstralSector_Tep3"
+          ],
+          "unlockLevel": 3,
+          "jumpAvailable": true,
+          "allowChoiceLoot": true
+        },
+        {
+          "sysName": "AstralSector_Chaos1",
+          "name": "Провал",
+          "techLevel": 4,
+          "quality": 4,
+          "requiredUnlock": 9,
+          "ticketsCount": 3,
+          "number": 1,
+          "x": -400.0,
+          "y": 300.0,
+          "addon": 1,
+          "edges": [
+            "AstralSector_Tep3"
+          ],
+          "unlockLevel": 9,
+          "jumpAvailable": false,
+          "astrolabeVisible": false,
+          "mapVisible": false
+        }
+      ],
+      "pois": [
+        {
+          "sysName": "AstralPoi_TepDock",
+          "sector": "AstralSector_Tep3",
+          "name": "Причал Тэп",
+          "description": "Торговая станция.",
+          "image": "PoiDock",
+          "trade": {
+            "prodPrice": 42,
+            "rawPrice": 17,
+            "prodStockpile": 300,
+            "rawStockpile": 80,
+            "maxProdStockpile": 500,
+            "maxRawStockpile": 500
+          }
+        },
+        {
+          "sysName": "AstralPoi_TepWreck",
+          "sector": "AstralSector_Tep4",
+          "name": "Обломки",
+          "visibleOnMap": false
+        },
+        {
+          "sysName": "AstralPoi_ChaosGate",
+          "sector": "AstralSector_Chaos1",
+          "canJump": false
+        }
+      ],
+      "objects": [
+        {
+          "name": "Червоточина",
+          "description": "Ведёт дальше.",
+          "posX": 300.0,
+          "posY": -20.0,
+          "posZ": 5.0,
+          "wormhole": "AstralSector_Tep4",
+          "collisionRadius": 40,
+          "image": "AstralWormhole",
+          "collisionIcon": "AstralCollision"
+        },
+        {
+          "name": "Астральный буй",
+          "posX": -80.0,
+          "posY": 140.0,
+          "posZ": 0.0,
+          "enabled": false
+        }
+      ],
+      "units": [
+        {
+          "name": "Астральный хищник",
+          "level": 42,
+          "aggro": true,
+          "image": "AstralPredator"
+        },
+        {
+          "name": "Планктон",
+          "level": 12
+        }
+      ],
+      "scanned": [
+        {
+          "type": "ENUM_HubScanInfoObjectType_Ship",
+          "posX": 500.0,
+          "posY": 60.0,
+          "posZ": -10.0,
+          "durationMs": 30000,
+          "elapsedMs": 4200
+        }
+      ],
+      "astrolabe": {
+        "jumpSpell": "Spell_AstrolabeJump",
+        "chargedJumpSpell": "Spell_AstrolabeChargedJump",
+        "target": "AstralSector_Tep4",
+        "withoutCoins": [
+          "Мыш"
+        ],
+        "withoutFairies": [
+          "Мыш",
+          "Тень"
+        ]
+      },
+      "island": {
+        "onIsland": true,
+        "durationMs": 900000,
+        "remainingMs": 540000,
+        "deathLimit": 5,
+        "deathCount": 2
+      }
+    },
+    "_shipyardComment": "устройства ангара -- ОТДЕЛЬНАЯ куча от того, что прикручено к кораблю: hangar.GetDevices перечисляет её, а transport.GetDevices -- то, что в небе. Индексы в allowed/customization/replacing указывают в неё.",
+    "devices": [
+      {
+        "name": "Тяжёлое орудие",
+        "description": "Пробивает броню.",
+        "mass": 150.0,
+        "count": 3,
+        "usable": "USDEV_CANNON",
+        "quality": 3,
+        "techLevel": 4,
+        "category": "Вооружение",
+        "sysCategoryName": "DeviceCategory_Weapon",
+        "sysDebugName": "Device_HeavyCannon",
+        "image": "DeviceHeavyCannon"
+      },
+      {
+        "name": "Штормовые паруса",
+        "description": "Держат ветер.",
+        "mass": 60.0,
+        "count": 1,
+        "quality": 2,
+        "techLevel": 3,
+        "category": "Украшения",
+        "sysCategoryName": "DeviceCategory_Decor",
+        "sysDebugName": "Device_StormSails"
+      },
+      {
+        "name": "Парадные паруса",
+        "description": "Для смотра.",
+        "mass": 55.0,
+        "count": 2,
+        "quality": 1,
+        "techLevel": 2,
+        "category": "Украшения",
+        "sysCategoryName": "DeviceCategory_Decor"
+      },
+      {
+        "name": "Герб дома",
+        "description": "Гербовое полотнище.",
+        "mass": 5.0,
+        "count": 1,
+        "quality": 2,
+        "techLevel": 1,
+        "category": "Украшения",
+        "sysCategoryName": "DeviceCategory_Decor"
+      }
+    ],
+    "allowed": [
+      {
+        "device": 0,
+        "amount": 45000
+      },
+      {
+        "device": 2,
+        "currency": "Currency_ShipToken",
+        "amount": 120
+      }
+    ],
+    "customization": {
+      "can": true,
+      "active": true,
+      "currency": "Currency_ShipToken",
+      "slots": [
+        {
+          "sysName": "ENUM_Slot_Sails_01",
+          "cost": 800,
+          "devices": [
+            1,
+            2
+          ],
+          "current": 1,
+          "initial": 1
+        },
+        {
+          "sysName": "ENUM_Slot_Emblem_01",
+          "cost": 300,
+          "devices": [
+            3
+          ]
+        }
+      ]
+    },
+    "replacing": {
+      "shipDevice": 0,
+      "canRemove": true,
+      "devices": [
+        0
+      ]
+    },
+    "build": {
+      "percent": 40,
+      "d": 1,
+      "h": 6,
+      "m": 30,
+      "s": 0
+    },
+    "repair": {
+      "percent": 55,
+      "h": 2,
+      "m": 15
+    },
+    "repairTickPercent": 10,
+    "hulls": [
+      "VisualShip_HeavyHull",
+      "VisualShip_LightHull",
+      "VisualShip_ParadeHull"
+    ],
+    "skins": [
+      "ShipSkin_Storm",
+      "ShipSkin_Parade"
+    ],
+    "randomNameStem": "Касатка",
+    "canLendShip": true,
+    "spells": {
+      "summon": "Spell_SummonShip",
+      "unsummon": "Spell_UnsummonShip",
+      "lend": "Spell_LendShip",
+      "returnLended": "Spell_ReturnLendedShip",
+      "takeAway": "Spell_TakeAwayShip",
+      "switchHull": "Spell_SwitchShipHull",
+      "switchSkin": "Spell_SwitchShipSkin"
+    },
+    "insight": 240
+  },
+  "friends": [
+    {
+      "name": "Милана",
+      "description": "Лечит на рейдах.",
+      "level": 88,
+      "bestFriend": true,
+      "logged": true,
+      "onlineStatus": "ENUM_AvatarOnlineStatus_Online",
+      "zoneName": "Кания",
+      "_spouseComment": "Супруга. family.* читает ИМЕННО список друзей. Её нет в ростере, поэтому GetSpouseId отвечает nil — «информация о супруге доступна» ложно, и это самая частая ветка.",
+      "spouse": true
+    },
+    {
+      "name": "Тихомир",
+      "description": "Новичок из гильдии.",
+      "level": 42,
+      "lastOnlineTimeMs": 7200000,
+      "zoneName": "Тэп"
+    }
+  ],
+  "ignored": [
+    {
+      "name": "Спамер",
+      "description": "Реклама в чате."
+    }
+  ],
+  "bestFriendTeleportSpell": "Spell_VisitBestFriend",
+  "revivalMaxActiveRolls": 2,
+  "pvpKills": 137,
+  "currencies": [
+    {
+      "sysName": "Crystals",
+      "name": "Кристаллы",
+      "description": "Премиальная валюта.",
+      "value": 1840,
+      "category": "CurrencyCategory_Astral"
+    },
+    {
+      "sysName": "GuildMarks",
+      "name": "Знаки гильдии",
+      "description": "За гильдейские задания.",
+      "value": 320,
+      "maxValue": 1000,
+      "category": "CurrencyCategory_Event"
+    }
+  ],
+  "spells": [
+    {
+      "sysName": "Spell_Cleave",
+      "imageRef": "/Interface/Icons/Spells/Warrior/WarriorCleave.(UITexture).xdb",
+      "name": "Рассечение",
+      "description": "Наносит урон в конусе.",
+      "manaCost": 40,
+      "prepareDurationMs": 0,
+      "range": 5.0,
+      "radius": 3.5,
+      "cooldownMs": 8000,
+      "cooldownRemainingMs": 3000,
+      "image": "SpellCleaveIcon",
+      "launchWhenReady": true,
+      "targetType": "SPELL_TYPE_CURRENT_TARGET",
+      "subElement": "ENUM_SubElement_PHYSICAL",
+      "level": 12,
+      "rank": 3,
+      "helpful": false,
+      "manaCostPercent": 4.5,
+      "sectorAngle": 90.0,
+      "actionGroups": [
+        "ActionGroup_Melee"
+      ],
+      "actionGroupDescriptions": [
+        "Входит в группу ближнего боя."
+      ],
+      "descriptionParams": {
+        "damage": "812",
+        "school": "Физический"
+      },
+      "durationBuff": "WarriorBattleStance",
+      "requiredBuffs": [
+        {
+          "buff": "WarriorBattleStance",
+          "stackCount": 1
+        }
+      ],
+      "requiredItems": [
+        "HealPotionBig"
+      ],
+      "casterConditions": [
+        "Нужна боевая стойка"
+      ],
+      "casterResources": [
+        "Требуется зелье"
+      ],
+      "targetConditions": [
+        "Цель должна быть враждебной"
+      ]
+    },
+    {
+      "sysName": "Spell_Charge",
+      "imageRef": "/Interface/Icons/Spells/Warrior/WarriorCharge.(UITexture).xdb",
+      "name": "Рывок",
+      "description": "Сближение с целью.",
+      "manaCost": 0,
+      "range": 25.0,
+      "minRange": 8.0,
+      "cooldownMs": 20000,
+      "ignoreGlobalCooldown": true,
+      "image": "SpellChargeIcon",
+      "helpful": false,
+      "level": 8,
+      "rank": 1,
+      "targetType": "SPELL_TYPE_CURRENT_TARGET_NOT_SELF"
+    },
+    {
+      "sysName": "Spell_Shout",
+      "imageRef": "/Interface/Icons/Spells/Warrior/MotivatedAggression.(UITexture).xdb",
+      "name": "Клич",
+      "description": "Усиливает союзников.",
+      "manaCost": 5000,
+      "prepareDurationMs": 1500,
+      "range": 30.0,
+      "cooldownMs": 120000,
+      "enabled": false,
+      "_familyComment": "Семейное: family.GetSpellInfo отвечает только про такие.",
+      "family": {
+        "experience": 4200,
+        "level": 3,
+        "levelExperience": 4000,
+        "nextLevelExperience": 6500
+      }
+    },
+    {
+      "_comment": "Two of the three wardrobe auras are learned, and the one that is ON is NOT the one this character's faction calls for. That mismatch is the whole situation HelpAura exists to notice, so a fixture where they agreed would run the addon without ever reaching its work.",
+      "sysName": "Aura_ProgressInevitable",
+      "imageRef": "/Interface/Icons/Spells/Warrior/WarriorsForce.(UITexture).xdb",
+      "name": "Аура Неизбежного Прогресса",
+      "description": "Ускоряет добычу знаний Экспедиции.",
+      "manaCost": 0,
+      "cooldownMs": 1000
+    },
+    {
+      "sysName": "Aura_ForestPrimeval",
+      "imageRef": "/Interface/Icons/Spells/Druid/UnityWithNature.(UITexture).xdb",
+      "name": "Аура Первородного Леса",
+      "description": "Ускоряет добычу даров Леса.",
+      "manaCost": 0,
+      "cooldownMs": 1000,
+      "active": true
+    }
+  ],
+  "mail": [
+    {
+      "subject": "Награда за задание",
+      "body": "Держи, заслужил.",
+      "participantName": "Бранимир",
+      "money": 5000,
+      "items": [
+        {
+          "sysName": "MailReward",
+          "name": "Наградное зелье",
+          "imageRef": "/Interface/Icons/Misc/Potions/BigBottleRed.(UITexture).xdb",
+          "quality": "ITEM_QUALITY_GOODS",
+          "itemClassSysName": "Consumable",
+          "itemClassName": "Расходуемое"
+        }
+      ],
+      "remainingMs": 259200000
+    },
+    {
+      "subject": "Аукцион: лот продан",
+      "body": "Ваш лот продан.",
+      "participantName": "Аукционный дом",
+      "money": 12400,
+      "read": true,
+      "remainingMs": 86400000
+    }
+  ],
+  "atMailBox": true,
+  "bindings": [
+    {
+      "sysName": "Movement",
+      "name": "Движение",
+      "binds": [
+        {
+          "sysName": "MoveForward",
+          "name": "Вперёд",
+          "keys": [
+            "W",
+            "Up"
+          ]
+        },
+        {
+          "sysName": "MoveBack",
+          "name": "Назад",
+          "keys": [
+            "S"
+          ]
+        }
+      ]
+    },
+    {
+      "sysName": "Interface",
+      "name": "Интерфейс",
+      "binds": [
+        {
+          "sysName": "ToggleBag",
+          "name": "Сумка",
+          "keys": [
+            "B"
+          ]
+        }
+      ]
+    }
+  ],
+  "emotes": [
+    {
+      "sysName": "Emote_Wave",
+      "imageRef": "/Interface/Icons/Special/Emotions/Wave.(UITexture).xdb",
+      "name": "Помахать",
+      "description": "Приветственный жест.",
+      "aliases": [
+        "/wave",
+        "/привет"
+      ]
+    },
+    {
+      "sysName": "Emote_Sit",
+      "imageRef": "/Interface/Icons/Special/Emotions/Sit.(UITexture).xdb",
+      "name": "Сесть",
+      "description": "Присесть на землю.",
+      "aliases": [
+        "/sit"
+      ],
+      "hasMood": true
+    }
+  ],
+  "actions": [
+    {
+      "slot": 0,
+      "type": "ACTION_TYPE_SPELL",
+      "sysName": "Spell_Cleave"
+    },
+    {
+      "slot": 1,
+      "type": "ACTION_TYPE_SPELL",
+      "sysName": "Spell_Charge"
+    },
+    {
+      "slot": 5,
+      "type": "ACTION_TYPE_ITEM",
+      "sysName": "HealPotionBig"
+    }
+  ],
+  "auctionLots": [
+    {
+      "itemSysName": "TenshesGreatsword",
+      "itemName": "Двуручник Тенше",
+      "sellerName": "Милана",
+      "bidderName": "Тихомир",
+      "startPrice": 120000,
+      "currentBid": 145000,
+      "buyoutPrice": 400000,
+      "participationStatus": "ENUM_AuctionDescriptorParticipationStatus_BIDDER"
+    },
+    {
+      "itemSysName": "HealPotionBig",
+      "itemName": "Большое зелье лечения",
+      "sellerName": "Бранимир",
+      "startPrice": 900,
+      "buyoutPrice": 1500
+    }
+  ],
+  "wardrobe": [
+    {
+      "sysName": "Wardrobe_Cloaks",
+      "name": "Плащи",
+      "collections": [
+        {
+          "sysName": "Cloaks_League",
+          "name": "Плащи Лиги",
+          "items": [
+            {
+              "sysName": "Cloak_Steel",
+              "name": "Стальной плащ",
+              "equipped": true,
+              "icon": "CloakSteelIcon",
+              "quality": "ITEM_QUALITY_RARE",
+              "dressSlot": "DRESS_SLOT_CLOAK"
+            },
+            {
+              "sysName": "Cloak_Crimson",
+              "name": "Багряный плащ",
+              "icon": "CloakCrimsonIcon",
+              "quality": "ITEM_QUALITY_EPIC",
+              "dressSlot": "DRESS_SLOT_CLOAK",
+              "hideNotLearned": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sysName": "Wardrobe_Hats",
+      "name": "Головные уборы",
+      "collections": []
+    },
+    {
+      "_comment": "A collection of SPELLS rather than outfit pieces -- the same tree holds both, which is why checkroomLib has GetItems and GetSpells taking the same collection id. One aura here is deliberately absent from the spellbook: that is the state IsHideSpellWhileNotLearned exists for, and spellLib still has to describe it.",
+      "sysName": "Wardrobe_Gifts",
+      "name": "Дары",
+      "collections": [
+        {
+          "sysName": "Gifts_Auras",
+          "name": "Ауры",
+          "spells": [
+            {
+              "sysName": "Aura_ProgressInevitable",
+              "name": "Аура Неизбежного Прогресса"
+            },
+            {
+              "sysName": "Aura_ForestPrimeval",
+              "name": "Аура Первородного Леса"
+            },
+            {
+              "sysName": "Aura_ProgressUnstoppable",
+              "name": "Аура Неостановимого Прогресса",
+              "hideWhileNotLearned": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "medals": [
+    {
+      "sysName": "Medal_FirstBlood",
+      "rankSysName": "MedalRank_FirstBlood_1",
+      "name": "Первая кровь",
+      "description": "Победить игрока в PvP.",
+      "finishDate": 1720000000000,
+      "categoryIndex": 0,
+      "category": "Сражения",
+      "subCategory": "Дуэли",
+      "ranks": [
+        {
+          "sysName": "MedalRank_FirstBlood_1",
+          "name": "Первая кровь I",
+          "description": "Победить одного игрока.",
+          "completeProgress": 1,
+          "score": 10,
+          "reward": "Титул «Задира»"
+        },
+        {
+          "sysName": "MedalRank_FirstBlood_2",
+          "name": "Первая кровь II",
+          "description": "Победить десятерых.",
+          "completeProgress": 10,
+          "score": 25
+        }
+      ]
+    },
+    {
+      "sysName": "Medal_Collector",
+      "rankSysName": "MedalRank_Collector_1",
+      "name": "Собиратель",
+      "description": "Собрать 100 предметов.",
+      "categoryIndex": 1,
+      "canLink": false,
+      "category": "Мир",
+      "subCategory": "Собирательство",
+      "ranks": [
+        {
+          "sysName": "MedalRank_Collector_1",
+          "name": "Собиратель I",
+          "description": "Собрать сто предметов.",
+          "completeProgress": 100,
+          "score": 15
+        }
+      ]
+    }
+  ],
+  "tutorials": [
+    {
+      "sysName": "Tut_Movement",
+      "name": "Как ходить",
+      "categorySysName": "TutCat_Basics",
+      "minLevel": 1,
+      "maxLevel": 5,
+      "forced": true,
+      "text": "Держите ПКМ и ведите мышью, чтобы повернуть камеру.",
+      "shortText": "Двигайтесь на WASD.",
+      "link": "https://allods.mail.ru/help/movement",
+      "bind": {
+        "section": "Движение",
+        "name": "MoveForward"
+      },
+      "popUps": [
+        {
+          "text": "Сюда",
+          "target": "wtMoveHint"
+        },
+        {
+          "text": "И сюда",
+          "target": "wtCameraHint"
+        }
+      ]
+    },
+    {
+      "sysName": "Tut_Bags",
+      "name": "Сумки",
+      "categorySysName": "TutCat_Basics",
+      "minLevel": 2
+    },
+    {
+      "sysName": "Tut_Astral",
+      "name": "Астрал",
+      "categorySysName": "TutCat_Astral",
+      "minLevel": 25
+    }
+  ],
+  "boardSections": [
+    {
+      "sysName": "Board_Group",
+      "name": "Поиск группы",
+      "description": "Объявления о сборе группы.",
+      "lengthLimit": 180
+    },
+    {
+      "sysName": "Board_Trade",
+      "name": "Торговля",
+      "description": "Купля и продажа.",
+      "lengthLimit": 256
+    }
+  ],
+  "boardPosts": [
+    {
+      "sectionSysName": "Board_Group",
+      "name": "Милана",
+      "guildName": "Стальные Клыки",
+      "text": "Ищем лекаря в рейд, 20:00.",
+      "online": true,
+      "level": 58,
+      "zoneName": "Тенистая Гавань"
+    },
+    {
+      "sectionSysName": "Board_Trade",
+      "name": "Тихомир",
+      "text": "Продам зелья дёшево.",
+      "premium": true,
+      "level": 42,
+      "zoneName": "Ясеневый Лес"
+    }
+  ],
+  "craft": {
+    "_comment": "Мастерская: каталог forge, последовательность reforge и мини-игра с костями. Кости не описываются списком выпавших значений -- их сдаёт единственный посевной источник прогона, иначе --replay разошёлся бы на первом же переброске.",
+    "qualification": 3,
+    "rerolls": 2,
+    "maxLockedDices": 2,
+    "maxRecipeLevel": 5,
+    "diceValues": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "forgeTierOrder": [
+      "Forge_Tier1",
+      "Forge_Tier2"
+    ],
+    "forgeRecipes": [
+      {
+        "sysName": "Forge_SteelBlade",
+        "name": "Стальной клинок",
+        "description": "Куётся из слитков и угля.",
+        "tier": "Forge_Tier1",
+        "result": "Item_SteelBlade",
+        "price": 12000,
+        "resources": [
+          "Item_SteelIngot",
+          "Item_Coal"
+        ],
+        "altCurrencies": [
+          {
+            "currency": "Currency_Valor",
+            "count": 40
+          }
+        ]
+      },
+      {
+        "_comment": "Недоступный рецепт: available=false и requirements непусты -- карточка делает эти два поля одним утверждением.",
+        "sysName": "Forge_DragonBlade",
+        "name": "Драконий клинок",
+        "description": "Нужна квалификация выше.",
+        "tier": "Forge_Tier2",
+        "result": "Item_DragonBlade",
+        "price": 480000,
+        "resources": [
+          "Item_DragonScale"
+        ],
+        "available": false,
+        "requirements": [
+          "Квалификация кузнеца 5"
+        ]
+      },
+      {
+        "_comment": "Золотые слоты -- второй каталог, читаемый своей парой функций.",
+        "sysName": "Forge_GoldenSocket",
+        "name": "Объединение золотых слотов",
+        "description": "Сливает два золотых слота в один.",
+        "tier": "Forge_Tier2",
+        "result": "Item_GoldenSocket",
+        "price": 96000,
+        "resources": [
+          "Item_GoldDust"
+        ],
+        "goldenSlots": true
+      }
+    ],
+    "diceRecipes": [
+      {
+        "sysName": "Dice_HealingDraught",
+        "name": "Целебный отвар",
+        "description": "Три травы и удача.",
+        "defaultItem": "Item_WeakDraught",
+        "score": 2,
+        "resultQuantity": 1,
+        "inspiration": 150,
+        "components": [
+          "Item_Herb",
+          "Item_Herb",
+          "Item_SpringWater"
+        ],
+        "results": [
+          {
+            "diceValue": 6,
+            "item": "Item_GreatDraught",
+            "resultQuantity": 2,
+            "bonusQuantity": 1
+          },
+          {
+            "diceValue": 1,
+            "item": "Item_BitterDraught",
+            "resultQuantity": 1
+          }
+        ]
+      },
+      {
+        "_comment": "Рецепт без вдохновения: DiceCraftGetInspiredRecipes обязан его пропустить, а GetRecipeInspiration -- ответить nil, а не нулём.",
+        "sysName": "Dice_Whetstone",
+        "name": "Точильный камень",
+        "description": "Камень и масло.",
+        "defaultItem": "Item_Whetstone",
+        "score": 1,
+        "components": [
+          "Item_Stone",
+          "Item_Oil",
+          "Item_Rag"
+        ],
+        "results": [
+          {
+            "diceValue": 6,
+            "item": "Item_FineWhetstone",
+            "resultQuantity": 1
+          }
+        ]
+      }
+    ]
+  },
+  "customizingSlot": "DRESS_SLOT_ARTIFACT1",
+  "_customizingComment": "Прогон стоит у верстака и настраивает слот артефакта. Ни одна документированная функция сеанс не открывает -- это делает клиент, -- поэтому только фикстура и может.",
+  "chargen": {
+    "_comment": "Каталог создания персонажа и альтернативные тела аккаунта. Активное тело -- НЕ основное: только на таком remort.IsAlt отвечает true, а GetMainName называет имя главного, и фикстура, где активным было бы основное, прогнала бы обе функции мимо их работы.",
+    "growthCount": 3,
+    "factions": [
+      {
+        "name": "Лига",
+        "sysName": "League",
+        "races": [
+          {
+            "name": "Канийцы",
+            "sysName": "Kanian",
+            "classes": [
+              {
+                "name": "Воин",
+                "description": "Держит удар.",
+                "sysName": "Kanian_Warrior",
+                "classId": "CharacterClassId_Warrior"
+              },
+              {
+                "name": "Жрец",
+                "description": "Лечит.",
+                "sysName": "Kanian_Priest",
+                "classId": "CharacterClassId_Priest"
+              }
+            ]
+          },
+          {
+            "name": "Эльфы",
+            "sysName": "Elf",
+            "classes": [
+              {
+                "name": "Мистик",
+                "description": "Проклинает.",
+                "sysName": "Elf_Psionic",
+                "classId": "CharacterClassId_Psionic"
+              }
+            ],
+            "trio": true,
+            "pet": true,
+            "_comment": "Троица с питомцем: единственная раса в фикстуре, у которой GetAvatarTemplate отдаёт male/femaleVariationTemplateInfo и pets."
+          }
+        ]
+      },
+      {
+        "name": "Империя",
+        "sysName": "Empire",
+        "races": [
+          {
+            "name": "Хадаганцы",
+            "sysName": "Hadagan",
+            "classes": [
+              {
+                "name": "Инженер",
+                "description": "Строит.",
+                "sysName": "Hadagan_Engineer",
+                "classId": "CharacterClassId_Engineer"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "remorts": [
+      {
+        "name": "Тестировщик",
+        "avatarServerId": 1001,
+        "level": 60,
+        "sysClassName": "WARRIOR",
+        "sysRaceName": "Kanian",
+        "primary": true
+      },
+      {
+        "name": "Тестировщица",
+        "avatarServerId": 1002,
+        "level": 47,
+        "sysClassName": "PRIEST",
+        "sysRaceName": "Elf",
+        "active": true
+      },
+      {
+        "_comment": "Анонимное тело: оно альтернативное, и всё-таки GetMainName для него молчит.",
+        "name": "Незнакомец",
+        "avatarServerId": 1003,
+        "level": 12,
+        "anonymous": true
+      }
+    ],
+    "variationCounts": {
+      "skins": 3,
+      "skinColors": 4,
+      "hairs": 5,
+      "hairColors": 4,
+      "faces": 6,
+      "facials": 2,
+      "additionals": 3,
+      "morphPresets": 2
+    }
+  },
+  "soulProgress": {
+    "_comment": "Граф талантов души -- ДАННЫЕ, а не формула: GetTalentGraph отдаёт координаты, панель их рисует, и выдуманные позиции рисовали бы каждый прогон другое дерево.",
+    "version": 4,
+    "maxLevel": 100,
+    "minLevel": 20,
+    "rerollPrice": 250000,
+    "nodes": [
+      {
+        "id": 1,
+        "x": 0,
+        "y": 0,
+        "start": true,
+        "quality": "ITEM_QUALITY_COMMON"
+      },
+      {
+        "id": 2,
+        "x": 40,
+        "y": 0,
+        "quality": "ITEM_QUALITY_RARE",
+        "socket": "Socket_Soul",
+        "gemSlot": 1
+      },
+      {
+        "id": 3,
+        "x": 40,
+        "y": 40,
+        "quality": "ITEM_QUALITY_EPIC"
+      },
+      {
+        "id": 4,
+        "x": 80,
+        "y": 20,
+        "quality": "ITEM_QUALITY_LEGENDARY",
+        "socket": "Socket_Soul",
+        "gemSlot": 2
+      }
+    ],
+    "edges": [
+      {
+        "first": 1,
+        "second": 2
+      },
+      {
+        "first": 1,
+        "second": 3
+      },
+      {
+        "first": 2,
+        "second": 4
+      },
+      {
+        "first": 3,
+        "second": 4
+      }
+    ],
+    "selected": [
+      1,
+      2
+    ]
+  },
+  "_comment_battle": "Где идёт бой: контрольные точки баттлграунда (две связаны, поэтому в списке одна из пары), цель Доминиона, процедурный данж и выбор личного приключения. Аватар не в баттлграунде -- метка команды пустая, как и в открытом мире.",
+  "battle": {
+    "adventureActive": true,
+    "adventureTimeoutMs": 60000,
+    "adventureRemainingMs": 42000,
+    "inProceduralDungeon": true,
+    "checkpoints": [
+      {
+        "sysName": "Checkpoint_Mill",
+        "name": "Мельница",
+        "icon": "CheckpointMill",
+        "state": "ENUM_RecapturablePlayerSpawnPlaceState_Captured",
+        "prevState": "ENUM_RecapturablePlayerSpawnPlaceState_UnderAssault",
+        "owner": "Mark_Blue",
+        "prevOwner": "Mark_Red",
+        "captureDurationMs": 30000,
+        "gain": 100,
+        "radius": 12.5,
+        "linked": "Checkpoint_MillTower"
+      },
+      {
+        "sysName": "Checkpoint_MillTower",
+        "name": "Башня мельницы",
+        "state": "ENUM_RecapturablePlayerSpawnPlaceState_Free",
+        "radius": 8.0
+      },
+      {
+        "sysName": "Checkpoint_Bridge",
+        "name": "Мост",
+        "state": "ENUM_RecapturablePlayerSpawnPlaceState_UnderAssault",
+        "owner": "Mark_Red",
+        "capturedTimeMs": 9000,
+        "captureDurationMs": 30000,
+        "gain": 40,
+        "attackersCount": 3,
+        "defendersCount": 1,
+        "radius": 10.0
+      }
+    ],
+    "objectives": [
+      {
+        "sysName": "Domination_Center",
+        "state": "ENUM_DominationAreaState_UnderAssault",
+        "owner": "ENUM_DominationFightTeam_First",
+        "actualOwner": "ENUM_DominationFightTeam_Null",
+        "progress": 40,
+        "progressToCapture": 100,
+        "radius": 15.0,
+        "timeSwitchedMs": 1787400000000,
+        "timeToCaptureMs": 18000,
+        "firstTeam": [
+          "Тестировщик",
+          "Лекарь"
+        ],
+        "secondTeam": []
+      }
+    ],
+    "scenarios": [
+      {
+        "sysName": "Scenario_Cellars",
+        "name": "Подвалы",
+        "description": "Зачистить подвалы под городом.",
+        "state": "ENUM_EventGoalState_Active"
+      }
+    ],
+    "goals": [
+      {
+        "sysName": "Goal_KillRats",
+        "scenario": "Scenario_Cellars",
+        "objective": "Перебить крыс",
+        "description": "Крысы расплодились в подвалах.",
+        "type": "ENUM_EventGoalType_KillMobs",
+        "state": "ENUM_EventGoalState_Active",
+        "hasTimer": true,
+        "durationMs": 600000,
+        "startTimeMs": 1787399000000,
+        "count": 4,
+        "total": 12,
+        "points": [
+          {
+            "posX": 1100.0,
+            "posY": 700.0,
+            "posZ": -10.0
+          },
+          {
+            "posX": 1120.0,
+            "posY": 690.0,
+            "posZ": -10.0
+          }
+        ]
+      },
+      {
+        "sysName": "Goal_EscortMiner",
+        "scenario": "Scenario_Cellars",
+        "objective": "Сопроводить рудокопа",
+        "type": "ENUM_EventGoalType_DefenceMobs",
+        "state": "ENUM_EventGoalState_Active",
+        "escort": true
+      }
+    ],
+    "adventures": [
+      {
+        "category": "Лига новичков",
+        "hasRooms": true,
+        "level": 1,
+        "rewards": [
+          {
+            "name": "Сундук новичка",
+            "count": 1
+          },
+          {
+            "name": "Кристаллы",
+            "count": 50
+          }
+        ]
+      },
+      {
+        "category": "Лига ветеранов",
+        "hasRooms": false,
+        "level": 3,
+        "rewards": [
+          {
+            "name": "Сундук ветерана",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  },
+  "_comment_dominion": "Доминион: две гильдии на лестнице, одно недавнее сражение и ставка на атаку. Лестница молчит, пока аддон не позвал ReplicateLadder(true) -- как в клиенте.",
+  "dominion": {
+    "serviceIncreaseMax": 20,
+    "serviceExchangeCost": 1500,
+    "regionProgressIncome": 25,
+    "mapProgressCap": 1000,
+    "maxInitialSectors": 3,
+    "serviceIncomeIncrease": 0.05,
+    "serviceCostIncrease": 1.1,
+    "serviceExchangeFactor": 0.75,
+    "minEffectiveness": 0.25,
+    "serviceResource": "Currency_Might",
+    "pvpResource": "Currency_Glory",
+    "pveResource": "Currency_Prestige",
+    "raidEvent": "Event_Raid_Sadrok",
+    "groupEvent": "Event_Battleground_Yar",
+    "queueEvent": "Event_Raid_Sadrok",
+    "queueTarget": "Guild_Storm",
+    "queueRaid": true,
+    "guilds": [
+      {
+        "sysName": "Guild_Testers",
+        "name": "Испытатели",
+        "rating": 1840
+      },
+      {
+        "sysName": "Guild_Storm",
+        "name": "Буря",
+        "rating": 2100
+      }
+    ],
+    "combats": [
+      {
+        "timeMs": 1787300000000,
+        "winner": "Guild_Storm",
+        "winLeadName": "Ярослав",
+        "winnerScore": 1500,
+        "loser": "Guild_Testers",
+        "lossLeadName": "Тестировщик",
+        "loserScore": 1200,
+        "ratingBattle": true
+      }
+    ],
+    "stakes": [
+      {
+        "target": "Guild_Storm",
+        "owner": "Guild_Testers",
+        "value": 500,
+        "timeMs": 1787390000000
+      }
+    ]
+  },
+  "_comment_queues": "Очереди: три инстанс-ивента (рейд PvE, баттлграунд и рейтинговая арена) и две цели LFG. Аватар стоит в очереди на баттлграунд, но не в бою -- GetCurrentBattleInfo честно отвечает nil, как и в открытом мире. Список ивентов появляется только после ListenEvents(true), как в клиенте.",
+  "queues": {
+    "joined": [
+      "Event_Battleground_Yar"
+    ],
+    "ratingUrl": "https://ratings.example/arena",
+    "roles": [
+      "ENUM_LFGRole_DamageDealer"
+    ],
+    "ratings": [
+      {
+        "games": 42,
+        "wins": 27,
+        "score": 1840,
+        "top": 96,
+        "timeSpentMs": 5400000,
+        "difficulty": "Ветеран"
+      },
+      {
+        "games": 30,
+        "wins": 14,
+        "score": 1520,
+        "top": 210,
+        "timeSpentMs": 3600000
+      }
+    ],
+    "events": [
+      {
+        "sysName": "Event_Raid_Sadrok",
+        "name": "Дворец Садрок",
+        "description": "Рейд на двадцать четыре игрока.",
+        "category": "EventCategory_Raid",
+        "pve": true,
+        "raid": true,
+        "type": "lfgRaid",
+        "mechanics": "ENUM_MatchMakingMechanicsType_UNKNOWN",
+        "difficultyMode": "ENUM_LFGEventDifficulty_Hard",
+        "difficulty": "Сложный",
+        "capacity": 24,
+        "minAvatarsCount": 10,
+        "minAvatarLevel": 60,
+        "durationMs": 7200000,
+        "maxVisitsPerWeek": 1,
+        "weeklyVisits": 0,
+        "joinEstimateMinutes": 12,
+        "autoDepartMs": 1787403600000,
+        "freePass": false,
+        "requiredItem": "Item_RaidKey",
+        "ticket": "Item_RaidKey",
+        "startTimes": [
+          {
+            "kind": "weekly",
+            "day": 2,
+            "hour": 20,
+            "minute": 0
+          }
+        ],
+        "requirements": [
+          {
+            "success": true,
+            "sysCause": "ENUM_ActionFailCause_NoFail"
+          },
+          {
+            "success": false,
+            "cause": 12,
+            "sysCause": "ENUM_ActionFailCause_Cooldown",
+            "text": "Уже пройден на этой неделе"
+          }
+        ],
+        "reward": {
+          "money": 40000,
+          "experience": 120000,
+          "loyalty": 10,
+          "items": [
+            "Item_RaidToken"
+          ],
+          "itemsCount": 3,
+          "currencies": [
+            {
+              "name": "Currency_Valor",
+              "value": 250
+            }
+          ],
+          "reputations": [
+            {
+              "name": "Лига",
+              "value": 500
+            }
+          ],
+          "unlocks": [
+            "Unlock_SadrokTitle"
+          ]
+        }
+      },
+      {
+        "sysName": "Event_Battleground_Yar",
+        "name": "Яр",
+        "description": "Баттлграунд шесть на шесть.",
+        "category": "EventCategory_Battleground",
+        "type": "group",
+        "mechanics": "ENUM_MatchMakingMechanicsType_BATTLEGROUND",
+        "capacity": 12,
+        "minAvatarsCount": 6,
+        "minAvatarLevel": 20,
+        "durationMs": 1200000,
+        "commonShard": true,
+        "allowQuickExit": true,
+        "ignoreFactions": false,
+        "winCounter": 1500,
+        "joinEstimateMinutes": 3,
+        "todayVisits": 2,
+        "maxVisitsPerDay": 10,
+        "startTimes": [
+          {
+            "kind": "hourly",
+            "minute": 0
+          }
+        ],
+        "achievements": [
+          {
+            "sysName": "Achievement_Kills",
+            "name": "Убийства",
+            "description": "Убито противников.",
+            "weight": 10,
+            "finalWeight": 1,
+            "value": 30
+          },
+          {
+            "sysName": "Achievement_Flags",
+            "name": "Флаги",
+            "description": "Захвачено флагов.",
+            "weight": 100,
+            "finalWeight": 1,
+            "value": 3
+          }
+        ],
+        "reward": {
+          "money": 3000,
+          "experience": 8000,
+          "currencies": [
+            {
+              "name": "Currency_Valor",
+              "value": 40
+            }
+          ]
+        }
+      },
+      {
+        "sysName": "Event_Arena_3x3",
+        "name": "Арена 3х3",
+        "category": "EventCategory_Arena",
+        "type": "ratingPvP",
+        "mechanics": "ENUM_MatchMakingMechanicsType_RATING_ARENA",
+        "capacity": 6,
+        "minAvatarsCount": 6,
+        "minAvatarLevel": 60,
+        "durationMs": 600000,
+        "exclusive": true,
+        "leaderOnly": true,
+        "available": false,
+        "failCause": "ENUM_ActionFailCause_NotInGroup",
+        "startTimes": [
+          {
+            "kind": "never"
+          }
+        ]
+      }
+    ],
+    "destinations": [
+      {
+        "sysName": "Lfg_TepDungeon",
+        "name": "Подземелье Тэпа",
+        "category": "LfgCategory_Dungeon",
+        "groupQueueTimeMs": 300000,
+        "timeForDepartMs": 120000,
+        "groupStabilizationTimeMs": 60000,
+        "maxVisitsPerDay": 3,
+        "todayVisits": 1,
+        "reward": {
+          "money": 5000,
+          "experience": 15000
+        }
+      },
+      {
+        "sysName": "Lfg_AstralSector",
+        "name": "Астральный сектор",
+        "category": "LfgCategory_Astral",
+        "departAvailable": false,
+        "freePass": false,
+        "groupQueueTimeMs": 600000,
+        "timeForDepartMs": 300000,
+        "groupStabilizationTimeMs": 120000,
+        "departRequirements": [
+          {
+            "success": false,
+            "cause": 7,
+            "sysCause": "ENUM_ActionFailCause_NotInGroup",
+            "text": "Нужна группа"
+          }
+        ]
+      }
+    ]
+  },
+  "_comment_calendar": "В календаре видны праздник и два сражения ордена. Служебная распродажа скрыта. В rules также заданы Волшебная лампа и бонус аккаунта.",
+  "rules": {
+    "events": [
+      {
+        "sysName": "Event_HarvestFestival",
+        "name": "Праздник урожая",
+        "description": "Ежегодный праздник в столицах.",
+        "sysDebugName": "Rules/HarvestFestival.xdb",
+        "active": true,
+        "rating": 3,
+        "level": 10,
+        "zonesMap": "ZoneLeague1",
+        "faction": "FactionId_League",
+        "rewardMoney": 5000,
+        "rewardExperience": 21000,
+        "rewardLoyalty": 3,
+        "counterValue": 4,
+        "counterLimit": 10,
+        "notification": "ENUM_RuleNotificationType_Chest",
+        "notificationText": "Ларец праздника",
+        "types": [
+          "RULE_TYPE_HOLYDAY",
+          "RULE_TYPE_GROUP"
+        ],
+        "location": {
+          "zonesMap": "ZoneLeague1",
+          "posX": 1180.0,
+          "posY": 760.0,
+          "posZ": 30.0
+        },
+        "intervals": [
+          {
+            "kind": "daily",
+            "start": {
+              "hour": 18,
+              "minute": 0
+            },
+            "finish": {
+              "hour": 20,
+              "minute": 0
+            },
+            "durationMs": 7200000
+          },
+          {
+            "kind": "weekly",
+            "start": {
+              "day": 6,
+              "hour": 12,
+              "minute": 0
+            },
+            "finish": {
+              "day": 7,
+              "hour": 23,
+              "minute": 59
+            },
+            "durationMs": 129540000
+          }
+        ]
+      },
+      {
+        "sysName": "Event_OrderRatingBattle",
+        "name": "Рейтинговое сражение ордена",
+        "description": "Сражение орденов за место в таблице.",
+        "active": true,
+        "rating": 5,
+        "level": 60,
+        "types": [
+          "RULE_TYPE_GUILD"
+        ],
+        "intervals": [
+          {
+            "kind": "hourly",
+            "start": {
+              "minute": 0
+            },
+            "finish": {
+              "minute": 30
+            },
+            "durationMs": 1800000
+          }
+        ]
+      },
+      {
+        "sysName": "Event_OrderTrainingBattle",
+        "name": "Тренировочное сражение ордена",
+        "active": true,
+        "level": 60,
+        "types": [
+          "RULE_TYPE_GROUP"
+        ]
+      },
+      {
+        "_comment": "Скрытый эвент: GetEvents() его не показывает, GetEvents(true) -- показывает.",
+        "sysName": "Event_InternalSale",
+        "name": "Служебная распродажа",
+        "hidden": true,
+        "active": false,
+        "notification": "ENUM_RuleNotificationType_CrystalSale",
+        "types": [
+          "RULE_TYPE_ACTION"
+        ],
+        "intervals": [
+          {
+            "kind": "once",
+            "start": {
+              "year": 2026,
+              "month": 8,
+              "day": 30,
+              "hour": 0,
+              "minute": 0
+            },
+            "finish": {
+              "year": 2026,
+              "month": 8,
+              "day": 31,
+              "hour": 23,
+              "minute": 59
+            },
+            "durationMs": 172740000
+          }
+        ]
+      }
+    ],
+    "wishmasters": [
+      {
+        "sysName": "Wishmaster_Golden",
+        "name": "Золотая лампа",
+        "description": "Увеличивает выдачу кристаллов за платёж.",
+        "paymentMultiplier": 1.5,
+        "bonusPaymentLimit": 5000,
+        "currentBonusValue": 200.0,
+        "stepsLeft": 2,
+        "stepMultiplier": 2.0
+      }
+    ],
+    "billingBonuses": [
+      {
+        "sysName": "Billing_LoyaltyBonus",
+        "name": "Бонус лояльности",
+        "description": "Процент сверху к каждому платежу.",
+        "currency": "ENUM_ItemMallCurrency_Crystals",
+        "limitTotal": 10000,
+        "bonusPercent": 15.0,
+        "loyalPart": 5
+      }
+    ]
+  },
+  "_comment_order": "Орден: аватар состоит во втором ордене (порядковый номер 1), голос ещё не отдан, два бонуса в голосовании и по одному разделу престижа и рейтинга.",
+  "order": {
+    "orders": [
+      {
+        "sysName": "Order_Dawn",
+        "name": "Орден Рассвета",
+        "description": "Орден света и защиты.",
+        "icon": "OrderIconDawn"
+      },
+      {
+        "sysName": "Order_Storm",
+        "name": "Орден Бури",
+        "description": "Орден натиска.",
+        "icon": "OrderIconStorm"
+      },
+      {
+        "sysName": "Order_Silence",
+        "name": "Орден Молчания",
+        "description": "Закрыт для вступления.",
+        "available": false
+      }
+    ],
+    "joined": 1,
+    "voteWeight": 3,
+    "maxVotes": 2,
+    "bonusDurationDays": 5,
+    "score": 18400,
+    "topPosition": 7,
+    "activeBonus": "OrderBonus_Experience",
+    "trainingEvent": "Event_OrderTrainingBattle",
+    "ratingEvent": "Event_OrderRatingBattle",
+    "seasonStart": [
+      2026,
+      8,
+      3
+    ],
+    "bonuses": [
+      {
+        "sysName": "OrderBonus_Experience",
+        "name": "Опыт ордена",
+        "description": "+10% опыта за задания.",
+        "voteCount": 42,
+        "disabled": true,
+        "icon": "OrderBonusExp"
+      },
+      {
+        "sysName": "OrderBonus_Gold",
+        "name": "Золото ордена",
+        "description": "+10% золота за задания.",
+        "voteCount": 17,
+        "icon": "OrderBonusGold"
+      },
+      {
+        "sysName": "OrderBonus_Reputation",
+        "name": "Репутация ордена",
+        "description": "+10% репутации.",
+        "voteCount": 9
+      }
+    ],
+    "prestige": [
+      {
+        "name": "Престиж сезона",
+        "event": "Event_OrderRatingBattle",
+        "mainPlayerAchievement": 1240,
+        "previousLeader": "Ярослав",
+        "previousAchievement": 9800,
+        "rows": [
+          {
+            "name": "Ярослав",
+            "guildName": "Стяг",
+            "shardName": "Смута",
+            "achievement": 9800
+          },
+          {
+            "name": "Тестировщик",
+            "guildName": "Испытатели",
+            "shardName": "Смута",
+            "achievement": 1240,
+            "mainPlayer": true
+          }
+        ]
+      }
+    ],
+    "rating": [
+      {
+        "name": "Рейтинг сражений",
+        "event": "Event_OrderTrainingBattle",
+        "mainPlayerAchievement": 380,
+        "rows": [
+          {
+            "name": "Тестировщик",
+            "guildName": "Испытатели",
+            "shardName": "Смута",
+            "achievement": 380,
+            "mainPlayer": true
+          }
+        ]
+      }
+    ]
+  },
+  "_comment_mentor": "Менторство: аватар -- ментор с одним учеником в онлайне (он же член группы) и одним в оффлайне. Кулдаун на отказ от ученика уже идёт, поэтому RefuseApprentice откажет.",
+  "mentor": {
+    "avatarAsMentor": "Тестировщик",
+    "message": "Пишите, если нужна помощь с подземельем.",
+    "mentorFlag": true,
+    "canBeMentor": true,
+    "canBeApprentice": false,
+    "cooldowns": {
+      "apprenticeRefuseMs": 600000
+    },
+    "predictedCooldowns": {
+      "mentorRefuseMs": 3600000,
+      "apprenticeRefuseMs": 3600000,
+      "mentorFlagMs": 1800000,
+      "apprenticeFlagMs": 1800000
+    },
+    "players": [
+      {
+        "name": "Тестировщик",
+        "guild": "Испытатели",
+        "level": 60,
+        "online": true,
+        "unit": "Тестировщик",
+        "zonesMap": "ZoneLeague1",
+        "startTimeMs": 1780000000000
+      },
+      {
+        "name": "Лекарь",
+        "guild": "Испытатели",
+        "level": 60,
+        "online": true,
+        "unit": "Лекарь",
+        "mentor": "Тестировщик",
+        "zonesMap": "ZoneLeague1",
+        "startTimeMs": 1786000000000,
+        "lastOnlineMs": 1787400000000,
+        "moneyPercent": 10,
+        "realMoney": 2400,
+        "rewards": [
+          {
+            "item": "Item_HealingPotion",
+            "percent": 5,
+            "realCount": 3
+          }
+        ]
+      },
+      {
+        "name": "Новобранец",
+        "level": 12,
+        "online": false,
+        "mentor": "Тестировщик",
+        "zonesMap": "ZoneLeague2",
+        "startTimeMs": 1786500000000,
+        "lastOnlineMs": 1787100000000,
+        "moneyPercent": 10
+      }
+    ]
+  },
+  "_comment_changeRoom": "Парикмахерская: как выглядит сам аватар и во что обходится смена. Питомца и трио у канийского воина нет.",
+  "changeRoom": {
+    "costs": {
+      "currency": "Currency_ChangeRoomTicket",
+      "sexChange": 500,
+      "petChange": 200,
+      "petNameChange": 50,
+      "petFacialChange": 150,
+      "whiteList": {
+        "skin": 40,
+        "skinColor": 40,
+        "petColor": 40,
+        "hairColor": 30,
+        "hair": 60,
+        "facial": 60,
+        "face": 80,
+        "body": 100,
+        "additional": 30
+      },
+      "greyList": {
+        "skin": 120,
+        "skinColor": 120,
+        "petColor": 120,
+        "hairColor": 90,
+        "hair": 180,
+        "facial": 180,
+        "face": 240,
+        "body": 300,
+        "additional": 90
+      }
+    },
+    "primary": {
+      "name": "Тестировщик",
+      "sex": 1,
+      "variations": {
+        "skin": 2,
+        "skinColor": 1,
+        "hair": 4,
+        "hairColor": 3,
+        "face": 5,
+        "facial": 0,
+        "additional": 1,
+        "body": 2
+      }
+    }
+  },
+  "poweredWeapons": {
+    "event": "Rule_PoweredWeaponsSeason",
+    "items": [
+      {
+        "item": "PoweredBlade",
+        "inactive": "PoweredBladeInactive"
+      },
+      {
+        "item": "PoweredShield"
+      }
+    ],
+    "equipped": [
+      "PoweredBlade"
+    ],
+    "replacements": [
+      {
+        "powerItem": "PoweredBlade",
+        "itemClass": "Weapon",
+        "replacement": "PlainBlade"
+      }
+    ]
+  },
+  "cameraDirection": 0.7853981634,
+  "unstuckSpell": "Spell_Unstuck",
+  "weakFaction": {
+    "sysName": "Faction_League",
+    "experienceFactor": 1.15
+  },
+  "slashCommands": [
+    {
+      "alias": "группа",
+      "sysId": "party"
+    },
+    {
+      "alias": "гильдия",
+      "sysId": "guild"
+    },
+    {
+      "alias": "шёпот",
+      "sysId": "whisper"
+    },
+    {
+      "alias": "гримаса",
+      "sysId": "emote"
+    }
+  ],
+  "_comment_client": "Клиентские мелочи: конфиг-переменные (значения строками, тип определяется видом), цели аватара, титры и предложение за первый платёж.",
+  "scriptCfgVars": {
+    "chat_size": "14",
+    "show_tutorial": "true",
+    "ui_scale": "1.25",
+    "locale": "ru"
+  },
+  "allodsGoals": [
+    {
+      "sysName": "Goal_ReachLevel60",
+      "title": "Достигнуть 60-го уровня",
+      "done": true
+    },
+    {
+      "sysName": "Goal_JoinLeague",
+      "title": "Вступить в Лигу",
+      "description": "Поговорите с капитаном и доставьте свиток.",
+      "done": false,
+      "zonesMap": "ZoneLeague1",
+      "posX": 1200.0,
+      "posY": 800.0,
+      "posZ": 30.0,
+      "stages": [
+        {
+          "sysName": "Goal_TalkToCaptain",
+          "done": true
+        },
+        {
+          "sysName": "Goal_DeliverScroll",
+          "done": false,
+          "zonesMap": "ZoneLeague2",
+          "posX": 400.0,
+          "posY": 250.0,
+          "posZ": 12.0
+        }
+      ]
+    }
+  ],
+  "credits": [
+    {
+      "info": "Студия Аллодов",
+      "groups": [
+        {
+          "header": "Программирование",
+          "subHeader": "Клиент",
+          "items": [
+            {
+              "name": "Разработчик А",
+              "type": "Ведущий"
+            },
+            {
+              "name": "Разработчик Б"
+            }
+          ]
+        },
+        {
+          "header": "Middleware",
+          "items": [
+            {
+              "name": "FMOD",
+              "special": "middleware"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "paymentBonuses": [
+    {
+      "min": 100,
+      "bonus": 10,
+      "background": "PaymentTier1",
+      "items": [
+        "HealPotionBig"
+      ]
+    },
+    {
+      "min": 500,
+      "bonus": 75,
+      "background": "PaymentTier2",
+      "items": [
+        "HealPotionBig",
+        "ManaPotionBig"
+      ]
+    }
+  ],
+  "account": {
+    "_comment": "услуги аккаунта: премиум, опросы, колёса лута и лотерея. Ничто из этого не часть мира, по которому ходит аватар.",
+    "premium": {
+      "stage": 3,
+      "bonusStages": 2,
+      "totalStages": 5,
+      "stageProgress": 0.6,
+      "sumToNextStage": 1500.0,
+      "totalProgress": 0.35,
+      "totalSum": 8000.0,
+      "bonusRemoveTimeMs": 1787000000000,
+      "stages": [
+        {
+          "description": "Первая ступень.",
+          "buffs": [
+            "Buff_PremiumRest"
+          ]
+        },
+        {
+          "description": "Вторая ступень."
+        },
+        {
+          "description": "Третья ступень.",
+          "buffs": [
+            "Buff_PremiumLuck",
+            "Buff_PremiumBags"
+          ]
+        },
+        {
+          "description": "Четвёртая ступень."
+        },
+        {
+          "description": "Пятая ступень."
+        }
+      ]
+    },
+    "questions": [
+      {
+        "sysName": "Question_KickVote",
+        "type": "kickVote",
+        "showResults": "ENUM_Question_ShowResultsType_All",
+        "remainingTimeMs": 45000,
+        "endTimeMs": 1787000045000,
+        "clientData": {
+          "target": "Мыш"
+        },
+        "customData": {
+          "reason": "afk"
+        },
+        "results": [
+          {
+            "player": "Мыш",
+            "clientData": {
+              "vote": "yes"
+            }
+          },
+          {
+            "clientData": {
+              "vote": "no"
+            }
+          }
+        ]
+      },
+      {
+        "sysName": "Question_Survey",
+        "type": "survey",
+        "isObserver": true,
+        "showResults": "ENUM_Question_ShowResultsType_Anonymous"
+      }
+    ],
+    "wheels": [
+      {
+        "id": 770001,
+        "sysName": "Wheel_LoginEvent",
+        "lifeTime": 1787000600000,
+        "price": 150,
+        "rollsCount": 2,
+        "maxRollsCount": 5,
+        "itemPrice": "HealPotionBig",
+        "isLoginEvent": true,
+        "isManual": false,
+        "slots": [
+          "PlainBlade"
+        ],
+        "prizes": [
+          "PoweredBlade"
+        ]
+      },
+      {
+        "id": 770002,
+        "sysName": "Wheel_Manual",
+        "lifeTime": 1787000900000,
+        "price": 400,
+        "rollsCount": 0,
+        "maxRollsCount": 3,
+        "itemPrice": "ManaPotionBig",
+        "isManual": true
+      }
+    ],
+    "lottery": {
+      "running": true,
+      "state": 2,
+      "tickets": [
+        1204,
+        1205,
+        3310
+      ],
+      "winners": [
+        {
+          "ticket": 1205,
+          "prize": "PoweredShield"
+        }
+      ],
+      "consolationPrizes": [
+        "HealPotionBig"
+      ],
+      "maxWinners": 3,
+      "prizes": [
+        "PoweredShield",
+        "PoweredBlade"
+      ],
+      "ticketCounter": "Currency_LotteryTickets",
+      "ticketResource": "PlainBlade",
+      "history": [
+        {
+          "avatar": "Тень",
+          "timeMs": 1786900000000,
+          "prize": "PoweredBlade",
+          "state": 3
+        },
+        {
+          "avatar": "Мыш",
+          "timeMs": 1786800000000,
+          "prize": "PoweredShield",
+          "state": 3
+        }
+      ],
+      "pendingHistory": [
+        {
+          "avatar": "Гроза",
+          "timeMs": 1786950000000,
+          "prize": "PoweredShield",
+          "state": 3
+        }
+      ]
+    },
+    "loginLottery": {
+      "comboCounter": "Currency_LoginCombo",
+      "received": [
+        "Currency_LoginDay3"
+      ],
+      "prizes": [
+        {
+          "daysToReceive": 3,
+          "counter": "Currency_LoginDay3",
+          "prizes": [
+            "HealPotionBig",
+            "ManaPotionBig"
+          ]
+        },
+        {
+          "daysToReceive": 7,
+          "counter": "Currency_LoginDay7",
+          "prizes": [
+            "PoweredBlade"
+          ]
+        }
+      ]
+    }
+  },
+  "mobs": [
+    {
+      "name": "Торговец Ждан",
+      "level": 60,
+      "player": false,
+      "className": "",
+      "raceSysName": "Human",
+      "sex": 1,
+      "health": 8000,
+      "maxHealth": 8000,
+      "trainerClass": "WARRIOR",
+      "trainerClassName": "Воин",
+      "trainerManaType": "MANA_TYPE_ENERGY",
+      "usable": true,
+      "posX": 1202.0,
+      "posY": 803.0,
+      "posZ": 30.0,
+      "detectors": [
+        "CLIENT_DETECTOR_VENDOR_NPC",
+        "CLIENT_DETECTOR_QUEST_NPC"
+      ],
+      "finishesSecrets": true,
+      "worldSecrets": [
+        "Quest_WolvesOfTheGlade"
+      ]
+    },
+    {
+      "name": "Мастер телепорта Ирма",
+      "level": 60,
+      "player": false,
+      "raceSysName": "Elf",
+      "sex": 2,
+      "health": 6000,
+      "maxHealth": 6000,
+      "usable": true
+    },
+    {
+      "_comment": "Труп: единственное существо в фикстуре, которое можно ЛУТАТЬ. Оба NPC выше -- собеседники (они есть в npc.interactors), а у собеседника и у трупа unit.CanUse истинен в ПРОТИВОПОЛОЖНЫХ состояниях.",
+      "name": "Волк чащи",
+      "level": 58,
+      "player": false,
+      "raceSysName": "Beast",
+      "creatureRace": "ENUM_CreatureRace_BEAST",
+      "health": 0,
+      "maxHealth": 5200,
+      "dead": true,
+      "posX": 1240.0,
+      "posY": 790.0,
+      "posZ": 30.0,
+      "usable": true,
+      "canHaveEnemy": true,
+      "fatalityDeath": true,
+      "tagged": true,
+      "taggedByAvatar": true,
+      "overtipCustomView": "ENUM_MobWorld_OvertipCustomView_NEVER",
+      "factionSysName": "Wild",
+      "quality": "UNIT_QUALITY_CRITTER"
+    },
+    {
+      "_comment": "Астральный юнит: тот самый, за которым следит astralUnit.* (поле observedAstralUnit выше). Без него object.IsAstralUnit не на чем сработать.",
+      "name": "Астральный хищник",
+      "level": 62,
+      "player": false,
+      "raceSysName": "Astral",
+      "creatureRace": "ENUM_CreatureRace_BEAST",
+      "health": 30000,
+      "maxHealth": 30000,
+      "posX": 1400.0,
+      "posY": 900.0,
+      "posZ": 60.0,
+      "astralUnit": true,
+      "canHaveEnemy": true,
+      "aggressive": true
+    }
+  ],
+  "npc": {
+    "_comment": "одна запись на интерактивный объект: клиент спрашивает её ОДИН раз и зажигает ряд кнопок. Товар на полке -- предмет мира, которым никто не владеет, поэтому он описан здесь целиком.",
+    "interactors": [
+      {
+        "name": "Торговец Ждан",
+        "isDepositeBoxAccessor": true,
+        "isMailBox": true,
+        "auctions": [
+          "Новоград"
+        ],
+        "isVendor": true,
+        "isRawVendor": true,
+        "vendorType": "VENDOR_USABLE_ITEMS",
+        "isQuestGiver": true,
+        "extended": [
+          "INTERACTION_BADGE"
+        ],
+        "readyToGive": [
+          "Quest_TimedDelivery"
+        ],
+        "readyToAccept": [
+          "Quest_WolvesOfTheGlade"
+        ],
+        "soonToGive": [
+          "Quest_NotYetOffered"
+        ],
+        "soonToAccept": [],
+        "cues": [
+          {
+            "name": "Приветствие",
+            "text": "Чего надо?",
+            "answers": [
+              1,
+              2
+            ],
+            "data": [
+              {
+                "alias": "товар",
+                "image": "CueGoods",
+                "item": {
+                  "sysName": "HealPotionBig",
+                  "name": "Большое зелье лечения",
+                  "quality": "ITEM_QUALITY_GOODS",
+                  "level": 40,
+                  "itemClassSysName": "Consumable",
+                  "itemClassName": "Расходуемое"
+                }
+              }
+            ]
+          },
+          {
+            "name": "Показать товар",
+            "text": "Вот что есть.",
+            "isSpecial": true,
+            "answers": [
+              0
+            ],
+            "data": [
+              {
+                "alias": "цена",
+                "money": 45000
+              }
+            ]
+          },
+          {
+            "name": "Спросить о слухах",
+            "text": "Болтают всякое.",
+            "answers": [
+              0
+            ],
+            "data": [
+              {
+                "alias": "дней",
+                "number": 7
+              },
+              {
+                "alias": "имя",
+                "string": "Ждан"
+              }
+            ]
+          }
+        ],
+        "stock": [
+          {
+            "item": {
+              "sysName": "VendorTorch",
+              "imageRef": "/Interface/Icons/Misc/Quest/Torch.(UITexture).xdb",
+              "name": "Факел",
+              "quality": "ITEM_QUALITY_GOODS",
+              "level": 10,
+              "itemClassSysName": "Consumable",
+              "itemClassName": "Расходуемое",
+              "description": "Горит час."
+            },
+            "quantity": 5,
+            "price": 300,
+            "requiredUnlocks": [
+              "Unlock_Torchbearer"
+            ],
+            "requiredAchievements": [
+              {
+                "rule": "Rule_SummerFest",
+                "achievement": 50
+              }
+            ],
+            "alternativePrices": [
+              {
+                "currency": "Currency_Badge",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "item": {
+              "sysName": "VendorRope",
+              "stackLimit": 20,
+              "imageRef": "/Interface/Icons/Misc/Quest/ZC6_rope.(UITexture).xdb",
+              "name": "Верёвка",
+              "quality": "ITEM_QUALITY_GOODS",
+              "level": 10,
+              "itemClassSysName": "Consumable",
+              "itemClassName": "Расходуемое"
+            },
+            "quantity": -1,
+            "price": 150
+          }
+        ],
+        "secondhand": [
+          {
+            "item": {
+              "sysName": "VendorUsedBlade",
+              "imageRef": "/Interface/Icons/Equipment/Sword/SwordVendor.(UITexture).xdb",
+              "name": "Потёртый клинок",
+              "quality": "ITEM_QUALITY_RARE",
+              "level": 45,
+              "itemClassSysName": "Weapon",
+              "itemClassName": "Оружие"
+            },
+            "quantity": 1,
+            "price": 21000,
+            "bound": true,
+            "counter": 4
+          }
+        ],
+        "buyback": [
+          {
+            "item": {
+              "sysName": "VendorSoldGem",
+              "imageRef": "/Interface/Icons/Misc/Itemmall/Gem03.(UITexture).xdb",
+              "name": "Проданный самоцвет",
+              "quality": "ITEM_QUALITY_EXCELLENT",
+              "level": 50,
+              "itemClassSysName": "Gem",
+              "itemClassName": "Самоцвет"
+            },
+            "quantity": 1,
+            "price": 9000
+          }
+        ]
+      },
+      {
+        "name": "Мастер телепорта Ирма",
+        "isTeleportMaster": true,
+        "extended": [
+          "INTERACTION_ZONE_TELEPORTER"
+        ],
+        "teleportLocations": [
+          "Location_Novograd",
+          "Location_Tenebra"
+        ],
+        "currentLocation": "Location_Novograd",
+        "cues": [
+          {
+            "name": "Куда?",
+            "text": "Куда тебя отправить?"
+          }
+        ]
+      },
+      {
+        "name": "Тренировочный манекен",
+        "_comment": "манекен не предлагает ничего"
+      }
+    ],
+    "locations": [
+      {
+        "sysName": "Location_Novograd",
+        "name": "Новоград",
+        "highPriority": true,
+        "minLevel": 1,
+        "maxLevel": 20
+      },
+      {
+        "sysName": "Location_Tenebra",
+        "name": "Тенебра",
+        "minLevel": 40,
+        "maxLevel": 60
+      },
+      {
+        "sysName": "Location_Coba",
+        "name": "Коба",
+        "minLevel": 20,
+        "maxLevel": 40
+      }
+    ],
+    "knownLocations": [
+      "Location_Novograd",
+      "Location_Coba"
+    ],
+    "sales": [
+      {
+        "sysName": "Sale_SummerBundle",
+        "item": "HealPotionBig",
+        "alternativeItem": "ManaPotionBig",
+        "text": "Летний набор со скидкой!",
+        "tag": "ENUM_SaleTag_Discount",
+        "endTimeMs": 1787200000000,
+        "amount": {
+          "min": 1,
+          "max": 5
+        }
+      },
+      {
+        "sysName": "Sale_FreeChoice",
+        "item": "PlainBlade",
+        "text": "Выбери сам.",
+        "tag": "ENUM_SaleTag_None",
+        "endTimeMs": 1787300000000
+      }
+    ],
+    "talkingTo": ""
+  },
+  "sheet": {
+    "_comment": "одна запись на характеристику: шесть карточек говорят «возвращаемые значения как в avatar.GetInnateStats()», поэтому запись одна. effective НЕ хранится -- это база плюс все источники.",
+    "innate": [
+      {
+        "sysName": "ENUM_InnateStats_Plain",
+        "base": 120,
+        "talents": 15,
+        "equipment": 40,
+        "enchants": 6,
+        "buffs": 10,
+        "secondary": [
+          2.5,
+          0,
+          0,
+          0
+        ],
+        "secondaryPerPoint": [
+          0.5,
+          0,
+          0,
+          0
+        ],
+        "description": "Увеличивает прямой урон на <N1>."
+      },
+      {
+        "sysName": "ENUM_InnateStats_Rage",
+        "base": 95,
+        "equipment": 25,
+        "cursed": true,
+        "secondary": [
+          1.2,
+          0.4,
+          0,
+          0
+        ],
+        "secondaryPerPoint": [
+          0.1,
+          0.05,
+          0,
+          0
+        ]
+      },
+      {
+        "sysName": "ENUM_InnateStats_Finisher",
+        "base": 60,
+        "talents": 5
+      },
+      {
+        "sysName": "ENUM_InnateStats_Lethality",
+        "base": 140,
+        "equipment": 60,
+        "fairyBonus": 12
+      },
+      {
+        "sysName": "ENUM_InnateStats_Vitality",
+        "base": 70
+      },
+      {
+        "sysName": "ENUM_InnateStats_Endurance",
+        "base": 33,
+        "buffs": 7,
+        "secondaryLow": true
+      },
+      {
+        "sysName": "ENUM_InnateStats_Lifesteal",
+        "base": 18,
+        "enchants": 4
+      },
+      {
+        "sysName": "ENUM_InnateStats_Will",
+        "base": 52,
+        "talents": 8,
+        "secondaryReduced": true
+      },
+      {
+        "sysName": "ENUM_InnateStats_CritChance",
+        "base": 12,
+        "equipment": 9
+      }
+    ],
+    "resistances": [
+      {
+        "sysName": "RESISTANCE_ELEMENTAL",
+        "base": 210,
+        "buffs": 30
+      },
+      {
+        "sysName": "RESISTANCE_DIVINE",
+        "base": 180
+      },
+      {
+        "sysName": "RESISTANCE_NATURE",
+        "base": 190,
+        "enchants": 20
+      },
+      {
+        "sysName": "RESISTANCE_PHYSICAL",
+        "base": 340,
+        "equipment": 120
+      }
+    ],
+    "special": [
+      {
+        "sysName": "SpecialStat_CritChance",
+        "base": 8.5,
+        "name": "Шанс критического удара",
+        "tooltipName": "Крит. удар",
+        "type": "ENUM_SpecialStatType_Offence",
+        "equipment": 3.25,
+        "description": "Шанс нанести критический удар."
+      },
+      {
+        "sysName": "SpecialStat_Haste",
+        "base": 12.0,
+        "name": "Скорость",
+        "tooltipName": "Скорость",
+        "type": "ENUM_SpecialStatType_Offence",
+        "talents": 4.0
+      },
+      {
+        "sysName": "SpecialStat_Determination",
+        "base": 300.0,
+        "name": "Решимость",
+        "tooltipName": "Решимость",
+        "type": "ENUM_SpecialStatType_Defence",
+        "equipment": 45.0,
+        "fairyBonus": 25.0
+      }
+    ],
+    "power": {
+      "base": 4200,
+      "equipment": 800,
+      "talents": 150
+    },
+    "wisdom": {
+      "base": 70
+    },
+    "stamina": {
+      "base": 140,
+      "equipment": 60
+    },
+    "manaRegen": {
+      "base": 42,
+      "talents": 6,
+      "buffs": 4
+    },
+    "manaRegenTickMs": 2000,
+    "mainhandSpeed": 2.4,
+    "mainhandSpeedEffective": 2.05,
+    "offhandSpeed": 1.8,
+    "offhandSpeedEffective": 1.62,
+    "rangedSpeed": 3.0,
+    "rangedSpeedEffective": 3.0,
+    "pendingInnate": [
+      3,
+      0,
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "recommended": {
+      "gold": [
+        "SpecialStat_CritChance",
+        "ENUM_InnateStats_Plain"
+      ],
+      "silver": [
+        "SpecialStat_Haste"
+      ],
+      "slots": [
+        {
+          "slot": 0,
+          "gold": [
+            "SpecialStat_Determination"
+          ],
+          "silver": [
+            "SpecialStat_Haste"
+          ]
+        }
+      ]
+    },
+    "fairyBonus": {
+      "statPointsCount": 25,
+      "currentStat": 1,
+      "allowedStats": [
+        "SpecialStat_CritChance",
+        "SpecialStat_Determination"
+      ]
+    },
+    "skills": [
+      {
+        "sysName": "Skill_Alchemy",
+        "score": 180,
+        "exp": 45,
+        "maxScore": 300,
+        "currentMaxScore": 225,
+        "crafting": true
+      },
+      {
+        "sysName": "Skill_Smithing",
+        "score": 75,
+        "maxScore": 300,
+        "currentMaxScore": 225,
+        "crafting": true
+      },
+      {
+        "sysName": "Skill_Fishing",
+        "maxScore": 150,
+        "currentMaxScore": 150
+      }
+    ],
+    "activeCraftingSkill": "Skill_Alchemy",
+    "proficiencies": [
+      {
+        "name": "Тяжёлая броня",
+        "description": "Позволяет носить тяжёлую броню.",
+        "sysInfo": "Proficiency/HeavyArmor.xdb",
+        "image": "ProficiencyHeavyArmor"
+      },
+      {
+        "name": "Двуручное оружие",
+        "description": "Позволяет держать двуручное оружие."
+      }
+    ],
+    "variables": [
+      {
+        "sysName": "Variable_IcePower",
+        "name": "Силы Льда",
+        "value": 3,
+        "minValue": 0,
+        "maxValue": 5,
+        "hasRelatedSpell": true
+      },
+      {
+        "sysName": "Variable_Rage",
+        "name": "Ярость",
+        "value": 40,
+        "maxValue": 100
+      }
+    ],
+    "unlocks": [
+      {
+        "sysName": "Unlock_Torchbearer",
+        "name": "Факелоносец",
+        "description": "Пройди подземелье.",
+        "category": "UnlockCategory_Adventure",
+        "sourceGlossary": "Glossary_Torchbearer",
+        "sysDebugName": "Unlocks/Torch.xdb",
+        "image": "UnlockTorch",
+        "categoryName": "Приключения",
+        "boundToRemort": true
+      },
+      {
+        "sysName": "Unlock_SecondBag",
+        "name": "Вторая сумка",
+        "description": "Купи в лавке.",
+        "category": "UnlockCategory_Account",
+        "categoryName": "Аккаунт"
+      },
+      {
+        "sysName": "Unlock_DoubleExp",
+        "name": "Двойной опыт",
+        "description": "Действует неделю.",
+        "category": "UnlockCategory_Account",
+        "temporary": true,
+        "categoryName": "Аккаунт",
+        "endTimeMs": 1787500000000
+      }
+    ],
+    "bonusPools": [
+      {
+        "type": "ENUM_DevelopmentTrack_Experience",
+        "total": 100,
+        "left": 40
+      },
+      {
+        "type": "ENUM_DevelopmentTrack_Reputation",
+        "total": 50,
+        "left": 50
+      }
+    ],
+    "globalRates": [
+      {
+        "type": "ENUM_GlobalScalerType_MobExp",
+        "value": 1.5,
+        "remainingMs": 3600000
+      },
+      {
+        "title": "Праздник",
+        "description": "Двойная добыча на выходных.",
+        "value": 2.0
+      }
+    ],
+    "factions": [
+      {
+        "sysName": "Faction_League",
+        "same": true,
+        "friendly": true,
+        "passive": true
+      },
+      {
+        "sysName": "Faction_Empire"
+      }
+    ],
+    "destinyPoints": 1250,
+    "destinyBonus": 300,
+    "shardLevelCap": 95,
+    "rubyStartLevel": 50,
+    "talentSelectMinLevel": 10,
+    "fastLevelUp": true,
+    "nextLevelUnlock": {
+      "name": "Печать судьбы",
+      "description": "Заверши тайну мира."
+    },
+    "achievements": [
+      {
+        "rule": "Rule_SummerFest",
+        "value": 120
+      }
+    ],
+    "glossary": [
+      {
+        "sysName": "Glossary_Torchbearer",
+        "description": "Тот, кто нёс факел."
+      }
+    ]
+  },
+  "pocketItemClasses": [
+    "Consumable",
+    "Gem"
+  ],
+  "dressSlotLevels": [
+    1,
+    1,
+    1,
+    1,
+    5,
+    5,
+    10,
+    10,
+    15,
+    20,
+    20,
+    25,
+    25,
+    30,
+    1,
+    1,
+    1,
+    10,
+    10,
+    40,
+    35,
+    1
+  ],
+  "loot": {
+    "_comment": "сумка с лутом -- НЕ контейнер: деньги в ней не слот (карточка говорит это прямо), и ничто в ней не принадлежит аватару, пока не взято. Слоты С ДЫРАМИ: 0, 1 и 4 заняты из пяти.",
+    "open": true,
+    "money": 34500,
+    "slotCount": 5,
+    "filled": [
+      {
+        "slot": 0,
+        "item": {
+          "sysName": "LootFang",
+          "imageRef": "/Interface/Icons/Misc/Mobparts/Fang.(UITexture).xdb",
+          "name": "Клык волка",
+          "quality": "ITEM_QUALITY_GOODS",
+          "level": 40,
+          "count": 3,
+          "itemClassSysName": "Component",
+          "itemClassName": "Компонент"
+        }
+      },
+      {
+        "slot": 1,
+        "item": {
+          "sysName": "LootPelt",
+          "imageRef": "/Interface/Icons/Misc/Quest/WolfPelt.(UITexture).xdb",
+          "name": "Волчья шкура",
+          "quality": "ITEM_QUALITY_COMMON",
+          "level": 40,
+          "itemClassSysName": "Component",
+          "itemClassName": "Компонент"
+        }
+      },
+      {
+        "slot": 4,
+        "item": {
+          "sysName": "LootRing",
+          "imageRef": "/Interface/Icons/Equipment/Jewelry/RingWooden.(UITexture).xdb",
+          "name": "Кольцо из кургана",
+          "quality": "ITEM_QUALITY_RARE",
+          "level": 55,
+          "dressSlot": "DRESS_SLOT_RING1",
+          "itemClassSysName": "Jewelry",
+          "itemClassName": "Украшение"
+        }
+      }
+    ],
+    "_rollsComment": "Дележ — это НЕ сумка на полу: три розыгрыша (два мастерских и один общий) плюс варианты выпадения лута астральных островов. Лежат под тем же ключом, потому что для автора фикстуры лут — одно.",
+    "greedNeedTimeMs": 45000,
+    "groups": [
+      "LootGroup_Standard",
+      "LootGroup_Rich",
+      "LootGroup_Cursed"
+    ],
+    "group": "LootGroup_Standard",
+    "rolls": [
+      {
+        "_comment": "Мастерский: решает ответственный за лут, выбирая победителя из числа участников.",
+        "item": {
+          "sysName": "LootBlade",
+          "imageRef": "/Interface/Icons/Equipment/Sword/SwordJagged.(UITexture).xdb",
+          "name": "Клинок кургана",
+          "quality": "ITEM_QUALITY_EPIC",
+          "level": 58,
+          "dressSlot": "DRESS_SLOT_MAIN_HAND",
+          "itemClassSysName": "Weapon",
+          "itemClassName": "Оружие"
+        },
+        "remainingMs": 30000,
+        "looters": [
+          "Тестировщик",
+          "Лекарь",
+          "Разведчик"
+        ]
+      },
+      {
+        "_comment": "Greed/Need: Лекарь уже выбрал, аватар ещё нет.",
+        "item": {
+          "sysName": "LootCloak",
+          "imageRef": "/Interface/Icons/Equipment/Cloak/AidenusGuardCloak.(UITexture).xdb",
+          "name": "Плащ кургана",
+          "quality": "ITEM_QUALITY_RARE",
+          "level": 56,
+          "dressSlot": "DRESS_SLOT_CLOAK",
+          "itemClassSysName": "Armor",
+          "itemClassName": "Броня"
+        },
+        "greedNeed": true,
+        "remainingMs": 12000,
+        "looters": [
+          "Тестировщик",
+          "Лекарь"
+        ],
+        "choices": [
+          "",
+          "CHOICE_GREED_NEED_GREED"
+        ]
+      },
+      {
+        "_comment": "Второй мастерский — чтобы SwitchToGreedNeed было на чём проверить, не съедая тот, на котором проверяется выбор победителя: переключение необратимо.",
+        "item": {
+          "sysName": "LootIdol",
+          "imageRef": "/Interface/Icons/Misc/Quest/Idol.(UITexture).xdb",
+          "name": "Идол кургана",
+          "quality": "ITEM_QUALITY_RARE",
+          "level": 57,
+          "itemClassSysName": "Component",
+          "itemClassName": "Компонент"
+        },
+        "remainingMs": 20000,
+        "looters": [
+          "Тестировщик",
+          "Разведчик"
+        ]
+      }
+    ]
+  },
+  "abilities": [
+    {
+      "sysName": "Ability_HeavyStrike",
+      "imageRef": "/Interface/Icons/Spells/Warrior/WarriorPowerAttack.(UITexture).xdb",
+      "name": "Тяжёлый удар",
+      "description": "Бьёт сильнее.",
+      "level": 10,
+      "rank": 2,
+      "sysInfo": "Abilities/HeavyStrike.xdb",
+      "image": "AbilityHeavyStrike",
+      "replacementSpells": [
+        "Spell_HeavyStrikeReplacement",
+        "Spell_HeavyStrikeAlt"
+      ]
+    },
+    {
+      "sysName": "Ability_Toughness",
+      "imageRef": "/Interface/Icons/Spells/Warrior/WarriorToughie.(UITexture).xdb",
+      "name": "Стойкость",
+      "level": 5,
+      "rank": 1
+    }
+  ],
+  "actionGroups": [
+    {
+      "sysName": "ActionGroup_Melee",
+      "characterClass": "WARRIOR",
+      "spells": [
+        "Spell_Cleave",
+        "Spell_Slash"
+      ],
+      "statBonus": {
+        "ENUM_InnateStats_Plain": 12.5,
+        "ENUM_InnateStats_Lethality": 4.0
+      }
+    },
+    {
+      "sysName": "ActionGroup_Arcane",
+      "characterClass": "MAGE",
+      "spells": [
+        "Spell_Frost"
+      ]
+    }
+  ],
+  "contextActions": [
+    {
+      "sysName": "Ctx_Talk",
+      "imageRef": "/Interface/Icons/Context/ContextTalk.(UITexture).xdb",
+      "name": "Заговорить",
+      "description": "Начать разговор.",
+      "image": "CtxTalk",
+      "sysType": "ENUM_CONTEXT_ACTION_TYPE_NPC_TALK",
+      "priority": 10,
+      "subject": "Торговец Ждан",
+      "cooldownMs": 0
+    },
+    {
+      "sysName": "Ctx_Cleave",
+      "imageRef": "/Interface/Icons/Spells/Warrior/WarriorCleave.(UITexture).xdb",
+      "name": "Рассечь",
+      "sysType": "ENUM_CONTEXT_ACTION_TYPE_SPELL",
+      "priority": 5,
+      "enabled": false,
+      "subject": "Тренировочный манекен",
+      "spell": "Spell_Cleave",
+      "cooldownMs": 8000,
+      "cooldownRemainingMs": 3200
+    },
+    {
+      "sysName": "Ctx_MountDash",
+      "imageRef": "/Interface/Icons/Context/Jerk.(UITexture).xdb",
+      "name": "Рывок",
+      "sysType": "ENUM_CONTEXT_ACTION_TYPE_SPELL",
+      "priority": 1,
+      "fromMount": true,
+      "item": "HealPotionBig"
+    }
+  ],
+  "channels": [
+    {
+      "busyness": 0.4,
+      "group": [
+        "Лекарь",
+        "Разведчик"
+      ]
+    },
+    {
+      "busyness": 1.2
+    },
+    {
+      "busyness": 0.1,
+      "raid": [
+        "Лекарь"
+      ]
+    }
+  ],
+  "currentChannel": 1,
+  "psionicContacts": [
+    {
+      "type": "PSIONIC_CONTACT_NORMAL",
+      "subject": "Тренировочный манекен",
+      "durationMs": 60000,
+      "remainingMs": 21000
+    },
+    {
+      "type": "PSIONIC_CONTACT_CRUDE",
+      "subject": "Лекарь"
+    }
+  ],
+  "psionicOrders": [
+    "Spell_MindOrder",
+    "Spell_MindShatter"
+  ],
+  "hasPsionicChannel": true,
+  "globalCooldownMs": 1500,
+  "globalCooldownRemainingMs": 400,
+  "hearthStoneSpell": "Spell_HearthStone",
+  "buildSwitchSpell": "Spell_SwitchBuild",
+  "actionPanels": [
+    {
+      "build": 0,
+      "data": "panel:v1:0:cleave,slash,potion",
+      "actions": [
+        { "slot": 12, "type": "ACTION_TYPE_ITEM", "sysName": "HealPotionBig" },
+        { "slot": 13, "type": "ACTION_TYPE_ITEM", "sysName": "ManaPotionBig" },
+        { "slot": 24, "type": "ACTION_TYPE_ITEM", "sysName": "QuestScroll" },
+        { "slot": 25, "type": "ACTION_TYPE_ITEM", "sysName": "Item_AstralProbe" },
+        { "slot": 36, "type": "ACTION_TYPE_ITEM", "sysName": "Item_CopiedMap" }
+      ]
+    },
+    {
+      "build": 1,
+      "data": "panel:v1:1:frost,shield",
+      "actions": [
+        { "slot": 0, "type": "ACTION_TYPE_SPELL", "sysName": "Spell_Charge" },
+        { "slot": 1, "type": "ACTION_TYPE_SPELL", "sysName": "Spell_Shout" }
+      ]
+    }
+  ],
+  "questShares": [
+    {
+      "sharer": "Лекарь",
+      "quest": "Quest_NotYetOffered"
+    }
+  ],
+  "secrets": [
+    {
+      "quest": "Quest_WolvesOfTheGlade",
+      "finished": false,
+      "level": 40,
+      "image": "SecretBookGlade",
+      "components": [
+        {
+          "opened": true,
+          "closed": true,
+          "text": "Волки пришли с севера.",
+          "level": 40,
+          "currentQuest": "Quest_SecretStep1"
+        },
+        {
+          "opened": true,
+          "text": "Кто-то их привёл.",
+          "level": 45
+        },
+        {
+          "level": 50
+        }
+      ]
+    }
+  ],
+  "meleeRange": 5.0,
+  "passenger": false,
+  "barriersDelayMs": 6000,
+  "conditions": [
+    {
+      "alias": "PRESENT_IN_BAG",
+      "valid": true
+    },
+    {
+      "alias": "HAS_MOUNT",
+      "valid": false
+    }
+  ],
+  "instanceKick": {
+    "sysCause": "ENUM_AvatarKickCause_NoRaid",
+    "durationMs": 120000,
+    "remainingMs": 45000
+  },
+  "detectedObjects": [
+    "Торговец Ждан",
+    "Мастер телепорта Ирма"
+  ],
+  "activeUsableDevice": 0,
+  "observedTransport": "Синица",
+  "observedAstralUnit": "Астральный хищник",
+  "_comment_navigator": "Цель навигатора и то, на что назумлена его камера -- РАЗНЫЕ факты: «влияет только на камеру, не затрагивая цель».",
+  "navigatorTarget": "Синица",
+  "navigatorTargetChests": [
+    "Сундук с рудой",
+    "Запечатанный ящик"
+  ],
+  "shipFollowed": false,
+  "pet": {
+    "_comment": "всё здесь -- «nil, если аватар не этого класса»: у друида очки команд, у некроманта пул крови, у сталкера колчан. Мир, который отдал бы всё сразу, описывал бы персонажа, которого игра не собирает.",
+    "spells": [
+      "Spell_PetBite",
+      "Spell_PetGuard",
+      "Spell_PetHowl"
+    ],
+    "activeSpell": 1,
+    "aggroMode": "PET_AGGRO_DEFENSIVE",
+    "moveMode": "PET_MOVE_FOLLOW",
+    "engineerCommands": [
+      "Spell_TurretRepair",
+      "Spell_TurretOverdrive"
+    ],
+    "druidCommandPoints": 3,
+    "druidCommandPointsMax": 5
+  },
+  "classMechanics": {
+    "bloodPool": 40,
+    "bloodPoolMax": 100,
+    "stalkerDamagePoolMs": 8000,
+    "arrows": [
+      {
+        "enchantSpell": "Spell_EnchantFireArrow",
+        "shotSpell": "Spell_ShootFireArrow",
+        "count": 3,
+        "maxCount": 5
+      },
+      {
+        "enchantSpell": "Spell_EnchantIceArrow",
+        "shotSpell": "Spell_ShootIceArrow",
+        "count": 0,
+        "maxCount": 5
+      }
+    ],
+    "barriers": [
+      {
+        "damage": 4200,
+        "resolveTimeMs": 3100,
+        "internalId": 7
+      }
+    ],
+    "sparkCost": 0,
+    "sparkReturnDelayMs": 15000
+  },
+  "fairyMechanics": {
+    "description": "Покровитель усиливает школу огня.",
+    "groups": [
+      {
+        "spells": [
+          "Spell_Fireball",
+          "Spell_Flamestrike"
+        ],
+        "entries": [
+          {
+            "rank": 1,
+            "immunityTimeMs": 2000,
+            "durationMod": 1.1
+          },
+          {
+            "rank": 2,
+            "immunityTimeMs": 4000,
+            "durationMod": 1.25
+          }
+        ]
+      }
+    ]
+  },
+  "builds": {
+    "_comment": "count МОЖЕТ быть больше unlocked: число специализаций когда-то временно поднимали, данные сохранились, активировать нельзя.",
+    "count": 3,
+    "unlocked": 2,
+    "active": 0,
+    "viewed": 0,
+    "freeRuby": 4,
+    "freeStat": 7,
+    "freeTalent": 12
+  },
+  "ritualPreset": "DUMMY_TYPE_PRIMARY",
+  "talentFields": [
+    {
+      "name": "Оружие",
+      "image": "TalentFieldWeapon"
+    },
+    {
+      "name": "Броня"
+    },
+    {
+      "name": "Ритуал",
+      "image": "TalentFieldRitual"
+    }
+  ],
+  "classChanger": {
+    "toClass": "MAGE",
+    "freeSpell": "Spell_FreeClassChange",
+    "substitutions": [
+      {
+        "item": "VendorUsedBlade",
+        "options": [
+          "PlainBlade",
+          "PoweredBlade"
+        ]
+      }
+    ]
+  },
+  "metaUpgrade": {
+    "sources": [
+      "PoweredBlade",
+      "Item_GemOfWrath"
+    ],
+    "enhancers": [
+      "PoweredShield",
+      "Item_GemOfDragons"
+    ],
+    "agents": [
+      "HealPotionBig"
+    ],
+    "singleAgents": [
+      "HealPotionBig"
+    ],
+    "universalEnhancers": [
+      {
+        "item": "ArtefactOfWrathII",
+        "targets": [
+          "Item_GemOfWrath",
+          "Item_GemOfDragons"
+        ]
+      }
+    ],
+    "duplicators": [
+      "ManaPotionBig",
+      "Item_MetaDuplicator"
+    ],
+    "convertors": [
+      "PlainBlade",
+      "Item_MetaConvertor"
+    ],
+    "costPerAgent": 7500,
+    "upgradeChance": 0.35,
+    "chanceBehavior": "ENUM_UpgradeChanceBehavior_DoubleImprovement"
+  },
+  "alchemy": {
+    "skill": "Skill_Alchemy",
+    "recipes": [
+      "Recipe_HealDraught",
+      "Recipe_ManaDraught"
+    ],
+    "correctionCount": 3,
+    "drumsCount": 2,
+    "drumSize": 4,
+    "perfectBonus": 2,
+    "perComponentBonus": 1,
+    "unusedRollsBonus": 0.5,
+    "defaultResultCount": 1,
+    "active": true,
+    "availableLines": [
+      "-1",
+      "0",
+      "1"
+    ],
+    "drums": [
+      {
+        "item": "HealPotionBig",
+        "components": [
+          "Component_Herb",
+          "Component_Water"
+        ],
+        "maxCorrections": 2,
+        "position": 1,
+        "correction": 1
+      },
+      {
+        "components": [
+          "Component_Herb"
+        ],
+        "maxCorrections": -1
+      }
+    ],
+    "matches": [
+      {
+        "line": 0,
+        "recipe": "Recipe_HealDraught",
+        "perfect": true
+      }
+    ],
+    "components": [
+      {
+        "sysName": "Component_Herb",
+        "name": "Трава",
+        "description": "Растёт у воды.",
+        "image": "ComponentHerb"
+      },
+      {
+        "sysName": "Component_Water",
+        "name": "Вода",
+        "description": "Просто вода."
+      }
+    ],
+    "afflatus": [
+      {
+        "recipe": "Recipe_HealDraught",
+        "item": "HealPotionBig"
+      },
+      {
+        "recipe": "Recipe_ManaDraught",
+        "item": ""
+      }
+    ],
+    "reactionInited": true,
+    "finished": false
+  },
+  "tutorialCategories": [
+    {
+      "sysName": "TutCat_Basics",
+      "name": "Основы"
+    },
+    {
+      "sysName": "TutCat_Debug",
+      "name": "Отладочное",
+      "hidden": true
+    }
+  ],
+  "boardPostLimit": 1,
+  "boardPostCurrency": "Currency_Gold",
+  "boardPostPrice": 500,
+  "boardOperation": false,
+  "inExchange": false,
+  "exchangePartner": "Лекарь",
+  "exchangeIncoming": false,
+  "exchangeAutoAccept": true,
+  "exchangePartnerMoney": 12500,
+  "exchangePartnerItems": [
+    {
+      "slot": 1,
+      "item": {
+        "sysName": "ExchangeBoarChop",
+        "name": "Отбивная из кабана",
+        "imageRef": "/Interface/Icons/Misc/Food/BoarChop.(UITexture).xdb",
+        "quality": "ITEM_QUALITY_GOODS",
+        "count": 2,
+        "stackLimit": 20
+      }
+    }
+  ],
+  "exchangeItems": [
+    {
+      "slot": 0,
+      "sysName": "HealPotionBig"
+    },
+    {
+      "slot": 3,
+      "sysName": "ManaPotionBig"
+    }
+  ]
+}

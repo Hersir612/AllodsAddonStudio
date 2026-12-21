@@ -1,0 +1,13 @@
+{
+  "avatar": {"name": "Keeper"},
+  "currencies": [{"sysName": "Coral", "name": "Astral Coral"}],
+  "containers": [{
+    "slotType": "ITEM_CONT_INVENTORY", "size": 6,
+    "filled": [{"slot": 3, "item": {
+      "sysName": "KeeperChest", "name": "Keeper's Chest",
+      "count": 4, "stackLimit": 10, "enabled": false, "useDelayMs": 600,
+      "kinds": {"usable": true, "useItemTakesActions": true},
+      "usages": [{}, {"givenCurrency": "Coral"}]
+    }}]
+  }]
+}

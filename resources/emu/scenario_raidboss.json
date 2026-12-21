@@ -1,0 +1,63 @@
+{
+    "_comment": "Бартош, the last boss of Raid_16_0, over world_raid.json: pull, a tank taking hits, two healers working, the casts and the phase buff a boss mod knows this fight by, adds, two deaths and a resurrection, and a killing blow. The pull is two seconds in, not at once: an addon built on AceAddon is enabled on the first EVENT_SECOND_TIMER, and a boss that entered combat before that was a fight nobody was listening to. The combat step names Бартош as its opponent -- he is a Mob in world_raid.json, and a Mob enters the fight only when a combat step names it. The names are the ones the addons key on -- the boss, its abilities, its adds -- so a boss mod arms its real module rather than watching a stranger. A step naming somebody who is not there is skipped, so a fight over the wrong world looks like nothing happening.",
+    "name": "Бартош",
+    "steps": [
+        { "atMs": 2000, "do": "target", "target": "Бартош" },
+        { "atMs": 2200, "do": "combat", "state": true, "target": "Бартош" },
+
+        { "atMs": 2500, "do": "damage", "source": "Бартош", "target": "Танк",
+          "amount": [4100, 5300, 3800, 6900], "ability": "Голодные удары",
+          "repeat": { "everyMs": 1200, "times": 50 } },
+
+        { "atMs": 2900, "do": "heal", "source": "Лекарь Ива", "target": "Танк",
+          "amount": [5200, 7100, 4400], "ability": "Большое исцеление",
+          "repeat": { "everyMs": 1500, "times": 40 } },
+        { "atMs": 3600, "do": "heal", "source": "Лекарь Клён", "target": "Танк",
+          "amount": [3100, 4800], "ability": "Поток жизни",
+          "repeat": { "everyMs": 2100, "times": 28 } },
+
+        { "atMs": 2700, "do": "damage", "source": "avatar", "target": "Бартош",
+          "amount": [8200, 11400, 9100, 15600], "ability": "Рубящий удар",
+          "repeat": { "everyMs": 1000, "times": 60 } },
+        { "atMs": 3100, "do": "damage", "source": "Маг Тис", "target": "Бартош",
+          "amount": [12100, 9700, 18300], "ability": "Огненная стрела", "critical": true,
+          "repeat": { "everyMs": 1300, "times": 45 } },
+        { "atMs": 3500, "do": "damage", "source": "Лучник Осока", "target": "Бартош",
+          "amount": [7400, 8800], "ability": "Залп",
+          "repeat": { "everyMs": 1100, "times": 50 } },
+
+        { "atMs": 10000, "do": "cast", "source": "Бартош", "ability": "Призрачный взрыв",
+          "durationMs": 4000, "repeat": { "everyMs": 30000, "times": 3 } },
+        { "atMs": 20000, "do": "cast", "source": "Бартош", "ability": "Призыв слуг",
+          "durationMs": 2500, "repeat": { "everyMs": 30000, "times": 2 } },
+        { "atMs": 7000, "do": "buff-add", "target": "Бартош", "sysName": "BartoshPhaseOne",
+          "buffName": "Первая фаза", "durationMs": 0 },
+        { "atMs": 14000, "do": "buff-add", "target": "Танк", "sysName": "SparkMelt",
+          "buffName": "Разжижение искры", "positive": false, "stackCount": 3,
+          "durationMs": 15000, "repeat": { "everyMs": 30000, "times": 3 } },
+        { "atMs": 14100, "do": "damage", "source": "Бартош", "target": "Маг Верба",
+          "amount": 26000, "ability": "Призрачный взрыв" },
+        { "atMs": 14100, "do": "damage", "source": "Бартош", "target": "Некрос Терн",
+          "amount": 28000, "ability": "Призрачный взрыв" },
+        { "atMs": 22000, "do": "buff-add", "target": "Танк", "sysName": "SparkMelt",
+          "buffName": "Разжижение искры", "positive": false, "stackCount": 5,
+          "durationMs": 15000 },
+        { "atMs": 29000, "do": "buff-remove", "target": "Танк", "sysName": "SparkMelt" },
+
+        { "atMs": 22000, "do": "spawn", "role": "mob", "name": "Костяной драконид",
+          "level": 60, "health": 120000, "maxHealth": 120000,
+          "repeat": { "everyMs": 30000, "times": 2 } },
+        { "atMs": 24000, "do": "damage", "source": "Воин Вяз", "target": "Костяной драконид",
+          "amount": [9200, 7700], "ability": "Круговой удар",
+          "repeat": { "everyMs": 1400, "times": 12 } },
+        { "atMs": 42000, "do": "despawn", "target": "Костяной драконид" },
+
+        { "atMs": 37000, "do": "resurrect", "target": "Маг Верба" },
+        { "atMs": 37100, "do": "heal", "source": "Лекарь Ясень", "target": "Маг Верба",
+          "amount": 12000, "ability": "Воскрешение" },
+
+        { "atMs": 63000, "do": "damage", "source": "avatar", "target": "Бартош",
+          "amount": 3900000, "ability": "Добивающий удар" },
+        { "atMs": 63500, "do": "combat", "state": false, "target": "Бартош" }
+    ]
+}

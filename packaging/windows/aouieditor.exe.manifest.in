@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The application manifest of aas.exe. Modelled on the one Qt gives an
+     MSVC-built application (Qt6/windows/app.exe.manifest.in); a MinGW build
+     gets none unless it embeds one itself, which is what aouieditor.rc does.
+
+     longPathAware is the reason this file exists: an addon tree unpacked deep
+     inside a user profile goes past MAX_PATH (260), and while Qt's own file
+     classes cope with that by themselves, std::filesystem and the C runtime
+     LuaJIT reads scripts with do not. It takes effect on Windows 10 1607+ when
+     the machine also has LongPathsEnabled set (a system policy); without the
+     policy the setting is simply ignored. -->
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0" xmlns:asmv3="urn:schemas-microsoft-com:asm.v3">
+   <assemblyIdentity type="win32" name="Hersir.AllodsAddonStudio" version="@PROJECT_VERSION_MAJOR@.@PROJECT_VERSION_MINOR@.@PROJECT_VERSION_PATCH@.0" processorArchitecture="*" />
+   <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+      <application>
+         <!-- Windows 10 and Windows 11 -->
+         <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}" />
+      </application>
+   </compatibility>
+   <asmv3:application>
+     <asmv3:windowsSettings xmlns:ws2="http://schemas.microsoft.com/SMI/2016/WindowsSettings">
+       <ws2:longPathAware>true</ws2:longPathAware>
+     </asmv3:windowsSettings>
+   </asmv3:application>
+   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
+     <security>
+       <requestedPrivileges>
+         <requestedExecutionLevel level="asInvoker" uiAccess="false" />
+       </requestedPrivileges>
+     </security>
+   </trustInfo>
+</assembly>

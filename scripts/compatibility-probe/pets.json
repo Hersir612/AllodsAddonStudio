@@ -1,0 +1,10 @@
+{
+  "steps": [
+    {"atMs": 40, "do": "spawn", "role": "follower", "owner": "avatar", "name": "First pet", "pet": true},
+    {"atMs": 80, "do": "despawn", "target": "First pet"},
+    {"atMs": 100, "do": "spawn", "role": "follower", "owner": "avatar", "name": "Second pet", "pet": true},
+    {"atMs": 140, "do": "despawn", "target": "Second pet"},
+    {"atMs": 180, "do": "spawn", "role": "follower", "owner": "Probe member", "name": "Member pet", "pet": true},
+    {"atMs": 210, "do": "despawn", "target": "Member pet"}
+  ]
+}

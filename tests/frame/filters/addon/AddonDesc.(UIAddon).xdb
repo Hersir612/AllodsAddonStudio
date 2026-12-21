@@ -1,0 +1,5 @@
+<UIAddon>
+  <Name>Frame_filters</Name>
+  <AutoStart>true</AutoStart>
+  <ScriptFileRefs><Item href="Main.lua" /></ScriptFileRefs>
+</UIAddon>

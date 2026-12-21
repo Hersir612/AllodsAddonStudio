@@ -1,0 +1,12 @@
+<RCC>
+    <qresource prefix="/fonts">
+        <file>Allods.ttf</file>
+        <file>consolas.ttf</file>
+        <file>system/arialmt.ttf</file>
+        <file>system/arial_bolditalicmt.ttf</file>
+        <file>system/arialnarrow.ttf</file>
+        <file>system/arialnarrow_bold.ttf</file>
+        <file>system/arialnarrow_italic.ttf</file>
+        <file>system/arialnarrow_bolditalic.ttf</file>
+    </qresource>
+</RCC>

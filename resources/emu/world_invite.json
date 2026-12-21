@@ -1,0 +1,5 @@
+{
+  "avatar": {"name": "Captain"},
+  "group": [{"name": "Healer"}, {"name": "Hireling", "player": false}],
+  "raidInvite": {"inviterName": "Visitor", "inviterShard": "Server"}
+}

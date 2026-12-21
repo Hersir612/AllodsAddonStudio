@@ -1,0 +1,30 @@
+{
+    "_comment": "A minute against a training dummy, over the editor's default fixture: the avatar targets it, hits it, takes some back and is healed. The smallest fight that makes a damage meter, a battle text and a health bar all do their job. Copy it, edit it, and point Emulator -> Scenario at your copy.",
+    "name": "Манекен",
+    "steps": [
+        { "atMs": 0, "do": "target", "target": "Тренировочный манекен" },
+        { "atMs": 100, "do": "combat", "state": true },
+
+        { "atMs": 500, "do": "damage", "source": "avatar", "target": "Тренировочный манекен",
+          "amount": [742, 1180, 655, 2310, 903], "ability": "Рубящий удар",
+          "repeat": { "everyMs": 900, "times": 40 } },
+
+        { "atMs": 1400, "do": "damage", "source": "avatar", "target": "Тренировочный манекен",
+          "amount": [2984, 3520], "ability": "Сокрушение", "critical": true,
+          "repeat": { "everyMs": 4500, "times": 8 } },
+
+        { "atMs": 900, "do": "damage", "source": "Тренировочный манекен", "target": "avatar",
+          "amount": [318, 505, 210], "ability": "Ответный удар",
+          "repeat": { "everyMs": 1500, "times": 24 } },
+
+        { "atMs": 2000, "do": "heal", "source": "Лекарь", "target": "avatar",
+          "amount": [900, 1400], "ability": "Малое исцеление",
+          "repeat": { "everyMs": 3000, "times": 12 } },
+
+        { "atMs": 3000, "do": "buff-add", "target": "avatar", "sysName": "WarriorFury",
+          "buffName": "Ярость боя", "durationMs": 12000 },
+        { "atMs": 15000, "do": "buff-remove", "target": "avatar", "sysName": "WarriorFury" },
+
+        { "atMs": 37000, "do": "combat", "state": false }
+    ]
+}

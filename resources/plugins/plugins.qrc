@@ -1,0 +1,8 @@
+<RCC>
+    <qresource prefix="/plugins">
+        <file alias="async.lua">../../third_party/async-lua/async.lua</file>
+        <file alias="meta/aoui.lua">meta/aoui.lua</file>
+        <file alias="luarc.json">luarc.json</file>
+        <file alias="template.lua">template.lua</file>
+    </qresource>
+</RCC>

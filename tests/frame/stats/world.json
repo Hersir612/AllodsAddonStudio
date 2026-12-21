@@ -1,0 +1,11 @@
+{
+  "avatar": {"name": "Smith", "player": true},
+  "sheet": {"special": [
+    {"sysName": "Guard", "name": "Guard", "type": "ENUM_SpecialStatType_Defence"},
+    {"sysName": "Speed", "name": "Speed", "type": "ENUM_SpecialStatType_Offence"}
+  ]},
+  "equipment": [{"slotType": "ITEM_CONT_EQUIPMENT", "worn": [
+    {"slot": "DRESS_SLOT_ARMOR", "item": {"sysName": "Plate",
+     "bonus": {"specStats": {"Guard": {"base": 45}, "Speed": {"base": 12}}}}}
+  ]}]
+}

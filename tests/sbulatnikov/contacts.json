@@ -1,0 +1,14 @@
+{
+  "avatar": {"name": "Scout", "ratings": {
+    "ENUM_RatingArenaType_6x6": {"currentSeason": {"score": 999}}
+  }},
+  "target": {"name": "Mage", "player": true, "ratings": {
+    "ENUM_RatingArenaType_3x3": {
+      "currentSeason": {"score": 987, "top": 312, "games": 40, "wins": 25},
+      "lastSeason": {"score": 765}
+    },
+    "ENUM_RatingArenaType_3x3_Shuffle": {
+      "currentSeason": {"score": 1610, "top": 17, "games": 10, "wins": 7}
+    }
+  }}
+}

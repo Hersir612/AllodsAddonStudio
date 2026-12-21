@@ -1,0 +1,28 @@
+# Formats CHANGED LINES only (git-clang-format): the tree predates this file
+# and is not formattable wholesale — a full-file pass rewrites hundreds of
+# lines around a two-line change (measured in simulacrum; same rule here, see
+# docs/conventions.md). Deliberately table-shaped code is fenced with
+# `// clang-format off` — the marker must be the whole comment.
+Language: Cpp
+BasedOnStyle: LLVM
+Standard: Latest
+ColumnLimit: 100
+IndentWidth: 4
+AccessModifierOffset: -4
+PointerAlignment: Left
+DerivePointerAlignment: false
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+AlwaysBreakTemplateDeclarations: Yes
+BreakBeforeBraces: Attach
+IncludeBlocks: Regroup
+IncludeCategories:
+  - Regex: '^"'
+    Priority: 4
+  - Regex: '^<(Q|rhi/|lua|zlib|openssl)'
+    Priority: 3
+  - Regex: '^<.*\.h>'
+    Priority: 2
+  - Regex: '^<'
+    Priority: 1
+InsertNewlineAtEOF: true

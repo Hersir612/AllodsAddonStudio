@@ -1,0 +1,427 @@
+{
+  "zone": {
+    "name": "Мастерская",
+    "sysName": "Workshop"
+  },
+  "avatar": {
+    "name": "Тестировщик",
+    "level": 60,
+    "className": "WARRIOR",
+    "health": 8500,
+    "maxHealth": 10000,
+    "player": true
+  },
+  "sheet": {
+    "skills": [
+      {
+        "sysName": "Skill_Alchemy",
+        "score": 180,
+        "exp": 45,
+        "maxScore": 300,
+        "currentMaxScore": 225,
+        "crafting": true
+      },
+      {
+        "sysName": "Skill_Smithing",
+        "score": 75,
+        "maxScore": 300,
+        "currentMaxScore": 225,
+        "crafting": true
+      }
+    ]
+  },
+  "containers": [
+    {
+      "slotType": "ITEM_CONT_INVENTORY",
+      "size": 30,
+      "filled": [
+        {
+          "slot": 0,
+          "item": {
+            "sysName": "Tool_Hammer",
+            "name": "Кузнечный молот",
+            "imageRef": "/Interface/Icons/Misc/Crafting/Hammer02.(UITexture).xdb",
+            "stackLimit": 1,
+            "quality": "ITEM_QUALITY_GOODS",
+            "craftTool": {
+              "properties": []
+            },
+            "count": 1
+          }
+        },
+        {
+          "slot": 1,
+          "item": {
+            "sysName": "Tool_Mortar",
+            "name": "Алхимическая ступка",
+            "imageRef": "/Interface/Icons/Misc/Crafting/AlchemyMortar.(UITexture).xdb",
+            "stackLimit": 1,
+            "quality": "ITEM_QUALITY_GOODS",
+            "craftTool": {
+              "properties": []
+            },
+            "count": 1
+          }
+        },
+        {
+          "slot": 2,
+          "item": {
+            "sysName": "Item_Herb",
+            "name": "Тысячелистник",
+            "imageRef": "/Interface/Icons/Misc/Crafting/Milfoil.(UITexture).xdb",
+            "stackLimit": 20,
+            "quality": "ITEM_QUALITY_GOODS",
+            "craft": {
+              "components": [
+                "Component_Herb",
+                "Component_Water",
+                "Component_Salt"
+              ],
+              "skills": [
+                {
+                  "skill": "Skill_Alchemy",
+                  "learned": true
+                }
+              ]
+            },
+            "count": 2
+          }
+        },
+        {
+          "slot": 3,
+          "item": {
+            "sysName": "Item_Flask",
+            "name": "Колба с раствором",
+            "imageRef": "/Interface/Icons/Misc/Food/Flask.(UITexture).xdb",
+            "stackLimit": 20,
+            "quality": "ITEM_QUALITY_GOODS",
+            "craft": {
+              "components": [
+                "Component_Salt",
+                "Component_Water",
+                "Component_Herb"
+              ],
+              "skills": [
+                {
+                  "skill": "Skill_Alchemy",
+                  "learned": true
+                }
+              ]
+            },
+            "count": 3
+          }
+        },
+        {
+          "slot": 4,
+          "item": {
+            "sysName": "HealPotionBig",
+            "name": "Большое зелье лечения",
+            "imageRef": "/Interface/Icons/Misc/Potions/BigBottleRed.(UITexture).xdb",
+            "stackLimit": 20,
+            "quality": "ITEM_QUALITY_GOODS",
+            "count": 4
+          }
+        },
+        {
+          "slot": 5,
+          "item": {
+            "sysName": "Item_SpringWater",
+            "name": "Родниковая вода",
+            "imageRef": "/Interface/Icons/Misc/Food/Water.(UITexture).xdb",
+            "stackLimit": 20,
+            "quality": "ITEM_QUALITY_GOODS",
+            "count": 5
+          }
+        },
+        {
+          "slot": 6,
+          "item": {
+            "sysName": "Item_Stone",
+            "name": "Известняк",
+            "imageRef": "/Interface/Icons/Misc/Crafting/Limestone.(UITexture).xdb",
+            "stackLimit": 20,
+            "quality": "ITEM_QUALITY_GOODS",
+            "count": 5
+          }
+        },
+        {
+          "slot": 7,
+          "item": {
+            "sysName": "Item_Oil",
+            "name": "Масло",
+            "imageRef": "/Interface/Icons/Misc/Potions/BalsamGodContact.(UITexture).xdb",
+            "stackLimit": 20,
+            "quality": "ITEM_QUALITY_GOODS",
+            "count": 5
+          }
+        },
+        {
+          "slot": 8,
+          "item": {
+            "sysName": "Item_Rag",
+            "name": "Холст",
+            "imageRef": "/Interface/Icons/Misc/Crafting/ClothCanvas20.(UITexture).xdb",
+            "stackLimit": 20,
+            "quality": "ITEM_QUALITY_GOODS",
+            "count": 5
+          }
+        }
+      ]
+    }
+  ],
+  "craft": {
+    "skill": "Skill_Smithing",
+    "tool": "Tool_Hammer",
+    "qualification": 3,
+    "rerolls": 2,
+    "maxLockedDices": 2,
+    "maxRecipeLevel": 5,
+    "diceValues": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "diceRecipes": [
+      {
+        "sysName": "Dice_HealingDraught",
+        "name": "Целебный отвар",
+        "description": "Две веточки тысячелистника и родниковая вода.",
+        "defaultItem": "Item_WeakDraught",
+        "score": 2,
+        "resultQuantity": 1,
+        "inspiration": 150,
+        "components": [
+          "Item_Herb",
+          "Item_Herb",
+          "Item_SpringWater"
+        ],
+        "results": [
+          {
+            "diceValue": 6,
+            "item": "Item_GreatDraught",
+            "resultQuantity": 2,
+            "bonusQuantity": 1
+          },
+          {
+            "diceValue": 1,
+            "item": "Item_BitterDraught",
+            "resultQuantity": 1
+          }
+        ]
+      },
+      {
+        "_comment": "Рецепт без вдохновения: DiceCraftGetInspiredRecipes обязан его пропустить, а GetRecipeInspiration -- ответить nil, а не нулём.",
+        "sysName": "Dice_Whetstone",
+        "name": "Точильный камень",
+        "description": "Известняк, масло и холст.",
+        "defaultItem": "Item_Whetstone",
+        "score": 1,
+        "components": [
+          "Item_Stone",
+          "Item_Oil",
+          "Item_Rag"
+        ],
+        "results": [
+          {
+            "diceValue": 6,
+            "item": "Item_FineWhetstone",
+            "resultQuantity": 1
+          }
+        ]
+      }
+    ],
+    "samples": [
+      {
+        "sysName": "Item_Herb",
+        "name": "Тысячелистник",
+        "imageRef": "/Interface/Icons/Misc/Crafting/Milfoil.(UITexture).xdb",
+        "stackLimit": 20,
+        "quality": "ITEM_QUALITY_GOODS",
+        "craft": {
+          "components": [
+            "Component_Herb",
+            "Component_Water",
+            "Component_Salt"
+          ],
+          "skills": [
+            {
+              "skill": "Skill_Alchemy",
+              "learned": true
+            }
+          ]
+        }
+      },
+      {
+        "sysName": "Item_Flask",
+        "name": "Колба с раствором",
+        "imageRef": "/Interface/Icons/Misc/Food/Flask.(UITexture).xdb",
+        "stackLimit": 20,
+        "quality": "ITEM_QUALITY_GOODS",
+        "craft": {
+          "components": [
+            "Component_Salt",
+            "Component_Water",
+            "Component_Herb"
+          ],
+          "skills": [
+            {
+              "skill": "Skill_Alchemy",
+              "learned": true
+            }
+          ]
+        }
+      },
+      {
+        "sysName": "HealPotionBig",
+        "name": "Большое зелье лечения",
+        "imageRef": "/Interface/Icons/Misc/Potions/BigBottleRed.(UITexture).xdb",
+        "stackLimit": 20,
+        "quality": "ITEM_QUALITY_GOODS"
+      },
+      {
+        "sysName": "Item_SpringWater",
+        "name": "Родниковая вода",
+        "imageRef": "/Interface/Icons/Misc/Food/Water.(UITexture).xdb",
+        "stackLimit": 20,
+        "quality": "ITEM_QUALITY_GOODS"
+      },
+      {
+        "sysName": "Item_Stone",
+        "name": "Известняк",
+        "imageRef": "/Interface/Icons/Misc/Crafting/Limestone.(UITexture).xdb",
+        "stackLimit": 20,
+        "quality": "ITEM_QUALITY_GOODS"
+      },
+      {
+        "sysName": "Item_Oil",
+        "name": "Масло",
+        "imageRef": "/Interface/Icons/Misc/Potions/BalsamGodContact.(UITexture).xdb",
+        "stackLimit": 20,
+        "quality": "ITEM_QUALITY_GOODS"
+      },
+      {
+        "sysName": "Item_Rag",
+        "name": "Холст",
+        "imageRef": "/Interface/Icons/Misc/Crafting/ClothCanvas20.(UITexture).xdb",
+        "stackLimit": 20,
+        "quality": "ITEM_QUALITY_GOODS"
+      },
+      {
+        "sysName": "ManaPotionBig",
+        "name": "Большое зелье маны",
+        "imageRef": "/Interface/Icons/Misc/Potions/BigBottleBlue.(UITexture).xdb",
+        "stackLimit": 20,
+        "quality": "ITEM_QUALITY_GOODS"
+      },
+      {
+        "sysName": "Item_WeakDraught",
+        "name": "Слабый отвар",
+        "imageRef": "/Interface/Icons/Misc/Crafting/HerbalismPotion.(UITexture).xdb",
+        "stackLimit": 20,
+        "quality": "ITEM_QUALITY_GOODS"
+      },
+      {
+        "sysName": "Item_GreatDraught",
+        "name": "Чудесный отвар",
+        "imageRef": "/Interface/Icons/Misc/Crafting/AlchemyPotion.(UITexture).xdb",
+        "stackLimit": 20,
+        "quality": "ITEM_QUALITY_GOODS"
+      },
+      {
+        "sysName": "Item_BitterDraught",
+        "name": "Горький отвар",
+        "imageRef": "/Interface/Icons/Misc/Potions/Antidote01.(UITexture).xdb",
+        "stackLimit": 20,
+        "quality": "ITEM_QUALITY_GOODS"
+      },
+      {
+        "sysName": "Item_Whetstone",
+        "name": "Точильный камень",
+        "imageRef": "/Interface/Icons/Misc/Quest/Stone.(UITexture).xdb",
+        "stackLimit": 20,
+        "quality": "ITEM_QUALITY_GOODS"
+      },
+      {
+        "sysName": "Item_FineWhetstone",
+        "name": "Отличный точильный камень",
+        "imageRef": "/Interface/Icons/Misc/Quest/StonePast.(UITexture).xdb",
+        "stackLimit": 20,
+        "quality": "ITEM_QUALITY_GOODS"
+      }
+    ]
+  },
+  "alchemy": {
+    "skill": "Skill_Alchemy",
+    "tool": "Tool_Mortar",
+    "recipes": [
+      "Recipe_HealDraught",
+      "Recipe_ManaDraught"
+    ],
+    "recipeDetails": [
+      {
+        "sysName": "Recipe_HealDraught",
+        "name": "Лечебное зелье",
+        "description": "Настой тысячелистника на воде.",
+        "components": [
+          "Component_Herb",
+          "Component_Water"
+        ],
+        "result": "HealPotionBig",
+        "score": 1
+      },
+      {
+        "sysName": "Recipe_ManaDraught",
+        "name": "Зелье маны",
+        "description": "Соедините две части соли.",
+        "components": [
+          "Component_Salt",
+          "Component_Salt"
+        ],
+        "result": "ManaPotionBig",
+        "score": 2
+      }
+    ],
+    "correctionCount": 3,
+    "drumsCount": 2,
+    "drumSize": 3,
+    "perfectBonus": 2,
+    "perComponentBonus": 1,
+    "unusedRollsBonus": 0.5,
+    "defaultResultCount": 1,
+    "active": false,
+    "availableLines": [
+      "-1",
+      "0",
+      "1"
+    ],
+    "drums": [
+      {
+        "maxCorrections": 2
+      },
+      {
+        "maxCorrections": 2
+      }
+    ],
+    "components": [
+      {
+        "sysName": "Component_Herb",
+        "name": "Трава",
+        "description": "Растёт у воды.",
+        "image": "ComponentHerb"
+      },
+      {
+        "sysName": "Component_Water",
+        "name": "Вода",
+        "description": "Просто вода."
+      },
+      {
+        "sysName": "Component_Salt",
+        "name": "Соль",
+        "description": "Поваренная соль."
+      }
+    ]
+  }
+}

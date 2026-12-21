@@ -1,0 +1,33 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Allods-Open-Addons/registry/main/schemas/1.0.0/addon-manifest.schema.json",
+  "schema": {
+    "version": "1.0.0"
+  },
+  "name": "ExampleAddon",
+  "status": "stable",
+  "authors": [
+    {
+      "name": "Example"
+    }
+  ],
+  "license": {
+    "id": "MIT",
+    "file": "LICENSE"
+  },
+  "description": {
+    "short": {
+      "ru": "Пример аддона",
+      "eng": "Example addon"
+    }
+  },
+  "tags": [
+    {
+      "ru": "чат",
+      "eng": "chat"
+    }
+  ],
+  "release": {
+    "asset": "ExampleAddon.zip"
+  },
+  "configs": []
+}

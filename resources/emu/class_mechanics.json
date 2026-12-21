@@ -1,0 +1,151 @@
+{
+  "WARRIOR": {
+    "variables": [
+      { "sysName": "WarriorCombatAdvantage", "value": 58, "minValue": 0, "maxValue": 100 }
+    ],
+    "effects": [
+      { "classVariable": "WarriorCombatAdvantage", "classDelta": 15 },
+      { "classVariable": "WarriorCombatAdvantage", "classDelta": -20 },
+      { "classVariable": "WarriorCombatAdvantage", "classDelta": 10 }
+    ],
+    "proc": "Proc_Panel03_NoStack"
+  },
+  "PALADIN": {
+    "variables": [
+      { "sysName": "LightCanon", "value": 2, "minValue": 0, "maxValue": 3 },
+      { "sysName": "PurityCanon", "value": 1, "minValue": 0, "maxValue": 3 }
+    ],
+    "effects": [
+      { "classVariable": "PurityCanon", "classDelta": 1 },
+      { "classVariable": "LightCanon", "classDelta": -1 },
+      { "classVariable": "LightCanon", "classDelta": 1 }
+    ],
+    "proc": "Proc_Panel03_NoStack",
+    "paladinBarriers": [
+      { "damage": 1450, "resolveTimeMs": 1900 },
+      { "damage": 2560, "resolveTimeMs": 7600 },
+      { "damage": 980, "resolveTimeMs": 11000 },
+      { "damage": 3450, "resolveTimeMs": 14000 }
+    ]
+  },
+  "MAGE": {
+    "variables": [
+      { "sysName": "MageFireInstability", "value": 3, "minValue": 0, "maxValue": 3 },
+      { "sysName": "MageIceInstability", "value": 1, "minValue": 0, "maxValue": 3 },
+      { "sysName": "MageEnergyInstability", "value": 2, "minValue": 0, "maxValue": 3 }
+    ],
+    "effects": [
+      { "classVariable": "MageIceInstability", "classDelta": 1 },
+      { "classVariable": "MageEnergyInstability", "classDelta": -1 },
+      { "classVariable": "MageFireInstability", "classDelta": -1 }
+    ],
+    "proc": "Proc_Panel03_NoStack"
+  },
+  "BARD": {
+    "variables": [
+      { "sysName": "Drive", "value": 4, "minValue": 0, "maxValue": 7 }
+    ],
+    "effects": [
+      { "classVariable": "Drive", "classDelta": 1 },
+      { "classVariable": "Drive", "classDelta": -2 },
+      { "classVariable": "Drive", "classDelta": 1 }
+    ],
+    "proc": "Proc_Panel03_NoStack"
+  },
+  "DRUID": {
+    "variables": [],
+    "effects": [
+      { "classVariable": "druidCommandPoints", "classDelta": 2 },
+      { "classVariable": "druidCommandPoints", "classDelta": -1 },
+      { "classVariable": "druidCommandPoints", "classDelta": 1 }
+    ],
+    "proc": "Proc_Panel03_NoStack"
+  },
+  "PRIEST": {
+    "variables": [
+      { "sysName": "PriestFaith", "value": 3, "minValue": 0, "maxValue": 7 },
+      { "sysName": "PriestZeal", "value": 2, "minValue": 0, "maxValue": 2 }
+    ],
+    "effects": [
+      { "classVariable": "PriestFaith", "classDelta": 1 },
+      { "classVariable": "PriestZeal", "classDelta": -1 },
+      { "classVariable": "PriestFaith", "classDelta": -1 }
+    ],
+    "proc": "Proc_Panel05_NoStack"
+  },
+  "NECROMANCER": {
+    "variables": [
+      { "sysName": "BloodPool", "value": 6, "minValue": 0, "maxValue": 10 }
+    ],
+    "effects": [
+      { "classVariable": "BloodPool", "classDelta": -2 },
+      { "classVariable": "BloodPool", "classDelta": 1 },
+      { "classVariable": "BloodPool", "classDelta": 1 }
+    ],
+    "proc": "Proc_Panel05_NoStack"
+  },
+  "ENGINEER": {
+    "variables": [
+      { "sysName": "EngineerOverheating", "value": 85, "minValue": -200, "maxValue": 200 }
+    ],
+    "effects": [
+      { "classVariable": "EngineerOverheating", "classDelta": -55 },
+      { "classVariable": "EngineerOverheating", "classDelta": 30 },
+      { "classVariable": "EngineerOverheating", "classDelta": 40 }
+    ],
+    "proc": "Proc_Panel03_NoStack",
+    "commands": [
+      { "sysName": "Spell_TurretAttack", "name": "Атака механизмов", "imageRef": "/Interface/Icons/Spells/Engineer/EngineerTurret.(UITexture).xdb", "cooldownMs": 3000, "ignoreGlobalCooldown": true, "needsTarget": true },
+      { "sysName": "Spell_TurretRepair", "name": "Ремонт", "imageRef": "/Interface/Icons/Spells/Engineer/Platform.(UITexture).xdb", "cooldownMs": 3000, "ignoreGlobalCooldown": true, "needsTarget": true },
+      { "sysName": "Spell_TurretOverdrive", "name": "Форсаж", "imageRef": "/Interface/Icons/Spells/Engineer/PlatformDowngrade_sm.(UITexture).xdb", "cooldownMs": 3000, "ignoreGlobalCooldown": true, "needsTarget": true }
+    ]
+  },
+  "STALKER": {
+    "variables": [
+      { "sysName": "MaterielEnergyType", "value": 13, "minValue": 0, "maxValue": 20 }
+    ],
+    "effects": [
+      { "classVariable": "MaterielEnergyType", "classDelta": 2 },
+      { "classVariable": "MaterielEnergyType", "classDelta": -3 },
+      { "classVariable": "MaterielEnergyType", "classDelta": 1 }
+    ],
+    "proc": "Proc_Panel05_NoStack",
+    "barriers": [
+      { "damage": 1350, "resolveTimeMs": 1500, "internalId": 1 },
+      { "damage": 2150, "resolveTimeMs": 8500, "internalId": 2 },
+      { "damage": 985, "resolveTimeMs": 9000, "internalId": 3 }
+    ]
+  },
+  "PSIONIC": {
+    "variables": [
+      { "sysName": "StressManaType", "value": 48, "minValue": 0, "maxValue": 100 }
+    ],
+    "effects": [
+      { "classVariable": "StressManaType", "classDelta": 10 },
+      { "classVariable": "StressManaType", "classDelta": -15 },
+      { "classVariable": "StressManaType", "classDelta": 5 }
+    ],
+    "proc": "Proc_Panel05_NoStack",
+    "commands": [
+      { "sysName": "Spell_MindOrder", "name": "Приказ", "imageRef": "/Interface/Icons/Spells/Psionic/PsionicContactMind.(UITexture).xdb", "cooldownMs": 3000, "ignoreGlobalCooldown": true, "needsTarget": true },
+      { "sysName": "Spell_MindShatter", "name": "Разрушение разума", "imageRef": "/Interface/Icons/Spells/Psionic/PsionicMindBlast.(UITexture).xdb", "cooldownMs": 3000, "ignoreGlobalCooldown": true, "needsTarget": true }
+    ]
+  },
+  "WARLOCK": {
+    "variables": [
+      { "sysName": "DemonRage", "value": 65, "minValue": 0, "maxValue": 100 }
+    ],
+    "effects": [
+      { "classVariable": "DemonRage", "classDelta": 10 },
+      { "classVariable": "DemonRage", "classDelta": -20 },
+      { "classVariable": "DemonRage", "classDelta": 5 }
+    ],
+    "proc": "Proc_Panel05_NoStack",
+    "commands": [
+      { "sysName": "Spell_Incubus", "name": "Искуситель", "imageRef": "/Interface/Icons/Spells/Demonologist/SuccubusForm.(UITexture).xdb", "cooldownMs": 3000, "ignoreGlobalCooldown": true, "changeForm": "Incubus" },
+      { "sysName": "Spell_TankDemon", "name": "Исполин", "imageRef": "/Interface/Icons/Spells/Demonologist/TankDemonForm.(UITexture).xdb", "cooldownMs": 3000, "ignoreGlobalCooldown": true, "changeForm": "TankDemon" },
+      { "sysName": "Spell_AstralHound", "name": "Бестия", "imageRef": "/Interface/Icons/Spells/Demonologist/AstralHoundForm.(UITexture).xdb", "cooldownMs": 3000, "ignoreGlobalCooldown": true, "changeForm": "AstralHound" },
+      { "sysName": "Spell_HumanForm", "name": "Человеческий облик", "imageRef": "/Interface/Icons/Spells/Demonologist/Rebirth.(UITexture).xdb", "cooldownMs": 3000, "ignoreGlobalCooldown": true, "changeForm": "HumanForm" }
+    ]
+  }
+}

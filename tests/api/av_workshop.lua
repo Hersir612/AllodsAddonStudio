@@ -1,0 +1,76 @@
+-- case av.alchemy default functions/AvatarGetAlchemyDrumInfo functions/AvatarGetAlchemyMatchedRecipe functions/AvatarGetRecipeAfflatusItem functions/AvatarIsAlchemyComponentsReady functions/AvatarIsAlchemyLineAvailable functions/AvatarPutAlchemyItemToSlot functions/AvatarCancelAlchemy events/AlchemyItemPlaced events/AlchemyCanceled
+local a, id = avatar,avatar.GetInventoryItemId(0)
+local first, second = a.GetAlchemyDrumInfo(0),a.GetAlchemyDrumInfo(1)
+assert(first.itemId == id and first.correction == 1 and first.maxCorrectionsPerColumn == 2)
+assert(apitype(first.components[0]) == 'ComponentPropertyId' and a.GetComponentInfo(first.components[0]).id == first.components[0] and not second.itemId and not next(second.components))
+assert(a.IsAlchemyLineAvailable(-1) and not a.IsAlchemyLineAvailable(5))
+local result = a.GetAlchemyMatchedRecipe(0)
+assert(result.perfectRecipe and result.recipeId == a.GetAlchemyInfo().recipes[0] and not a.GetAlchemyMatchedRecipe(1))
+assert(apitype(a.GetRecipeAfflatusItem(result.recipeId)) == 'ItemId' and a.GetRecipeAfflatusItem(a.GetAlchemyInfo().recipes[1]) == nil)
+local count, last, cancelled = 0,nil,nil
+common.RegisterEventHandler(function(p) count=count+1 last=p end,'EVENT_ALCHEMY_ITEM_PLACED')
+common.RegisterEventHandler(function(p) cancelled=p.isSuccess end,'EVENT_ALCHEMY_CANCELED')
+assert(not a.IsAlchemyComponentsReady())
+a.PutAlchemyItemToSlot(id,1)
+assert(a.IsAlchemyComponentsReady() and last.slot == 1 and last.placed and a.GetAlchemyDrumInfo(1).itemId == id)
+a.PutAlchemyItemToSlot(nil,1)
+assert(not last.placed and count == 2 and not a.IsAlchemyComponentsReady())
+a.CancelAlchemy()
+assert(cancelled == false and not a.GetActiveCraftingSkill() and not a.GetAlchemyInfo().active)
+
+-- case av.meta default functions/AvatarUpgradeMetaItem functions/AvatarGetMetaUpgradeCost functions/AvatarGetMetaUpgradeResults functions/AvatarIsMetaEnhancerDuplicator functions/CanPlaceMetaUpgradeAgent functions/CanPlaceMetaUpgradeEnhancer functions/CanPlaceMetaUpgradeSource
+local a, b = avatar,containerLib.GetItems(ITEM_CONT_INVENTORY)
+local source, extra, agent = b[4],b[5],b[0]
+assert(a.CanPlaceMetaUpgradeSource(source) and not a.CanPlaceMetaUpgradeSource(agent))
+assert(a.CanPlaceMetaUpgradeEnhancer(source,extra) and not a.CanPlaceMetaUpgradeEnhancer(source,agent))
+assert(a.CanPlaceMetaUpgradeAgent(agent) and not a.CanPlaceMetaUpgradeAgent(extra))
+assert(a.IsMetaEnhancerDuplicator(b[22]) and not a.IsMetaEnhancerDuplicator(agent))
+assert(a.GetMetaUpgradeCost(source,extra,agent) == 7500 and a.GetMetaUpgradeCost(agent,extra,agent) == 0)
+local prediction = a.GetMetaUpgradeResults(source,extra,agent,1)
+assert(prediction.canUpgrade and prediction.upgradeChance == 0.35)
+assert(prediction.sysUpgradeChanceBehavior == 'ENUM_UpgradeChanceBehavior_DoubleImprovement')
+assert(prediction.upgradeChanceBehavior == ENUM_UpgradeChanceBehavior_DoubleImprovement)
+local no = a.GetMetaUpgradeResults(source,extra,agent,0)
+assert(not no.canUpgrade and no.upgradeChance == nil)
+local attempts = 0
+common.RegisterEventHandler(function() attempts = attempts + 1 end, "EVENT_INVENTORY_CHANGED")
+a.UpgradeMetaItem(agent, extra, source, 1)
+a.UpgradeMetaItem(source, extra, agent, 0)
+assert(attempts == 0)
+assert(select("#", a.UpgradeMetaItem(source, extra, agent, 1)) == 0)
+assert(attempts == 1)
+
+-- case av.duplicate default functions/AvatarDuplicateMetaEnhancerItem
+local a, c, bag = avatar, containerLib, ITEM_CONT_INVENTORY
+local b = c.GetItems(bag)
+local original, tool = b[5],b[22]
+assert(not b[2] and itemLib.GetMetaInfo(original).isMetaEnchancer)
+a.DuplicateMetaEnhancerItem(original,b[18])
+a.DuplicateMetaEnhancerItem(b[4],tool)
+assert(c.GetItem(bag,2) == nil)
+a.DuplicateMetaEnhancerItem(original,tool)
+local copy = c.GetItem(bag,2)
+assert(copy and copy ~= original and itemLib.GetResourceId(copy) == itemLib.GetResourceId(original))
+assert(itemLib.GetMetaInfo(copy).isMetaEnchancer and a.CanPlaceMetaUpgradeEnhancer(b[4],copy))
+assert(c.GetItem(bag,5) == original and itemLib.IsCopied(copy) and not itemLib.IsCopied(original))
+
+-- case av.convert default functions/AvatarConvertMetaEnhancer
+local a, b = avatar, containerLib.GetItems(ITEM_CONT_INVENTORY)
+local original, convertor = b[5],b[18]
+assert(itemLib.IsMetaEnhancerConvertor(convertor))
+a.DuplicateMetaEnhancerItem(original,b[22])
+local copy = containerLib.GetItem(ITEM_CONT_INVENTORY,2)
+assert(copy and copy ~= original and itemLib.GetMetaInfo(copy).isMetaEnchancer)
+local changes = 0
+common.RegisterEventHandler(function() changes=changes+1 end,'EVENT_INVENTORY_CHANGED')
+a.ConvertMetaEnhancer(original,b[22])
+a.ConvertMetaEnhancer(b[4],convertor)
+assert(changes == 0 and itemLib.GetMetaInfo(original).isMetaEnchancer)
+a.ConvertMetaEnhancer(original,convertor)
+local result = itemLib.GetMetaInfo(original)
+assert(changes == 1 and not result.hasMetaState and not result.isMetaEnchancer)
+assert(not a.CanPlaceMetaUpgradeEnhancer(b[4],original))
+assert(itemLib.GetMetaInfo(copy).isMetaEnchancer and a.CanPlaceMetaUpgradeEnhancer(b[4],copy))
+a.ConvertMetaEnhancer(original,convertor)
+a.DuplicateMetaEnhancerItem(original,b[22])
+assert(changes == 1)

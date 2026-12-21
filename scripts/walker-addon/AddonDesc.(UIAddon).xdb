@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<UIAddon>
+  <Name>AOUIWalker</Name>
+  <Form href="MainForm.(WidgetForm).xdb#xpointer(/WidgetForm)"/>
+  <ScriptFileRefs>
+    <Item href="Scripts/walker.lua"/>
+  </ScriptFileRefs>
+</UIAddon>

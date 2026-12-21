@@ -1,0 +1,9 @@
+{
+  "auctionPropertiesFailures": 1,
+  "mobs": [{"name": "Auctioneer"}],
+  "npc": {"interactors": [{"name": "Auctioneer", "auctions": ["North", "South"]}]},
+  "auctionLots": [
+    {"auction": "North", "itemName": "North lot", "timeLeftSeconds": 90},
+    {"auction": "South", "itemName": "South lot", "timeLeftSeconds": 60}
+  ]
+}

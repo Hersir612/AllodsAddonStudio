@@ -1,0 +1,7 @@
+<RCC>
+  <qresource prefix="/themes">
+    <file>default.ini</file>
+    <file>dark.ini</file>
+    <file>nord.ini</file>
+  </qresource>
+</RCC>

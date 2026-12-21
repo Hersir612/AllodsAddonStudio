@@ -1,0 +1,9 @@
+{
+  "avatar": {"className": "WARRIOR"},
+  "account": {
+    "questions": [
+      {"type": "!QuizQuestion", "text": "Ready?", "quizType": "ENUM_QuizQuestionType_VOTE_KICK"},
+      {"type": "!ClassSelectQuestion", "text": "Choose a class"}
+    ]
+  }
+}

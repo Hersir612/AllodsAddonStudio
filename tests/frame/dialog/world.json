@@ -1,0 +1,12 @@
+{
+  "avatar": {"name": "Visitor", "player": true},
+  "target": {"name": "Keeper", "player": false, "health": 100, "maxHealth": 100},
+  "npc": {"interactors": [{
+    "name": "Keeper",
+    "cues": [
+      {"name": "Start", "text": "Choose", "answers": [1, 2]},
+      {"name": "Leave", "text": "Bye"},
+      {"name": "Collect", "text": "Received"}
+    ]
+  }]}
+}

@@ -1,0 +1,29 @@
+<RCC>
+    <qresource prefix="/emu">
+        <file>api_names.txt</file>
+        <file>api_conformance.json</file>
+        <file>api_names_extra.txt</file>
+        <file>api_params.txt</file>
+        <file>api_shapes.txt</file>
+        <file>stock_addons.txt</file>
+        <file>stock_forms.txt</file>
+        <file>class_mechanics.json</file>
+        <file>world_default.json</file>
+        <file>world_auction.json</file>
+        <file>world_survey.json</file>
+        <file>world_merchant.json</file>
+        <file>world_vessel.json</file>
+        <file>world_fallen.json</file>
+        <file>world_queue.json</file>
+        <file>world_raid.json</file>
+        <file>world_invite.json</file>
+        <file>world_yar.json</file>
+        <file>world_purgatory.json</file>
+        <file>scenario_purgatory.json</file>
+        <file>world_workshop.json</file>
+        <file>scenario_yar.json</file>
+        <file>scenario_dummy.json</file>
+        <file>scenario_raidboss.json</file>
+        <file alias="inspect.lua">../../third_party/inspect/inspect.lua</file>
+    </qresource>
+</RCC>

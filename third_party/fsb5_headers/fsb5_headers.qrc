@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/fmod">
+        <file alias="setup_headers.zbin">fmod_setup_headers.zbin</file>
+    </qresource>
+</RCC>

@@ -1,0 +1,13 @@
+{
+  "avatar": {"name": "Probe avatar"},
+  "group": [{"name": "Probe member"}],
+  "itemCategories": [{"sysName": "Materials", "name": "Materials"}],
+  "containers": [{
+    "slotType": "ITEM_CONT_INVENTORY",
+    "size": 2,
+    "filled": [
+      {"slot": 0, "item": {"sysName": "Fabric", "name": "Fabric", "category": "Materials"}},
+      {"slot": 1, "item": {"sysName": "Uncategorized", "name": "Uncategorized"}}
+    ]
+  }]
+}

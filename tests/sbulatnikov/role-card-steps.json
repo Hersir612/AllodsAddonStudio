@@ -1,0 +1,6 @@
+{
+  "steps": [
+    {"atMs": 400, "do": "queue-role", "sysName": "Arena", "roles": ["ENUM_LFGRole_Healer"]},
+    {"atMs": 600, "do": "lfg-vote", "source": "Mage", "durationMs": 4400}
+  ]
+}

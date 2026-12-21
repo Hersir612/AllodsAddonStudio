@@ -1,0 +1,684 @@
+{
+  "name": "Яр",
+  "steps": [
+    {
+      "atMs": 1000,
+      "do": "checkpoint",
+      "sysName": "Bridge",
+      "state": "ENUM_RecapturablePlayerSpawnPlaceState_UnderAssault",
+      "owner": "League",
+      "attackersCount": 3,
+      "defendersCount": 1
+    },
+    {
+      "atMs": 1500,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        8700,
+        26100,
+        43500,
+        69600
+      ],
+      "member": "Велес",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 1692,
+      "do": "battle-score",
+      "achievement": "healing",
+      "amount": [
+        17627,
+        52881,
+        88135,
+        141016
+      ],
+      "member": "Зоряна",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 1884,
+      "do": "battle-score",
+      "achievement": "healing",
+      "amount": [
+        26554,
+        79662,
+        132770,
+        212432
+      ],
+      "member": "Вихрь",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 2076,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        35481,
+        106443,
+        177405,
+        283848
+      ],
+      "member": "Волна",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 2268,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        44408,
+        133224,
+        222040,
+        355264
+      ],
+      "member": "Ясень",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 2460,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        53335,
+        160005,
+        266675,
+        426680
+      ],
+      "member": "Тихон",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 2652,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        11262,
+        33786,
+        56310,
+        90096
+      ],
+      "member": "Соловей",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 2844,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        20189,
+        60567,
+        100945,
+        161512
+      ],
+      "member": "Зарница",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 3036,
+      "do": "battle-score",
+      "achievement": "healing",
+      "amount": [
+        29116,
+        87348,
+        145580,
+        232928
+      ],
+      "member": "Мороз",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 3228,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        38043,
+        114129,
+        190215,
+        304344
+      ],
+      "member": "Лира",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 3420,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        46970,
+        140910,
+        234850,
+        375760
+      ],
+      "member": "Клевер",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 3612,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        55897,
+        167691,
+        279485,
+        447176
+      ],
+      "member": "Север",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 3804,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        13824,
+        41472,
+        69120,
+        110592
+      ],
+      "member": "Гром",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 3996,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        22751,
+        68253,
+        113755,
+        182008
+      ],
+      "member": "Руна",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 4188,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        31678,
+        95034,
+        158390,
+        253424
+      ],
+      "member": "Заря",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 4380,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        40605,
+        121815,
+        203025,
+        324840
+      ],
+      "member": "Тень",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 4500,
+      "do": "battle-score",
+      "achievement": "kills",
+      "amount": 1,
+      "member": "Велес"
+    },
+    {
+      "atMs": 4500,
+      "do": "battle-score",
+      "achievement": "deaths",
+      "amount": 1,
+      "member": "Волна"
+    },
+    {
+      "atMs": 4572,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        49532,
+        148596,
+        247660,
+        396256
+      ],
+      "member": "Радон",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 4764,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        58459,
+        175377,
+        292295,
+        467672
+      ],
+      "member": "Полынь",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 4956,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        16386,
+        49158,
+        81930,
+        131088
+      ],
+      "member": "Шторм",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 5000,
+      "do": "checkpoint",
+      "sysName": "Bridge",
+      "state": "ENUM_RecapturablePlayerSpawnPlaceState_AssaultFrozen",
+      "owner": "League",
+      "attackersCount": 3,
+      "defendersCount": 3
+    },
+    {
+      "atMs": 5000,
+      "do": "battle-score",
+      "achievement": "points",
+      "amount": [
+        15,
+        30,
+        50,
+        80,
+        110,
+        150,
+        185,
+        215,
+        240,
+        260,
+        280,
+        300
+      ],
+      "team": "League",
+      "repeat": {
+        "everyMs": 5000,
+        "times": 12
+      }
+    },
+    {
+      "atMs": 5000,
+      "do": "battle-score",
+      "achievement": "points",
+      "amount": [
+        15,
+        30,
+        45,
+        60,
+        75,
+        85,
+        95,
+        105,
+        125,
+        155,
+        190,
+        210
+      ],
+      "team": "Empire",
+      "repeat": {
+        "everyMs": 5000,
+        "times": 12
+      }
+    },
+    {
+      "atMs": 5340,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        34240,
+        102720,
+        171200,
+        273920
+      ],
+      "member": "Берилл",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 5532,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        43167,
+        129501,
+        215835,
+        345336
+      ],
+      "member": "Арктур",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 5724,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        52094,
+        156282,
+        260470,
+        416752
+      ],
+      "member": "Искра",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 5916,
+      "do": "battle-score",
+      "achievement": "damage",
+      "amount": [
+        10021,
+        30063,
+        50105,
+        80168
+      ],
+      "member": "Янтарь",
+      "repeat": {
+        "everyMs": 14000,
+        "times": 4
+      }
+    },
+    {
+      "atMs": 9000,
+      "do": "checkpoint",
+      "sysName": "Bridge",
+      "state": "ENUM_RecapturablePlayerSpawnPlaceState_UnderAssault",
+      "owner": "League",
+      "attackersCount": 4,
+      "defendersCount": 2
+    },
+    {
+      "atMs": 9300,
+      "do": "battle-score",
+      "achievement": "kills",
+      "amount": 1,
+      "member": "Зоряна"
+    },
+    {
+      "atMs": 9300,
+      "do": "battle-score",
+      "achievement": "deaths",
+      "amount": 1,
+      "member": "Ясень"
+    },
+    {
+      "atMs": 14100,
+      "do": "battle-score",
+      "achievement": "kills",
+      "amount": 1,
+      "member": "Вихрь"
+    },
+    {
+      "atMs": 14100,
+      "do": "battle-score",
+      "achievement": "deaths",
+      "amount": 1,
+      "member": "Зоряна"
+    },
+    {
+      "atMs": 16000,
+      "do": "checkpoint",
+      "sysName": "Mine",
+      "state": "ENUM_RecapturablePlayerSpawnPlaceState_UnderAssault",
+      "owner": "League",
+      "attackersCount": 3,
+      "defendersCount": 1
+    },
+    {
+      "atMs": 18900,
+      "do": "battle-score",
+      "achievement": "kills",
+      "amount": 1,
+      "member": "Мороз"
+    },
+    {
+      "atMs": 18900,
+      "do": "battle-score",
+      "achievement": "deaths",
+      "amount": 1,
+      "member": "Лира"
+    },
+    {
+      "atMs": 20000,
+      "do": "checkpoint",
+      "sysName": "Tower",
+      "state": "ENUM_RecapturablePlayerSpawnPlaceState_UnderAssault",
+      "owner": "League",
+      "attackersCount": 2,
+      "defendersCount": 0
+    },
+    {
+      "atMs": 23700,
+      "do": "battle-score",
+      "achievement": "kills",
+      "amount": 2,
+      "member": "Велес"
+    },
+    {
+      "atMs": 23700,
+      "do": "battle-score",
+      "achievement": "deaths",
+      "amount": 1,
+      "member": "Север"
+    },
+    {
+      "atMs": 28500,
+      "do": "battle-score",
+      "achievement": "kills",
+      "amount": 1,
+      "member": "Волна"
+    },
+    {
+      "atMs": 28500,
+      "do": "battle-score",
+      "achievement": "deaths",
+      "amount": 1,
+      "member": "Вихрь"
+    },
+    {
+      "atMs": 29000,
+      "do": "checkpoint",
+      "sysName": "Bridge",
+      "state": "ENUM_RecapturablePlayerSpawnPlaceState_UnderAssault",
+      "owner": "Empire",
+      "attackersCount": 3,
+      "defendersCount": 1
+    },
+    {
+      "atMs": 33300,
+      "do": "battle-score",
+      "achievement": "kills",
+      "amount": 1,
+      "member": "Ясень"
+    },
+    {
+      "atMs": 33300,
+      "do": "battle-score",
+      "achievement": "deaths",
+      "amount": 1,
+      "member": "Зарница"
+    },
+    {
+      "atMs": 33500,
+      "do": "checkpoint",
+      "sysName": "Bridge",
+      "state": "ENUM_RecapturablePlayerSpawnPlaceState_AssaultFrozen",
+      "owner": "Empire",
+      "attackersCount": 4,
+      "defendersCount": 4
+    },
+    {
+      "atMs": 38100,
+      "do": "battle-score",
+      "achievement": "kills",
+      "amount": 2,
+      "member": "Мороз"
+    },
+    {
+      "atMs": 38100,
+      "do": "battle-score",
+      "achievement": "deaths",
+      "amount": 1,
+      "member": "Тихон"
+    },
+    {
+      "atMs": 39000,
+      "do": "checkpoint",
+      "sysName": "Bridge",
+      "state": "ENUM_RecapturablePlayerSpawnPlaceState_UnderAssault",
+      "owner": "Empire",
+      "attackersCount": 5,
+      "defendersCount": 2
+    },
+    {
+      "atMs": 42900,
+      "do": "battle-score",
+      "achievement": "kills",
+      "amount": 1,
+      "member": "Север"
+    },
+    {
+      "atMs": 42900,
+      "do": "battle-score",
+      "achievement": "deaths",
+      "amount": 1,
+      "member": "Соловей"
+    },
+    {
+      "atMs": 43000,
+      "do": "checkpoint",
+      "sysName": "Mine",
+      "state": "ENUM_RecapturablePlayerSpawnPlaceState_UnderAssault",
+      "owner": "Empire",
+      "attackersCount": 3,
+      "defendersCount": 1
+    },
+    {
+      "atMs": 47700,
+      "do": "battle-score",
+      "achievement": "kills",
+      "amount": 3,
+      "member": "Велес"
+    },
+    {
+      "atMs": 47700,
+      "do": "battle-score",
+      "achievement": "deaths",
+      "amount": 2,
+      "member": "Зоряна"
+    },
+    {
+      "atMs": 48000,
+      "do": "checkpoint",
+      "sysName": "Bridge",
+      "state": "ENUM_RecapturablePlayerSpawnPlaceState_UnderAssault",
+      "owner": "League",
+      "attackersCount": 6,
+      "defendersCount": 1
+    },
+    {
+      "atMs": 52500,
+      "do": "battle-score",
+      "achievement": "kills",
+      "amount": 2,
+      "member": "Зоряна"
+    },
+    {
+      "atMs": 52500,
+      "do": "battle-score",
+      "achievement": "deaths",
+      "amount": 1,
+      "member": "Мороз"
+    },
+    {
+      "atMs": 57300,
+      "do": "battle-score",
+      "achievement": "kills",
+      "amount": 2,
+      "member": "Вихрь"
+    },
+    {
+      "atMs": 57300,
+      "do": "battle-score",
+      "achievement": "deaths",
+      "amount": 2,
+      "member": "Волна"
+    },
+    {
+      "atMs": 60000,
+      "do": "battle-finish",
+      "winnerMark": "League"
+    }
+  ]
+}

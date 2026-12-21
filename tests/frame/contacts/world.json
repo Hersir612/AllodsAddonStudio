@@ -1,0 +1,4 @@
+{
+  "avatar": {"name": "Owner", "player": true},
+  "group": [{"name": "Friend", "player": true}]
+}

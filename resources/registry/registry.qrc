@@ -1,0 +1,5 @@
+<RCC><qresource prefix="/registry">
+  <file>addon-manifest.schema.json</file>
+  <file>addon-manifest.json</file>
+  <file>LICENSE</file>
+</qresource></RCC>

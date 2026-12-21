@@ -1,0 +1,7 @@
+{
+  "avatar": {"name": "Captain"},
+  "queues": {
+    "joined": ["Arena"],
+    "events": [{"sysName": "Arena", "name": "Arena", "roles": ["ENUM_LFGRole_Tank"]}]
+  }
+}

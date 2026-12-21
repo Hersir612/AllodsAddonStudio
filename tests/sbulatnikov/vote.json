@@ -1,0 +1,8 @@
+{
+  "steps": [
+    {"atMs": 100, "do": "lfg-vote", "source": "Scout", "durationMs": 5000},
+    {"atMs": 300, "do": "lfg-terminate"},
+    {"atMs": 700, "do": "lfg-vote", "source": "Mage", "durationMs": 5000},
+    {"atMs": 2200, "do": "lfg-terminate"}
+  ]
+}

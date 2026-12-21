@@ -1,0 +1,42 @@
+# Names the client really has and the documentation does not mention.
+#
+# Hand-written and committed, unlike api_names.txt, which is generated from the
+# API docs database. It exists because the API wall can only stand behind a name
+# the docs know: a call to anything listed here would otherwise fall through to
+# the undeclared-global guard and be reported as the addon's mistake, when it is
+# the documentation's omission.
+#
+# The bar for adding a line: a PUBLISHED addon calls it on a live path and works
+# in the game. That is the same evidence that put table.nkeys and ObjectId's
+# __lt into the emulator -- "undocumented, but real" is a real category here.
+# A name that only appears in an addon's dead code does not belong; the corpus
+# run is what decides.
+#
+# Same format as api_names.txt: f = library function, m = widget method,
+# c = enum constant, e = event name.
+
+# --- the pre-containerLib inventory API -------------------------------------
+# PicCastbar reads the avatar's bag with these three (ScriptCastbar.lua:192-193)
+# rather than through containerLib, which is the newer spelling of the same
+# thing. The client still answers both.
+f	avatar.GetInventoryItemIds
+f	avatar.GetInventoryItemId
+f	avatar.GetItemInfo
+
+# --- group and unit shorthands ----------------------------------------------
+# Healer indexes the party with these instead of walking group.GetMembers.
+f	group.GetLeaderIndex
+f	group.GetMemberNameByIndex
+f	group.IsValid
+f	raid.GetLeaderName
+f	unit.IsEnemy
+f	unit.IsFriend
+f	unit.GetWoundsComplexity
+f	avatar.RunTargetSpell
+
+# --- text -------------------------------------------------------------------
+# HelpAura calls this on a live path, unguarded.
+f	common.ExtractWStringFromValuedText
+
+# Legacy spelling from the 18.0 heading. Declaration and example use raid.
+f	avatar.MapVarsSaveResponse

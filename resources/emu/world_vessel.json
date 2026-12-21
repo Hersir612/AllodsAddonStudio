@@ -1,0 +1,47 @@
+{
+  "avatar": {"name": "Лоцман", "player": true, "health": 100, "maxHealth": 100, "level": 60,
+             "portrait": "Helmsman", "portraits": ["Helmsman", "Pilot"],
+             "banner": "Fleet", "banners": ["Fleet", "Flagship"]},
+  "stable": {
+    "active": 0,
+    "metamorph": 0,
+    "mounts": [{
+      "name": "Метаморф",
+      "sysName": "Mount_Metamorph",
+      "activeSkin": 0,
+      "canBeMorphed": true,
+      "skins": [{"sysName": "White", "name": "Белый"}, {"sysName": "Grey", "name": "Серый"}]
+    }]
+  },
+  "money": 500,
+  "containers": [{
+    "slotType": "ITEM_CONT_INVENTORY",
+    "size": 6,
+    "filled": [
+      {"slot": 0, "item": {"sysName": "Ore", "name": "Руда"}},
+      {"slot": 1, "item": {"sysName": "Ore", "name": "Руда"}},
+      {"slot": 2, "item": {"sysName": "Coal", "name": "Уголь"}},
+      {"slot": 3, "item": {"sysName": "Item_Joker", "name": "Джокер"}}
+    ]
+  }],
+  "craft": {
+    "forgeTierOrder": ["Bronze"],
+    "forgeRecipes": [
+      {"sysName": "Anchor", "name": "Якорь", "tier": "Bronze", "result": "AnchorItem",
+       "price": 120, "resources": ["Ore", "Coal"]}
+    ],
+    "samples": [{"sysName": "AnchorItem", "name": "Якорь", "stackLimit": 1}]
+  },
+  "hangar": {
+    "ships": [{
+      "name": "Полярная звезда",
+      "active": true,
+      "summoned": true,
+      "shieldStrength": 2100,
+      "devices": [
+        {"name": "Щит", "side": "SHIP_SIDE_FRONT", "slot": 1, "usable": "USDEV_SHIELD", "offline": true},
+        {"name": "Корма", "side": "SHIP_SIDE_REAR", "slot": 2}
+      ]
+    }]
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "avatar": {"name": "Captain"},
+  "raid": [[{"name": "Scout"}], [{"name": "Mage"}]],
+  "raidTiming": {"applyDelayMs": 100, "notifyDelayMs": 350}
+}

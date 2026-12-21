@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<UIAddon>
+  <Name>AOUICompatibilityProbe</Name>
+  <Form href="MainForm.(WidgetForm).xdb#xpointer(/WidgetForm)"/>
+  <ScriptFileRefs>
+    <Item href="Scripts/Probe.lua"/>
+  </ScriptFileRefs>
+</UIAddon>

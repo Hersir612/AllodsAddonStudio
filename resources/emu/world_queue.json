@@ -1,0 +1,51 @@
+{
+  "avatar": {"name": "Alex", "level": 80},
+  "group": [{"name": "Rin", "level": 80}],
+  "friends": [{"name": "Rin", "spouse": true, "logged": true}],
+  "queues": {
+    "currentBattle": "Siege",
+    "events": [{"sysName": "Siege", "type": "mwarRaid", "mechanics": "ENUM_MatchMakingMechanicsType_DOMINATION"}]
+  },
+  "dominion": {
+    "raidEvent": "Siege",
+    "queueRaid": true,
+    "guilds": [
+      {"sysName": "North", "name": "North", "rating": 1100},
+      {"sysName": "South", "name": "South", "rating": 1200}
+    ]
+  },
+  "mentor": {
+    "avatarAsMentor": "Alex",
+    "avatarAsApprentice": "Alex",
+    "canBeMentor": true,
+    "canBeApprentice": true,
+    "players": [
+      {"name": "Alex", "unit": "Alex", "mentor": "Rin"},
+      {"name": "Rin", "unit": "Rin"},
+      {"name": "Lee", "mentor": "Alex"}
+    ]
+  },
+  "guild": {
+    "name": "North",
+    "texture": "NorthCrest",
+    "needRename": true,
+    "canRename": true,
+    "ranks": [
+      {"sysName": "Head", "rights": ["GUILD_MEMBER_RIGHT_MANAGE_GUILD_STORAGE", "GUILD_MEMBER_RIGHT_RECRUIT"]},
+      {"sysName": "Officer"},
+      {"sysName": "Recruit"}
+    ],
+    "members": [
+      {"name": "Alex", "rank": 0, "isAvatar": true},
+      {"name": "Rin", "rank": 2}
+    ],
+    "hall": {"canCreate": true},
+    "boss": {"variations": [{"sysName": "Guardian", "name": "Guardian"}]},
+    "tabards": [{"type": "ENUM_TabardType_Common", "count": 1}],
+    "bank": {"storageTabNameLimit": 10, "storageTabColorsCount": 4},
+    "storageTabs": [
+      {"name": "Supplies", "index": 1, "ranks": [0, 1]},
+      {"name": "Tools", "index": 2, "ranks": [0, 1]}
+    ]
+  }
+}

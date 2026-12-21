@@ -1,0 +1,12 @@
+{
+  "name": "Чистилище",
+  "steps": [
+    {"atMs": 100, "do": "damage", "source": "avatar", "target": "Тень", "amount": 4260, "critical": true},
+    {"atMs": 400, "do": "damage", "source": "Тень", "target": "avatar", "amount": 5300},
+    {"atMs": 700, "do": "heal", "source": "Ясна", "target": "avatar", "amount": 2400},
+    {"atMs": 850, "do": "points-announce", "text": "+10 очков сражения"},
+    {"atMs": 3000, "do": "damage", "source": "Тень", "target": "avatar", "amount": 9900, "critical": true},
+    {"atMs": 4000, "do": "resurrect-offer", "source": "Ясна", "durationMs": 10000},
+    {"atMs": 18000, "do": "spark-cost", "amount": 50}
+  ]
+}

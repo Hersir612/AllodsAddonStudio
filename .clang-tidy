@@ -1,0 +1,87 @@
+# The clang-tidy gate (tools/run_tidy.sh): BINARY — zero diagnostics.
+# Ported from simulacrum's config; every disable below carries its reason,
+# because a bare minus in this file is how debt hides.
+#
+# Disabled and why:
+#  - cppcoreguidelines-avoid-magic-numbers: the tree names its constants where
+#    a number has meaning; the check also fires on every Lua stack index and
+#    DXT bit-field, where the number IS the meaning.
+#  - cppcoreguidelines-owning-memory: Qt parent-ownership — a widget with a
+#    parent belongs to the parent (guideline-exceptions.md#3). Non-Qt naked
+#    new stays banned by review and by the RAII rule.
+#  - cppcoreguidelines-macro-usage: the macro layer is deliberate and tiny —
+#    contracts (AOUI_PRE family, #1), AOUI_XDB (#4), AOUI_ANNOTATE. New macros
+#    need a registry entry first.
+#  - bugprone-easily-swappable-parameters: the geometry code is full of
+#    (float, float) pairs that are genuinely x/y; the true positives it would
+#    catch are already shaped by types elsewhere.
+#  - bugprone-branch-clone: the Lua push/answer functions legally repeat
+#    `return 1;`-shaped branches per documented case.
+#  - bugprone-unchecked-optional-access: does not understand QVERIFY/QCOMPARE
+#    (and the emulator's has_value()-then-star idiom around fixtures);
+#    false positives in bulk.
+#  - modernize-use-trailing-return-type: style churn with no defect class.
+#  - misc-non-private-member-variables-in-classes: serialized aggregates
+#    (model/, emu world fixtures) ARE their fields (#8).
+#  - cppcoreguidelines-pro-type-vararg: every hit is a call into the Lua C API
+#    (luaL_error / lua_pushfstring — vararg by that boundary's contract) or the
+#    signal-safe crash reporter's snprintf; no first-party printf-style API
+#    exists (verified by grep).
+#  - misc-no-recursion: recursive descent over the widget/JSON graph is the
+#    domain's shape (cloneTree, validators, LSP walks); depth is bounded by
+#    the document.
+#  - readability-* stays off wholesale except the two checks below: the tree
+#    predates the gate and wholesale reflow is exactly the churn the
+#    git-clang-format rule exists to prevent.
+Checks: >
+  cppcoreguidelines-*,
+  bugprone-*,
+  performance-*,
+  modernize-*,
+  misc-*,
+  readability-container-size-empty,
+  readability-implicit-bool-conversion,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-owning-memory,
+  -cppcoreguidelines-macro-usage,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-branch-clone,
+  -bugprone-unchecked-optional-access,
+  -modernize-use-trailing-return-type,
+  -misc-non-private-member-variables-in-classes,
+  -cppcoreguidelines-pro-type-vararg,
+  -misc-no-recursion,
+WarningsAsErrors: '*'
+# First-party headers by their place in the tree, not by the name of the
+# checkout directory (a clone under another name used to lose every header
+# diagnostic without a word). Vendored trees have a src/ of their own -- ADS,
+# KSyntaxHighlighting, the LuaJIT copy in the build dir -- hence the exclusion.
+HeaderFilterRegex: '.*/(src|tests)/.*'
+ExcludeHeaderFilterRegex: '.*/(third_party|luajit)/.*'
+CheckOptions:
+  # include-cleaner does not know two conventions this project follows on
+  # purpose, and left alone it fights both: Qt is included by its CamelCase
+  # umbrella (<QObject>, the spelling Qt documents) while the check suggests
+  # the private lowercase <qobject.h>, and the Lua VM is reached through the
+  # C++ wrapper <lua.hpp> while the check names <lua.h> behind it. Ignoring
+  # those two trees keeps the check where it has teeth — STL and first-party
+  # headers — instead of rewriting every include block into private spellings.
+  #
+  # The cross band (tools/run_tidy.sh build-win --built-only) adds a third:
+  # the Win32 API is included by its umbrella <windows.h> -- the only spelling
+  # Microsoft documents -- while the check names the private header behind
+  # every symbol (minwindef.h for DWORD, fileapi.h for CreateFileW, ...) and
+  # then calls <windows.h> itself unused. The pattern is the mingw sysroot's
+  # top-level C headers and its SDK subfolders, and deliberately NOT its c++/
+  # tree: the standard library stays checked on that band too.
+  misc-include-cleaner.IgnoreHeaders: '.*/qt6/.*;.*/luajit/.*;.*/lua\.h;.*/lua\.hpp;.*/rhi/.*;.*/QtCore/.*;.*/QtGui/.*;.*/QtWidgets/.*;.*/QtTest/.*;.*/QtXml/.*;.*/QtNetwork/.*;.*/QtMultimedia/.*;.*/x86_64-w64-mingw32/include/[^/]+\.h;.*/x86_64-w64-mingw32/include/(psdk_inc|sec_api|sdks)/.*'
+  # The unchecked-container-access check already excludes the associative STL
+  # containers by default, because there `operator[]` is insert-or-get and not
+  # an unchecked bounds access. Qt's associative containers are the same shape
+  # (`hash[key] << x` IS the Qt idiom for get-or-create) and simply predate the
+  # check's list — so they join it. Qt's SEQUENCE containers (QList, QString,
+  # QByteArray, QVarLengthArray) stay in: there `operator[]` is a real index.
+  cppcoreguidelines-pro-bounds-avoid-unchecked-container-access.ExcludeClasses: '::std::map;::std::unordered_map;::std::flat_map;::QMap;::QHash;::QMultiMap;::QMultiHash'
+  cppcoreguidelines-narrowing-conversions.PedanticMode: 'true'
+  readability-implicit-bool-conversion.AllowPointerConditions: 'true'
+  bugprone-unused-return-value.AllowCastToVoid: 'true'

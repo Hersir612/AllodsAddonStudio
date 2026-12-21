@@ -1,0 +1,8 @@
+{
+  "avatar": {"name": "Странник", "className": "WARLOCK", "player": true, "health": 0, "maxHealth": 100, "dead": true, "level": 60},
+  "zone": {"mapSysName": "Home"},
+  "maps": {"zonesMaps": [{"sysName": "Home", "modifiers": ["Holiday"]}]},
+  "spells": [{"sysName": "Spell_Shape", "changeForm": "CharacterForm_Shadow", "prepareDurationMs": 0}],
+  "currencies": [{"sysName": "myrrh", "name": "Мирра", "value": 10}],
+  "classMechanics": {"sparkCost": 15, "sparkReturnDelayMs": 1}
+}

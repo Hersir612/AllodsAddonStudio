@@ -1,0 +1,16 @@
+/build/
+/build-*/
+/dist/
+*.user
+*.qsb
+CMakeCache.txt
+CMakeFiles/
+compile_commands.json
+.cache/
+translations/*.qm
+
+# Core dumps
+core.*
+
+# Python bytecode from running the generators in scripts/.
+__pycache__/

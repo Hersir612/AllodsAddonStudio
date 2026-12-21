@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/apidocs">
+        <file>api.json</file>
+        <file>allods_api.lua</file>
+    </qresource>
+</RCC>

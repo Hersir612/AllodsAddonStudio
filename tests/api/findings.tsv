@@ -1,0 +1,534 @@
+enums/GuildBGVeteranBGRole	unsupported	Нет локальной войны за гильдейский аллод с назначением ролей Attacker/Defender.
+enums/MsgGuildAllodAuctionBidResultResult	unsupported	Не найден источник строкового результата торгов за гильдейский аллод. Ставки Доминиона используют другой интерфейс.
+enums/MsgRenameResultResult	unsupported	Нет ответа сервера о переименовании персонажа с причинами отказа из карточки.
+events/AEMarkPointClicked	no-producer-found	Есть настройки области AEMark. Нет обработки щелчка по рельефу и получения GamePosition из него.
+events/AbilitiesElementAdded	no-producer-found	Книга пассивных умений читается из мира. Не найдено уведомление о получении нового умения.
+events/AccountHasDestroyed	no-producer-found	Нет сценария, в котором отключение от сервера уничтожает аккаунт и сохраняет обработчики до уведомления.
+events/ActionFailedExploit	no-producer-found	Модель действий не воспроизводит исполнение эксплойтов и проверку их условий с выдачей sysId и isInNotPredicate.
+events/ActionFailedOther	no-producer-found	Проверки предметов и контекстных действий возвращают отказ локально. Общая причина отказа с sysId и признаком отрицания условия не передаётся.
+events/ActionFailedSpell	no-producer-found	При нехватке маны, неверной цели или другом запрете startCasting возвращает false без уведомления с unitId, spellId и причиной.
+events/ActionPanelElementChanged	no-producer-found	Перепривязка изменяет панель целиком. Изменение состояния уже занятой ячейки не сопровождается отдельным уведомлением с её индексом.
+events/ActionPanelElementEffect	no-producer-found	Подготовка и собственная перезарядка заклинания отражены в книге умений. Эффект не направляется в соответствующие ячейки панели с полем index.
+events/ActionProcessTerminated	no-producer-found	У остановки текущего действия не найдено отдельного уведомления о прерывании процесса.
+events/ActionProgressFreeze	no-producer-found	Таймер применения поддерживает завершение и прерывание. Приостановки с фиксацией progress в миллисекундах нет.
+events/ActionProgressUpdate	no-producer-found	Ход применения отслеживается таймером между началом и завершением. Промежуточное уведомление с progress и name не формируется.
+events/ActionResultSpecialSpell	no-producer-found	В запуске заклинания не выделены особые исходы начала и выпуска снаряда с кодом ENUM_ACTION_RESULT_SPECIAL, исполнителем и целью.
+events/ActiveMountTimeLeftChanged	no-producer-found	Не найдено уведомление о скачке оставшегося времени активного ездового средства.
+events/AddonHealthChanged	no-producer-found	Диагностика аддона доступна хосту. Нет оповещения Lua о нагрузке или снижении производительности.
+events/AddonReducePerfomance	no-producer-found	Диагностика аддона доступна хосту. Нет оповещения Lua о нагрузке или снижении производительности.
+events/AddresseeNotFound	no-producer-found	Отсутствует серверный поиск адресата с кодом неудачной операции.
+events/AfkStateChanged	no-producer-found	Флаг AFK доступен для чтения. Не найдено событие перехода в этот режим и обратно.
+events/AlchemyRecipesChanged	no-producer-found	Результат алхимической реакции проверен отдельно. Получение рецепта или повышение навыка не воспроизводится.
+events/AlchemyScoreChanged	no-producer-found	Результат алхимической реакции проверен отдельно. Получение рецепта или повышение навыка не воспроизводится.
+events/AllodsGoalAdded	no-producer-found	Цели задаются снимком, нет перехода целей в активное состояние с выдачей списка GoalId.
+events/AllodsGoalChanged	no-producer-found	Нет изменения списка целей common.GetAllodsGoals во время сессии.
+events/AllodsGoalCompleted	no-producer-found	Нет перехода целей в завершённое состояние и списка завершённых GoalId.
+events/AstralHubChanged	no-producer-found	Астролябия меняет сектор и сбрасывает inHub. Переход между двумя разными хабами отсутствует.
+events/AstralIslandChanged	no-producer-found	Пребывание на острове задано в снимке, нет высадки и ухода с него.
+events/AstralIslandTimeChanged	no-producer-found	Срок коллапса острова читается из снимка, серверных изменений этого срока нет.
+events/AstralObjectEnabledChanged	no-producer-found	Доступность объекта хаба статична, в ходе сессии нет её переключения.
+events/AstralObjectsChanged	no-producer-found	Нет покадрового пересчёта видимости объектов хаба и списков spawned и despawned.
+events/AstralPoisChanged	no-producer-found	Каталог точек интереса статичен. Смена текущего сектора не обновляет сам каталог.
+events/AstralUnitAggroChanged	no-producer-found	Нет изменения отношения астрального монстра к игроку.
+events/AstralUnitPosChanged	no-producer-found	Координаты астрального монстра читаются из снимка, он не движется.
+events/AstralUnitsChanged	no-producer-found	Нет покадрового учёта появления и исчезновения астральных монстров в зоне аватара.
+events/AstralWreckLootTaken	no-producer-found	Нет операции сбора обломков кораблём с подсчётом подобранных обломков.
+events/AstrolabeInfoChanged	no-producer-found	Прыжок меняет текущий сектор. Список разрешённых направлений астролябии статичен.
+events/AstrolabeSpellChanged	no-producer-found	У астролябии заданы постоянные SpellId, нет смены ресурса заклинания.
+events/AstrolabeSpellEffect	no-producer-found	Астролябия выполняет мгновенный переход, отсутствует фаза применения заклинания с данными эффекта.
+events/AttackResult	no-producer-found	Боевой сценарий не выдаёт документированный код неудачи немагической атаки.
+events/AuctionUpdateResult	no-producer-found	У обновления данных торгов не найден отдельный ответ с кодом результата сервера.
+events/AvatarAddedToFriendList	no-producer-found	social.AddFriend меняет собственный список. Добавление аватара в список другого игрока не моделируется.
+events/AvatarBuffRemovingFailed	no-producer-found	В карточке указан avatar.RemoveBuff. Доступный object.RemoveBuff при запрете снятия эффекта молча отклоняет запрос.
+events/AvatarCreated	no-producer-found	Аватар загружается до регистрации обработчиков. Не найдено уведомление о создании нового игрока с его ObjectId.
+events/AvatarDestinyPointsChanged	no-producer-found	GetDestinyPoints читает total и bonus из начальных данных персонажа. Операции начисления этих очков нет.
+events/AvatarDirChanged	no-producer-found	Нет отслеживания поворота аватара относительно последнего отправленного направления на угол свыше трёх градусов.
+events/AvatarEnterProceduralDungeon	no-producer-found	Сценарии, цели и счёт подземелья заданы в начальном снимке. Нет движка прохождения, меняющего их по действиям игрока.
+events/AvatarExperienceChanged	no-producer-found	Модель хранит опыт персонажа и пороги уровней. Начисление с пересчётом currentExp, extraExp и границ уровня не реализовано.
+events/AvatarFriendAltNameChanged	no-producer-found	В существующей записи друга нельзя сменить имя реморта и получить уведомление с id, name и altName.
+events/AvatarFriendDescriptionChanged	no-producer-found	Описание друга задаётся при создании записи. Редактирования описания с уведомлением по id записи нет.
+events/AvatarFriendIgnoreListsError	no-producer-found	Пустое имя и повторное добавление отклоняются в SocialWorld без передачи обработчику соответствующего sysError.
+events/AvatarFriendInfoChanged	no-producer-found	Сведения о друге заполняются при добавлении. Обновление основных полей существующей записи с её id и именем не воспроизводится.
+events/AvatarFriendLevelChanged	no-producer-found	Уровень копируется в запись друга при добавлении. Изменение уровня персонажа не синхронизируется с этой записью.
+events/AvatarFriendListLoaded	no-producer-found	IsFriendListLoaded всегда возвращает true. Этап загрузки списка с сервера и переход в состояние готовности отсутствуют.
+events/AvatarFriendMoodChanged	no-producer-found	Настроение юнита можно изменить, но обновления настроения в записи списка друзей с её собственным id нет.
+events/AvatarFriendMutualChanged	no-producer-found	Модель хранит локальную запись друга. Изменение взаимности со стороны второго игрока с передачей isMutual не воспроизводится.
+events/AvatarFriendOnlineChanged	no-producer-found	Сетевой статус друга задаётся при загрузке или добавлении. Переходов с изменением isOnline и sysStatus нет.
+events/AvatarFriendSexChanged	no-producer-found	Изменения внешности персонажа не обновляют пол в уже созданной записи списка друзей.
+events/AvatarFriendZoneChanged	no-producer-found	Местоположение друга фиксируется при заполнении записи. При перемещении не обновляется карта друга с передачей mapId.
+events/AvatarIgnoreDescriptionChanged	no-producer-found	Для игнорируемого игрока возможно задать описание при добавлении. Изменить его на месте с уведомлением по id нельзя.
+events/AvatarIgnoreListLoaded	no-producer-found	IsIgnoreListLoaded всегда возвращает true. Отдельного завершения загрузки списка игнорирования с сервера нет.
+events/AvatarItemDropped	no-producer-found	При потере предмета обновляются контейнеры. Для UIState не формируется уведомление с itemObject типа ValuedObject и причиной потери.
+events/AvatarLeaveProceduralDungeon	no-producer-found	Сценарии, цели и счёт подземелья заданы в начальном снимке. Нет движка прохождения, меняющего их по действиям игрока.
+events/AvatarMedalFinished	no-producer-found	Доступны сведения о достижениях и медалях. Переход достижения аватара в выполненное состояние с передачей id не моделируется.
+events/AvatarMoneyDropped	no-producer-found	Списание денег изменяет баланс и вызывает AvatarMoneyChanged. Уведомления UIState о сумме потери и её actionType нет.
+events/AvatarMoneyTakenByGroupmate	no-producer-found	В модели добычи деньги получает сам аватар. Для согруппника предусмотрено получение предмета, но не денежных средств с playerId и суммой.
+events/AvatarPosChanged	no-producer-found	Координаты меняются, в частности при переходе в царство смерти и обратно. Уведомление об изменении позиции аватара не отправляется.
+events/AvatarProgressGained	no-producer-found	Нет общего механизма начисления опыта, репутации и славы с указанием источника, бонуса и нового значения прогресса.
+events/AvatarPsionicChannelChanged	no-producer-found	HasPsionicChannel читает заданный в мире признак доступа. Получение или потеря права на классовый чат во время игры не моделируется.
+events/AvatarPsionicDangerSenseLocated	no-producer-found	Поддержаны псионические контакты. Периодического поиска вражеского игрока способностью DangerSense с расчётом octant и hidden нет.
+events/AvatarPsionicDangerSenseTarget	no-producer-found	Изменение цели юнита не проверяется способностью DangerSense на выбор псионика вражеским игроком.
+events/AvatarPsionicReadThought	no-producer-found	Нет обработки пассивной способности ReadThoughts с получением текста мысли игрока или NPC и его unitId.
+events/AvatarPsionicUnreadableThought	no-producer-found	Не моделируется неудачное чтение мыслей игрока другой фракции с передачей unitId и factionName.
+events/AvatarStalkerCartridgeBeltChanged	no-producer-found	GetStalkerCartridge читает начальное содержимое колчана. Расход и пополнение стрел не меняют эту таблицу.
+events/AvatarStatsCanImproveChanged	no-producer-found	CanImproveInnateStats учитывает зарезервированные очки. Переход через нулевой остаток не вызывает отдельного события доступности распределения.
+events/AvatarTargetRecommended	no-producer-found	Смена цели в модели выполняется напрямую. Серверное предложение выбрать конкретную цель с targetId не предусмотрено.
+events/AvatarTransportChanged	no-producer-found	Ангар отслеживает вызванные корабли. Появление и исчезновение текущего транспорта аватара не сопровождается отдельным уведомлением.
+events/AvatarUnlockAdded	no-producer-found	Список открытых возможностей загружается с персонажем. Выдача новой возможности с unlockId, unlockName и сроком не воспроизводится.
+events/AvatarUnlockChanged	no-producer-found	Сведения о действующих разрешениях доступны по id. Изменения состояния существующего разрешения в ходе сеанса не предусмотрены.
+events/AvatarUnlockRemoved	no-producer-found	Временные разрешения читаются из начальных данных. Истечение срока или отзыв с передачей unlockId и unlockName не реализованы.
+events/AvatarUnlocksChanged	no-producer-found	Список разблокированных возможностей доступен только для чтения. Сводное уведомление о смене набора не формируется.
+events/AvatarUsedObjectChanged	no-producer-found	Завершение использования устройства сбрасывает активное устройство. Изменение isActive и типа устройства не передаётся обработчикам аватара.
+events/AvatarWillBeRemoved	no-producer-found	mission.Logout меняет флаг выхода. Отложенный выход из миссии во время боя с ежесекундным обратным отсчётом delay не моделируется.
+events/BattlegroundCheckpointAdded	no-producer-found	Эмулятор меняет состояние существующих точек, состав списка контрольных точек неизменен.
+events/BattlegroundCheckpointRemoved	no-producer-found	Эмулятор меняет состояние существующих точек, состав списка контрольных точек неизменен.
+events/BeamCannonShotStarted	no-producer-found	Нет источника тиков лучемёта с результатами попаданий.
+events/BestFriendTeleportSpellChanged	no-producer-found	Не найден жизненный цикл телепорта к побратиму с изменением состояния и началом эффекта.
+events/BestFriendTeleportSpellEffect	no-producer-found	Не найден жизненный цикл телепорта к побратиму с изменением состояния и началом эффекта.
+events/BillingInfoBonusChanged	no-producer-found	Нет потока обновлений платёжных бонусов.
+events/BonusPoolChanged	no-producer-found	Бонусы развития заданы при загрузке мира. Изменение состава или размера бонусов не вызывает проверяемого уведомления.
+events/BonusPoolsChanged	no-producer-found	Бонусы развития заданы при загрузке мира. Изменение состава или размера бонусов не вызывает проверяемого уведомления.
+events/BrowserDownloadLink	no-producer-found	Не найден источник переходов по ссылкам WidgetBrowser с разделением загрузок и внешних адресов.
+events/BrowserExternalLink	no-producer-found	Не найден источник переходов по ссылкам WidgetBrowser с разделением загрузок и внешних адресов.
+events/BulletinBoardOperationInProgressChanged	no-producer-found	Доска объявлений представлена снимком. Нет потока изменений записей и состояния обработки заявок.
+events/BulletinBoardPostAdded	no-producer-found	Доска объявлений представлена снимком. Нет потока изменений записей и состояния обработки заявок.
+events/BulletinBoardPostChanged	no-producer-found	Доска объявлений представлена снимком. Нет потока изменений записей и состояния обработки заявок.
+events/CameraDirectionChanged	no-producer-found	Поворот игровой камеры не порождает уведомлений об изменении yaw.
+events/CannonShotFinished	no-producer-found	Не моделируется полёт снаряда и момент окончания полёта.
+events/CannonShotPreparationStarted	no-producer-found	Нет запуска подготовки выстрела устройства и длительности подготовки.
+events/CannonShotStarted	no-producer-found	Нет начала выстрела устройства с результатом попадания или промаха.
+events/CannonTargetChange	no-producer-found	Нет динамического пересчёта цели активного прицела.
+events/CannotAttachWidget3D	no-producer-found	Для неудачной привязки Widget3D не найдено уведомление с идентификатором объекта.
+events/CantLeaveGameInCombat	no-producer-found	QuitGame регистрирует вызов. Сценарий отказа при выходе в бою отсутствует.
+events/CantLootDisappearedLootBag	no-producer-found	Нет конкурирующего игрока, который заберёт добычу между выбором объекта и получением предметов.
+events/CantSendChatByDelay	no-producer-found	Нет серверного ограничения частоты сообщений и ответов об отклонении или запрете отправки.
+events/ChangeRoomCharacterSceneCameraReady	partial	Проверен маршрут без задержки. Нет расчёта времени движения и отложенного завершения 3D-маршрута.
+events/ChangeRoomStarted	no-producer-found	Нет инициатора открытия парикмахерской. Применение нового облика не должно повторно открывать окно.
+events/ChangeRoomZoomTriggerChanged	partial	Проверено переключение масштаба. При появлении и удалении персонажа изменение доступности масштаба пока не объявляется.
+events/ChatAvatarMuted	no-producer-found	Нет серверного ограничения частоты сообщений и ответов об отклонении или запрете отправки.
+events/ChatMessage	partial	Проверены время доставки, автор и адресат эха. Вес спама фиксирован, ограничения турниров не моделируются.
+events/ChatMessageIsFlood	no-producer-found	Нет серверного ограничения частоты сообщений и ответов об отклонении или запрете отправки.
+events/ChatMessageRejected	no-producer-found	Нет серверного ограничения частоты сообщений и ответов об отклонении или запрете отправки.
+events/ChatMessageWithObjects	no-producer-found	Нет источника входящих сообщений игрового чата с данными отправителя и вложенными объектами.
+events/ChatNamedError	no-producer-found	Нет серверных ответов об ошибках подключения к именованным каналам.
+events/ChatSentToAlt	no-producer-found	Нет маршрутизации личной переписки между персонажами аккаунта.
+events/CheckroomItemAdded	no-producer-found	Экипировка меняет состояние вещей, коллекция заранее фиксирована и не пополняется.
+events/ChestLooterChanged	no-producer-found	Не найдена модель изменения состояния устройства для сбора сундуков.
+events/ClientImageHideAll	no-producer-found	Нет показа клиентского 2D-изображения по серверной команде с последующим скрытием.
+events/ClientImageShow	no-producer-found	Нет показа клиентского 2D-изображения по серверной команде с последующим скрытием.
+events/ConditionEvent	no-producer-found	Чтение условий не воспроизводит уведомление подписчика при изменении результата.
+events/ContainerItemEffect	no-producer-found	Смена содержимого контейнера не проверяет запуск эффекта на элементе.
+events/ContextActionPointStarted	no-producer-found	Нет команды на начало отслеживания точки контекстного действия.
+events/CrosshairTargetPosChanged	no-producer-found	Не найдено обновление координат прицела игровой камеры.
+events/CurrenciesChanged	no-producer-found	Изменения баланса проверены отдельно. Не найдено обновление состава доступных персонажу валют.
+events/CurrencyExchangeFinished	no-producer-found	Расчёт обмена использует параметры мира. Нет цикла серверного обмена с началом, обновлением условий и завершением.
+events/CurrencyExchangeInfoChanged	no-producer-found	Расчёт обмена использует параметры мира. Нет цикла серверного обмена с началом, обновлением условий и завершением.
+events/CurrencyExchangeStarted	no-producer-found	Расчёт обмена использует параметры мира. Нет цикла серверного обмена с началом, обновлением условий и завершением.
+events/CurrencyNotEnough	no-producer-found	Для покупки без достаточной суммы не найдено уведомление с указанием валюты.
+events/CustomEmote	no-producer-found	Отсутствует входящий поток текстовых эмоций от других игроков.
+events/CustomizationActiveSlotChanged	no-producer-found	Фикстура задаёт активный слот и режим заранее. Меняется только содержимое слота.
+events/CustomizationStateChanged	no-producer-found	Фикстура задаёт активный слот и режим заранее. Меняется только содержимое слота.
+events/DangeonChoiceFinished	no-producer-found	Данные личных приключений доступны из снимка мира. Нет начала и окончания сеанса выбора цели для нападения.
+events/DangeonChoiceStarted	no-producer-found	Данные личных приключений доступны из снимка мира. Нет начала и окончания сеанса выбора цели для нападения.
+events/DefaultSpellChanged	no-producer-found	Для способности вне книги заклинаний не найдено отдельное уведомление о состоянии или начале эффекта.
+events/DefaultSpellEffect	no-producer-found	Для способности вне книги заклинаний не найдено отдельное уведомление о состоянии или начале эффекта.
+events/DeviceActionEffectivenessChanged	no-producer-found	Для действий устройства задана доступность, нет отдельного расчёта изменяемой эффективности действия.
+events/DeviceCooldownFinished	no-producer-found	Время восстановления устройства задано снимком, таймер по каждому действию не исполняется.
+events/DeviceCooldownStarted	no-producer-found	Нет запуска таймера восстановления конкретного действия используемого устройства.
+events/DeviceCooldownsEnableChanged	no-producer-found	Доступность действий задана в снимке, выбор активного действия её не меняет.
+events/DeviceDeadChanged	no-producer-found	Отсутствует смена готовности устройства на состояние «уже использовано».
+events/DeviceHealReceivedUpdate	no-producer-found	Исходное восстановление доступно. Нет последующего уточнения данных источника и цели с наследованием фильтра.
+events/DeviceOfflineChanged	no-producer-found	Не моделируется включение и отключение используемого устройства.
+events/DeviceOfflineReason	no-producer-found	Отсутствует отключение используемого устройства с причиной sysReason.
+events/DeviceRelatedQuestsChanged	no-producer-found	Связи устройства с заданиями заданы снимком, нет операции изменения этих связей.
+events/DeviceZeroSpeed	no-producer-found	Нет обработки попытки поворота руля при нулевой скорости корабля.
+events/DevicesChanged	no-producer-found	Нет покадрового пересчёта списка устройств при входе и выходе из зоны действия.
+events/DiceCraftRecipesChanged	no-producer-found	Список рецептов берётся из начальных данных. Не найдено уведомление об изменении доступных рецептов.
+events/DisassemblingResult	no-producer-found	Не найдено уведомление с результатом разборки предмета и кодом ошибки.
+events/DisbandGuildRequest	no-producer-found	Отсутствуют роспуск гильдии и запрос подтверждения от сервера.
+events/Disconnect	no-producer-found	Нет сетевой сессии, которую можно разорвать с получением причины отключения.
+events/DoWarp	no-producer-found	Не найден переход в состояние варпа с указанными параметрами.
+events/DominationObjectiveAdded	no-producer-found	Модель хранит снимок целей Доминиона. Отсутствуют захват цели, движение наблюдателя и серверные обновления целей.
+events/DominationObjectiveObserverDisabled	no-producer-found	Модель хранит снимок целей Доминиона. Отсутствуют захват цели, движение наблюдателя и серверные обновления целей.
+events/DominationObjectiveOwnerChanged	no-producer-found	Модель хранит снимок целей Доминиона. Отсутствуют захват цели, движение наблюдателя и серверные обновления целей.
+events/DominationObjectiveProgressChanged	no-producer-found	Модель хранит снимок целей Доминиона. Отсутствуют захват цели, движение наблюдателя и серверные обновления целей.
+events/DominationObjectiveProgressToCaptureChanged	no-producer-found	Модель хранит снимок целей Доминиона. Отсутствуют захват цели, движение наблюдателя и серверные обновления целей.
+events/DominationObjectiveRadiusChanged	no-producer-found	Модель хранит снимок целей Доминиона. Отсутствуют захват цели, движение наблюдателя и серверные обновления целей.
+events/DominationObjectiveRemoved	no-producer-found	Модель хранит снимок целей Доминиона. Отсутствуют захват цели, движение наблюдателя и серверные обновления целей.
+events/DominationObjectiveStateChanged	no-producer-found	Модель хранит снимок целей Доминиона. Отсутствуют захват цели, движение наблюдателя и серверные обновления целей.
+events/DominationObjectiveTeamChanged	no-producer-found	Модель хранит снимок целей Доминиона. Отсутствуют захват цели, движение наблюдателя и серверные обновления целей.
+events/DominationObjectiveTimeSwitchedChanged	no-producer-found	Модель хранит снимок целей Доминиона. Отсутствуют захват цели, движение наблюдателя и серверные обновления целей.
+events/DominationObjectiveTimeToCaptureChanged	no-producer-found	Модель хранит снимок целей Доминиона. Отсутствуют захват цели, движение наблюдателя и серверные обновления целей.
+events/EmotesChanged	no-producer-found	Эмоции доступны из начального списка, изменение доступных эмоций не воспроизведено.
+events/EndureBarrierDamage	no-producer-found	Смена и истечение барьеров паладина проверены отдельно. Для применения конкретной способности не найдено уведомление с величиной урона.
+events/EquipmentDressEnableChanged	no-producer-found	При смене ритуального набора меняется только выбранный комплект. Нет события выдачи доступа к контейнеру с unitId и type.
+events/ErrorGameCenterRequest	no-producer-found	Нет связи с игровым центром для воспроизведения ответа об ошибке запроса.
+events/FamilyCreated	no-producer-found	Состав семьи и опыт её умений задаются фикстурой. Нет событий регистрации брака, расторжения и развития способностей.
+events/FamilyDestroyed	no-producer-found	Состав семьи и опыт её умений задаются фикстурой. Нет событий регистрации брака, расторжения и развития способностей.
+events/FamilySpellExperienceChanged	no-producer-found	Состав семьи и опыт её умений задаются фикстурой. Нет событий регистрации брака, расторжения и развития способностей.
+events/FamilySpellsChanged	no-producer-found	Состав семьи и опыт её умений задаются фикстурой. Нет событий регистрации брака, расторжения и развития способностей.
+events/FatalityPhraseResult	no-producer-found	Фраза сохраняется в состоянии персонажа, проверка и ответ сервера не воспроизводятся.
+events/ForagingFailed	no-producer-found	Для неудачного сбора ресурсов не найдено уведомление с причиной.
+events/ForgeCraftDialog	no-producer-found	Операции верстака проверяются при заданном состоянии. Нет запроса открытия диалога при начале работы.
+events/FpsRangeChanged	no-producer-found	Частота кадров и полноэкранный режим окна игрового клиента не моделируются.
+events/FullscreenChanged	no-producer-found	Частота кадров и полноэкранный режим окна игрового клиента не моделируются.
+events/GameItemCursedChanged	no-producer-found	Не найдено снятие или наложение проклятия с уведомлением о состоянии предмета.
+events/GeneralError	no-producer-found	Нет общего канала ошибок игрового сервера.
+events/GlobalCooldown	no-producer-found	Не найдено уведомление о смене общего времени восстановления умений.
+events/GlobalNotice	no-producer-found	Нет источника глобальных объявлений игрового сервера.
+events/GlobalRatesChanged	no-producer-found	Общие коэффициенты берутся из описания мира. Изменение их сервером не воспроизведено.
+events/GroupAcceptError	no-producer-found	Принятие приглашения завершает его локально. Нет отказа при попытке вступления в группу после согласия игрока.
+events/GroupDecline	no-producer-found	Исходящее приглашение сохраняется локально. От второго игрока не поступает прямой отказ с именем declinerName.
+events/GroupDeclineBusy	no-producer-found	Модель не проверяет занятость приглашённого игрока и не возвращает declinerName при отказе по этой причине.
+events/GroupDeclineIgnored	no-producer-found	В модели нет списка игнорирования на стороне приглашённого игрока и отказа с его именем.
+events/GuildAllodAttackFailed	no-producer-found	Нет жизненного цикла гильдейского аллода с захватом и телепортацией.
+events/GuildAllodAttackSuccessful	no-producer-found	Нет жизненного цикла гильдейского аллода с захватом и телепортацией.
+events/GuildAllodOwnerChanged	no-producer-found	Нет жизненного цикла гильдейского аллода с захватом и телепортацией.
+events/GuildAllodTeleportCooldownFinished	no-producer-found	Нет жизненного цикла гильдейского аллода с захватом и телепортацией.
+events/GuildAllodTeleportCooldownStarted	no-producer-found	Нет жизненного цикла гильдейского аллода с захватом и телепортацией.
+events/GuildAuthorityChanged	no-producer-found	Сезон, авторитет, лояльность и уровень загружены из фикстуры без серверных начислений и пересчёта.
+events/GuildBossExperienceChanged	no-producer-found	Создание босса доступно. Серверные изменения уровня, заданий и снаряжения босса не моделируются.
+events/GuildBossGearScoreChanged	no-producer-found	Создание босса доступно. Серверные изменения уровня, заданий и снаряжения босса не моделируются.
+events/GuildBossQuestsChanged	no-producer-found	Создание босса доступно. Серверные изменения уровня, заданий и снаряжения босса не моделируются.
+events/GuildBossQuestsStatusChanged	no-producer-found	Создание босса доступно. Серверные изменения уровня, заданий и снаряжения босса не моделируются.
+events/GuildBossStateChanged	no-producer-found	Создание босса доступно. Серверные изменения уровня, заданий и снаряжения босса не моделируются.
+events/GuildBuffAdded	no-producer-found	Состав гильдейских эффектов задан при загрузке, нет выдачи или снятия эффекта.
+events/GuildBuffsChanged	no-producer-found	Состав гильдейских эффектов задан при загрузке, нет выдачи или снятия эффекта.
+events/GuildCantAccept	no-producer-found	Нет второго клиента, отправляющего приглашение либо специфический ответ на него. Начальное приглашение не доказывает доставку события.
+events/GuildCurrenciesChanged	no-producer-found	Фикстура хранилища статична, серверных операций с балансом, выдачей предметов и обновлением истории нет.
+events/GuildDeclineBusy	no-producer-found	Нет второго клиента, отправляющего приглашение либо специфический ответ на него. Начальное приглашение не доказывает доставку события.
+events/GuildDeclineIgnored	no-producer-found	Нет второго клиента, отправляющего приглашение либо специфический ответ на него. Начальное приглашение не доказывает доставку события.
+events/GuildDisappeared	no-producer-found	Нет серверных изменений состава и статуса участников либо списка гильдий и их руководителей.
+events/GuildEnableProgressRequest	delivery-only	Обработчик ответа протестирован на входящем запросе QtTest. Источник запроса о включении прогресса отсутствует.
+events/GuildHallExperienceChanged	no-producer-found	Создание оплота доступно. Изменения опыта, дневного лимита и заданий оплота не моделируются.
+events/GuildHallExperienceDailyChanged	no-producer-found	Создание оплота доступно. Изменения опыта, дневного лимита и заданий оплота не моделируются.
+events/GuildHallQuestsChanged	no-producer-found	Создание оплота доступно. Изменения опыта, дневного лимита и заданий оплота не моделируются.
+events/GuildHallQuestsStatusChanged	no-producer-found	Создание оплота доступно. Изменения опыта, дневного лимита и заданий оплота не моделируются.
+events/GuildInvite	no-producer-found	Нет второго клиента, отправляющего приглашение либо специфический ответ на него. Начальное приглашение не доказывает доставку события.
+events/GuildItemsHistoryChanged	no-producer-found	Фикстура хранилища статична, серверных операций с балансом, выдачей предметов и обновлением истории нет.
+events/GuildItemsOperationResult	no-producer-found	Фикстура хранилища статична, серверных операций с балансом, выдачей предметов и обновлением истории нет.
+events/GuildLeaderChanged	no-producer-found	Нет серверных изменений состава и статуса участников либо списка гильдий и их руководителей.
+events/GuildLevelChanged	no-producer-found	Сезон, авторитет, лояльность и уровень загружены из фикстуры без серверных начислений и пересчёта.
+events/GuildListChanged	no-producer-found	Нет серверных изменений состава и статуса участников либо списка гильдий и их руководителей.
+events/GuildMemberAdded	no-producer-found	Нет серверных изменений состава и статуса участников либо списка гильдий и их руководителей.
+events/GuildMemberAuthorityChanged	no-producer-found	Сезон, авторитет, лояльность и уровень загружены из фикстуры без серверных начислений и пересчёта.
+events/GuildMemberDayAuthorityChanged	no-producer-found	Сезон, авторитет, лояльность и уровень загружены из фикстуры без серверных начислений и пересчёта.
+events/GuildMemberKicked	no-producer-found	Нет серверных изменений состава и статуса участников либо списка гильдий и их руководителей.
+events/GuildMemberLoayaltyChanged	no-producer-found	Сезон, авторитет, лояльность и уровень загружены из фикстуры без серверных начислений и пересчёта.
+events/GuildMemberMonthAuthorityChanged	no-producer-found	Сезон, авторитет, лояльность и уровень загружены из фикстуры без серверных начислений и пересчёта.
+events/GuildMemberOnlineStatusChanged	no-producer-found	Нет серверных изменений состава и статуса участников либо списка гильдий и их руководителей.
+events/GuildMemberRemoved	no-producer-found	Нет серверных изменений состава и статуса участников либо списка гильдий и их руководителей.
+events/GuildMemberSymbolics	no-producer-found	Нет редактирования символики гильдии с репликацией на её членов.
+events/GuildMemberWeekAuthorityChanged	no-producer-found	Сезон, авторитет, лояльность и уровень загружены из фикстуры без серверных начислений и пересчёта.
+events/GuildMonthAuthorityChanged	no-producer-found	Сезон, авторитет, лояльность и уровень загружены из фикстуры без серверных начислений и пересчёта.
+events/GuildSeasonAuthorityBonusPoolChanged	no-producer-found	Сезон, авторитет, лояльность и уровень загружены из фикстуры без серверных начислений и пересчёта.
+events/GuildSeasonAuthorityChanged	no-producer-found	Сезон, авторитет, лояльность и уровень загружены из фикстуры без серверных начислений и пересчёта.
+events/GuildSeasonLevelChanged	no-producer-found	Сезон, авторитет, лояльность и уровень загружены из фикстуры без серверных начислений и пересчёта.
+events/GuildSeasonSecureAuthorityChanged	no-producer-found	Сезон, авторитет, лояльность и уровень загружены из фикстуры без серверных начислений и пересчёта.
+events/GuildSymbolicsChanged	no-producer-found	Нет редактирования символики гильдии с репликацией на её членов.
+events/GuildTextureChanged	no-producer-found	Нет редактирования символики гильдии с репликацией на её членов.
+events/GuildUnlockedLevelChanged	no-producer-found	Сезон, авторитет, лояльность и уровень загружены из фикстуры без серверных начислений и пересчёта.
+events/HangarRepairQuestion	no-producer-found	Реализован ответ на запрос ремонта. Нет источника запроса с расчётом тиков, цен и ресурсов.
+events/HangarSlotDevicesReceived	no-producer-found	Режим замены и варианты устройств заданы заранее. Нет запроса слота с последующим получением списка.
+events/HangarSpellChanged	no-producer-found	Для операций ангара доступны постоянные SpellId, нет изменения состояния заклинаний.
+events/HangarSpellEffect	no-producer-found	Операции ангара выполняются сразу. Нет фазы применения заклинания с полями эффекта.
+events/HealAbsorbPoolAppeared	no-producer-found	Пул поглощения лечения берётся из начальных данных. Во время боя пул не создаётся и уведомление с unitId не возникает.
+events/HealAbsorbPoolChanged	no-producer-found	Лечение не пересчитывает пул поглощения. Отсутствует обновление с unitId и новым значением healAbsorb.
+events/HealAbsorbPoolDisappeared	no-producer-found	Модель не исчерпывает и не снимает пул поглощения лечения у юнита, поэтому нет события с unitId.
+events/HearthStoneCooldownFinished	no-producer-found	GetHearthStoneCooldown всегда возвращает нулевой остаток. Таймера, который мог бы завершиться, нет.
+events/HearthStoneCooldownStarted	no-producer-found	Использование камня вызывает уведомление о смене зоны. Перезарядка с duration и remaining не запускается.
+events/HearthStoneCreated	no-producer-found	Наличие камня задаёт флаг hasHearthStone в исходном мире. Выдача камня во время сеанса не предусмотрена.
+events/HearthStoneDestroyed	no-producer-found	Утрата камня в ходе игры не меняет заданный флаг hasHearthStone. Использование камня не моделирует уничтожение.
+events/HearthStoneLocatorChanged	no-producer-found	У перемещения через камень нет отдельной проверки смены локатора.
+events/HiddenCurrencyValueChanged	no-producer-found	Обновление обычной валюты не проверяет изменение скрытого баланса.
+events/ImeSelectFinished	no-producer-found	Путь ввода в эмуляторе не воспроизводит начало и окончание выбора кандидата IME.
+events/ImeSelectStarted	no-producer-found	Путь ввода в эмуляторе не воспроизводит начало и окончание выбора кандидата IME.
+events/IngameUnderCursorChanged	no-producer-found	Обрабатывается наведение на интерфейс. Не найден источник изменения игрового объекта под курсором.
+events/InspectMountChanged	no-producer-found	Сеанс осмотра не включает поток обновлений маунта и навыков осматриваемого игрока.
+events/InspectSkillChanged	no-producer-found	Сеанс осмотра не включает поток обновлений маунта и навыков осматриваемого игрока.
+events/InterfaceToggle	no-producer-found	Нет проверки уведомления при переключении видимости игрового интерфейса целиком.
+events/InventoryGemsChanged	no-producer-found	Изменения контейнера ITEM_CONT_GEMS не вызывают уведомления об обновлении самоцветов в дереве талантов души.
+events/InventoryGemsSlotAdded	no-producer-found	Развитие талантов души не создаёт новый слот самоцвета с передачей его индекса.
+events/InventoryGemsSlotRemoved	no-producer-found	В модели талантов души нет удаления слота самоцвета с передачей его индекса.
+events/InventoryOverflowChanged	no-producer-found	Перемещения в ITEM_CONT_INVENTORY_OVERFLOW проходят через общую логику контейнеров без отдельного уведомления об изменении переполненной сумки.
+events/InventoryOverflowSlotAdded	no-producer-found	Контейнер переполнения имеет заданный размер. Появление нового слота с динамическим индексом не моделируется.
+events/InventoryOverflowSlotRemoved	no-producer-found	Освобождение места в контейнере не удаляет сам слот переполненной сумки и не передаёт его индекс.
+events/InventorySizeChanged	no-producer-found	Размер основной сумки задаётся в описании мира. Перемещения меняют заполнение, но не ёмкость инвентаря.
+events/InventorySlotChanged	no-producer-found	ArrangeContainerItems отправляет общее InventoryChanged. Наблюдавшаяся на клиенте 18.0 рассылка с tabIndex, slotIndex и itemId для каждого предмета сумки не воспроизведена.
+events/IslandDeathLimitChanged	no-producer-found	Нет счётчика смертей на острове с динамическим обновлением лимита.
+events/ItemDisabled	no-producer-found	Запрет использования или экипировки предмета обрабатывается проверками доступности. Для отказа не передаётся отдельное уведомление с itemId.
+events/ItemMoved	no-producer-found	MoveItem и MoveSlotItem уведомляют об изменениях слотов. Единого подтверждения успешного переноса с itemId и парой контейнеров from и to нет.
+events/ItemRelatedQuestsChanged	no-producer-found	RequestQuestsForItem возвращает результат через ItemQuestsReceived. Изменение набора связанных с предметом заданий не отслеживается.
+events/ItemsExchangeDeclineIgnored	no-producer-found	Обмен не проверяет отклонение предложения из-за списка игнорирования на другой стороне.
+events/LfgDepartAvailableChanged	no-producer-found	Доступность направлений и счётчики посещений неизменны. Переход на карту и новая запись о посещении не моделируются.
+events/LfgDestinationAvailableChanged	no-producer-found	Доступность направлений и счётчики посещений неизменны. Переход на карту и новая запись о посещении не моделируются.
+events/LfgDestinationVisitsChanged	no-producer-found	Доступность направлений и счётчики посещений неизменны. Переход на карту и новая запись о посещении не моделируются.
+events/LfgVote	partial	Проверены сценарий голосования, роли и отложенный ответ. Серверный подбор участников не моделируется.
+events/LfgVoteTerminate	partial	Проверены отмена и истечение срока голосования. Остальные участники очереди не голосуют самостоятельно.
+events/LobbyClientMessage	no-producer-found	Нет отдельной сессии лобби с доставкой сообщений.
+events/LocaleChanged	no-producer-found	Ввод клавиш не воспроизводит смену системной раскладки клавиатуры.
+events/LootChestCaptured	no-producer-found	Навигатор отображает названия сундуков. Доставка чужого сундука в свою сокровищницу с передачей playerId и isEnemyChest не моделируется.
+events/LootChestDropped	no-producer-found	Корабельный сундук не закрепляется за несущим его игроком. Бросок сундука на палубу не воспроизводится.
+events/LootChestReturned	no-producer-found	Нет учёта принадлежности корабельного сундука и возврата его игроком в исходную сокровищницу.
+events/LootChestTaken	no-producer-found	Модель корабля не обрабатывает поднятие сундука с палубы с определением игрока и принадлежности сундука.
+events/LootMark	no-producer-found	Появление и исчезновение добычи сообщаются по lootBagId. Отдельная метка на погибшем юните с unitId и enabled не формируется.
+events/LotteryEnd	no-producer-found	Данные лотереи заданы в мире. Не найден источник смены этапа и окончания розыгрыша.
+events/LotteryStateChanged	no-producer-found	Данные лотереи заданы в мире. Не найден источник смены этапа и окончания розыгрыша.
+events/MWarFlagCostsChanged	no-producer-found	Параметры флагов и рейтинг гильдий заданы в снимке. Нет перерасчёта цен и рейтинга в ходе боя.
+events/MWarRatingProgressChanged	no-producer-found	Параметры флагов и рейтинг гильдий заданы в снимке. Нет перерасчёта цен и рейтинга в ходе боя.
+events/MailCreateResult	no-producer-found	Отправка почты не воспроизводит ответ сервера с результатом создания письма.
+events/MailboxNewMailArrived	no-producer-found	Операции с текущим почтовым ящиком не проверяют входящие изменения списка писем и признака непрочитанной почты.
+events/MailboxNewUnreadMessage	no-producer-found	Операции с текущим почтовым ящиком не проверяют входящие изменения списка писем и признака непрочитанной почты.
+events/MailsChanged	no-producer-found	Операции с текущим почтовым ящиком не проверяют входящие изменения списка писем и признака непрочитанной почты.
+events/MapChannelsInfoChanged	no-producer-found	Состояние каналов карты берётся из снимка, нет перерасчёта их состояния.
+events/MapInstanceFull	no-producer-found	Нет проверки заполненности экземпляра карты с отказом во входе и названием карты.
+events/MapInstanceKickTimerFinished	no-producer-found	Нет действующего таймера до принудительного выхода из экземпляра карты.
+events/MapInstanceKickTimerStarted	no-producer-found	Нет запуска обратного отсчёта перед принудительным выходом из экземпляра карты.
+events/MatchMakingAutoDepartTimeChanged	no-producer-found	Нет предложения телепортации, отказа от него и серверного отсчёта до автоматической отправки.
+events/MatchMakingEventAdded	no-producer-found	Каталог активностей неизменен. Нет серверных изменений доступности, бонусов, состава каталога и счётчиков посещения.
+events/MatchMakingEventAvailabilityChanged	no-producer-found	Каталог активностей неизменен. Нет серверных изменений доступности, бонусов, состава каталога и счётчиков посещения.
+events/MatchMakingEventDoubleBonusChanged	no-producer-found	Каталог активностей неизменен. Нет серверных изменений доступности, бонусов, состава каталога и счётчиков посещения.
+events/MatchMakingEventProgressMembersChanged	no-producer-found	Эмулятор обновляет счёт и длительность боя, но не смену раундов, состава участников или выгрузку сводки.
+events/MatchMakingEventProgressRemoved	no-producer-found	Эмулятор обновляет счёт и длительность боя, но не смену раундов, состава участников или выгрузку сводки.
+events/MatchMakingEventProgressRoundsChanged	no-producer-found	Эмулятор обновляет счёт и длительность боя, но не смену раундов, состава участников или выгрузку сводки.
+events/MatchMakingEventQueueAdded	no-producer-found	Доступен выход из имеющейся очереди. Серверного создания новых очередей, массового снятия и расчёта времени ожидания нет.
+events/MatchMakingEventQueuesRemoved	no-producer-found	Доступен выход из имеющейся очереди. Серверного создания новых очередей, массового снятия и расчёта времени ожидания нет.
+events/MatchMakingEventRemoved	no-producer-found	Каталог активностей неизменен. Нет серверных изменений доступности, бонусов, состава каталога и счётчиков посещения.
+events/MatchMakingEventTeleportReject	no-producer-found	Нет предложения телепортации, отказа от него и серверного отсчёта до автоматической отправки.
+events/MatchMakingEventTeleportRequest	no-producer-found	Нет предложения телепортации, отказа от него и серверного отсчёта до автоматической отправки.
+events/MatchMakingEventVisitsChanged	partial	Сценарий меняет счётчик посещений и уведомляет подписчика. Автоматический недельный сброс не моделируется.
+events/MatchMakingEventsAvailabilityChanged	partial	Сценарий меняет доступность и уведомляет аддон. Условия доступности задаёт автор теста.
+events/MatchMakingJoinTimeChanged	no-producer-found	Доступен выход из имеющейся очереди. Серверного создания новых очередей, массового снятия и расчёта времени ожидания нет.
+events/MedalAdded	no-producer-found	Достижения читаются из описания персонажа. Не найден поток изменений состава и прогресса медалей.
+events/MedalProgressChanged	no-producer-found	Достижения читаются из описания персонажа. Не найден поток изменений состава и прогресса медалей.
+events/MedalRemoved	no-producer-found	Достижения читаются из описания персонажа. Не найден поток изменений состава и прогресса медалей.
+events/MedalsChanged	no-producer-found	Достижения читаются из описания персонажа. Не найден поток изменений состава и прогресса медалей.
+events/MemberMedalFinished	no-producer-found	Нет источника получения достижения другим участником группы.
+events/MentorApprenticeAdded	no-producer-found	Нет серверного назначения наставника, начисления наград и обновлений сроков наставничества.
+events/MentorApprenticeRewardChanged	no-producer-found	Нет серверного назначения наставника, начисления наград и обновлений сроков наставничества.
+events/MentorChanged	no-producer-found	Нет серверного назначения наставника, начисления наград и обновлений сроков наставничества.
+events/MentorCooldownsChanged	no-producer-found	Нет серверного назначения наставника, начисления наград и обновлений сроков наставничества.
+events/MentorInfoChanged	no-producer-found	Нет серверного назначения наставника, начисления наград и обновлений сроков наставничества.
+events/MetaDialog	no-producer-found	ShowMetaUpgradeDialog записывает состояние уже открытого окна. Внешнее начало улучшения с запросом показать диалог не воспроизводится.
+events/MetaUpgradeBreak	no-producer-found	Флаг показа окна меняется самим скриптом. Принудительного прерывания улучшения с требованием закрыть окно нет.
+events/MetaUpgradeResult	no-producer-found	UpgradeMetaItem проверяет сочетание предметов и оповещает инвентарь. Итоговый предмет, прирост улучшения и исход случайной попытки не вычисляются.
+events/MissionInitialized	no-producer-found	Загрузка тестового мира не воспроизводит этапы инициализации игровой миссии.
+events/MissionLoadingProgress	no-producer-found	Загрузка тестового мира не воспроизводит этапы инициализации игровой миссии.
+events/MissionRuleAdded	no-producer-found	Правила текущей миссии заданы в снимке, динамические изменения правил и счётчиков не воспроизводятся.
+events/MissionRuleChanged	no-producer-found	Правила текущей миссии заданы в снимке, динамические изменения правил и счётчиков не воспроизводятся.
+events/MissionRuleCounterChanged	no-producer-found	Правила текущей миссии заданы в снимке, динамические изменения правил и счётчиков не воспроизводятся.
+events/MissionRuleRemoved	no-producer-found	Правила текущей миссии заданы в снимке, динамические изменения правил и счётчиков не воспроизводятся.
+events/MissionRulesChanged	no-producer-found	Правила текущей миссии заданы в снимке, динамические изменения правил и счётчиков не воспроизводятся.
+events/MobActionProgressFreeze	no-producer-found	У действий моба есть начало и завершение. Пауза с сохранением progress в миллисекундах не реализована.
+events/MobEvaded	no-producer-found	У мобов нет перехода в состояние ухода от боя с возвратом к исходной позиции и оповещением по unitId.
+events/MobRelatedGoalsChanged	no-producer-found	В сценариях подземелий отсутствует динамическая привязка целей к мобам и уведомление о смене списка по unitId.
+events/MobRelatedQuestsChanged	no-producer-found	Журнал меняется при приёме и сдаче заданий, но система не сопоставляет прежний и новый список заданий для каждого моба.
+events/MoveByClickChanged	no-producer-found	Не найден отдельный сигнал об изменении режима перемещения кликом.
+events/MutationZoneMapModifiersChanged	no-producer-found	У карты нет сценария смены мутации или численности игроков в её зоне.
+events/MutationZonePopulationChanged	no-producer-found	У карты нет сценария смены мутации или численности игроков в её зоне.
+events/NavigateEnabledChanged	no-producer-found	Не найдено переключение доступности навигации с уведомлением о новом состоянии.
+events/NavigationScanerHubPveInfo	no-producer-found	Нет получения результатов сканирования астральных объектов хаба.
+events/NavigationScanerHubPvpInfo	no-producer-found	Нет получения результатов сканирования игроков хаба.
+events/NavigationScanerHubStarted	no-producer-found	Нет запуска сканирования хаба с получением первичной информации.
+events/NavigationScanerHubTrailsInfo	no-producer-found	Нет сканирования следов кораблей других игроков в хабе аватара.
+events/NavigatorFollowedChanged	no-producer-found	У устройства навигатора не проверена смена признака сопровождения цели.
+events/NavigatorTargetChestsChanged	no-producer-found	Нет источника изменений содержимого вражеской сокровищницы для навигатора.
+events/NewReputationAppeared	no-producer-found	Существующие репутации заданы заранее. Добавление новой фракции не воспроизводится.
+events/ObjectBuffProgressAdded	no-producer-found	При добавлении эффекта посылается EVENT_OBJECT_BUFF_ADDED. Специального уведомления для группы castbar нет.
+events/ObjectBuffProgressChanged	no-producer-found	У изменения эффекта есть обычное EVENT_OBJECT_BUFF_CHANGED. Группа castbar не порождает отдельное уведомление для полосы прогресса.
+events/ObjectBuffProgressRemoved	no-producer-found	При снятии эффекта посылается EVENT_OBJECT_BUFF_REMOVED без отдельного сообщения для группы castbar.
+events/ObjectBuffsChanged	delivery-only	Реализован только фильтр персональных событий. При добавлении и снятии эффектов нет отправки сводного события с objectId и объединения изменений в пределах кадра.
+events/ObjectBuffsElementChanged	no-producer-found	Устаревшее событие. Нет покадровой агрегации изменённых эффектов в objects[unitId][buffId]. Доступно индивидуальное EVENT_OBJECT_BUFF_CHANGED.
+events/ObjectDetectFinished	no-producer-found	Список обнаруженных объектов задан заранее. Прекращение слежения умением и уведомление с objectId не моделируются.
+events/ObjectDetectStarted	no-producer-found	Чтение списка обнаруженных объектов доступно, но нет начала слежения за юнитом или устройством с помощью умения.
+events/ObjectDetectorListChanged	no-producer-found	Нет динамического списка детекторов для каждого объекта и события при добавлении или удалении наблюдателя.
+events/ObjectNameChanged	no-producer-found	Отсутствует наблюдаемая смена имени уже существующего объекта, в том числе при превращении моба с сохранением id.
+events/ObjectSelectableChanged	no-producer-found	Смена цели аватара не меняет доступность самого объекта для выделения. Нет перехода, порождающего уведомление с objectId.
+events/ObjectUiinfoRemoved	no-producer-found	Не реализовано отдельное удаление специфических параметров UI при сохранении самого объекта.
+events/ObjectsHealthChanged	no-producer-found	Уведомления для отдельной цели проверены. Не найдена сводка об изменениях здоровья за кадр.
+events/PartyMemberPositionUpdated	no-producer-found	Координаты участников доступны для чтения. Не найдено оповещение об их перемещении.
+events/PassangerStateChanged	no-producer-found	Смена активного корабля не воспроизводит посадку и высадку пассажира.
+events/PetInfoChanged	no-producer-found	Смена активного питомца и его состояния реализована. Нет обновления имени или пола видимого питомца с уведомлением по id.
+events/PickObject	no-producer-found	Нет выбора объекта щелчком по сцене игрового мира.
+events/PlayedCommandResponse	no-producer-found	Обработка команд не воспроизводит серверный ответ на /played или /veteran.
+events/PlayerAstralUnlockChanged	no-producer-found	Уровень допуска в астрал загружается из начальных данных. Нет его повышения у игрока с отправкой playerId.
+events/PlayerGearScoreChanged	no-producer-found	Смена экипировки объявляется через EVENT_UNIT_EQUIPMENT_CHANGED. Рейтинг экипировки аватара и осматриваемых игроков не пересчитывается.
+events/PlayerGreatChanged	no-producer-found	Признак величия задан в данных игрока. Его получение и утрата с оповещением по playerId не моделируются.
+events/PlayerRegaliaListChanged	no-producer-found	Меняется выбранная регалия, но нет добавления и удаления доступных вариантов с указанием типа списка.
+events/PoweredLSWeaponsItemAdded	no-producer-found	Не найден источник добавления усиленного предмета в соответствующий список.
+events/PremiumBonusStageChanged	no-producer-found	Уровни премиума и бонусы заданы при создании мира. Нет обновления этих данных по времени или покупке.
+events/PremiumChanged	no-producer-found	Уровни премиума и бонусы заданы при создании мира. Нет обновления этих данных по времени или покупке.
+events/PremiumStageChanged	no-producer-found	Уровни премиума и бонусы заданы при создании мира. Нет обновления этих данных по времени или покупке.
+events/PridenFactionChoice	no-producer-found	Нет запроса выбора фракции для персонажа-прайдена.
+events/ProceduralDungeonGoalAdded	no-producer-found	Сценарии, цели и счёт подземелья заданы в начальном снимке. Нет движка прохождения, меняющего их по действиям игрока.
+events/ProceduralDungeonGoalCountChanged	no-producer-found	Сценарии, цели и счёт подземелья заданы в начальном снимке. Нет движка прохождения, меняющего их по действиям игрока.
+events/ProceduralDungeonGoalStateChanged	no-producer-found	Сценарии, цели и счёт подземелья заданы в начальном снимке. Нет движка прохождения, меняющего их по действиям игрока.
+events/ProceduralDungeonGoalsChanged	no-producer-found	Сценарии, цели и счёт подземелья заданы в начальном снимке. Нет движка прохождения, меняющего их по действиям игрока.
+events/ProceduralDungeonPointsChanged	no-producer-found	Сценарии, цели и счёт подземелья заданы в начальном снимке. Нет движка прохождения, меняющего их по действиям игрока.
+events/ProceduralDungeonScenarioAdded	no-producer-found	Сценарии, цели и счёт подземелья заданы в начальном снимке. Нет движка прохождения, меняющего их по действиям игрока.
+events/ProceduralDungeonScenarioStateChanged	no-producer-found	Сценарии, цели и счёт подземелья заданы в начальном снимке. Нет движка прохождения, меняющего их по действиям игрока.
+events/ProficiencyAdded	no-producer-found	Данные профессий и навыков читаются из мира. Не найдено уведомление о смене их состава.
+events/ProficiencyRemoved	no-producer-found	Данные профессий и навыков читаются из мира. Не найдено уведомление о смене их состава.
+events/ProjectedObjectsChanged	no-producer-found	Координаты Widget3D сохраняются. Нет расчёта проекции камерой и сводки за кадр.
+events/PurgeBarrierDamage	no-producer-found	Смена и истечение барьеров паладина проверены отдельно. Для применения конкретной способности не найдено уведомление с величиной урона.
+events/QuestAbandoned	no-producer-found	Реализован добровольный отказ игрока. Нет серверного снятия задания из-за утраты условий с сообщением его имени.
+events/QuestBookLimitsChanged	no-producer-found	Лимит журнала постоянен. Модель не меняет максимальное число обычных и ежедневных заданий во время игры.
+events/QuestFailed	no-producer-found	Нет автоматического провала задания по игровому условию с отправкой questId. Ручной отказ имеет отдельное событие.
+events/QuestFinishFailedNoSpace	no-producer-found	При сдаче задания не проверяются места под награды в инвентаре и заполненность кармана pocket.
+events/QuestMarkUpdated	no-producer-found	После изменения журнала не пересчитывается маркер задания у NPC или устройства с отправкой objectId.
+events/QuestObjectiveUpdated	no-producer-found	Нет изменения отдельных счётчиков целей с отправкой questId, objectiveId и устаревшего objectiveNumber.
+events/QuestReadyToReturnChanged	no-producer-found	Готовность к сдаче задаётся в исходных данных. Нет её установки и сброса при изменении прогресса задания.
+events/QuestRewardUpdated	no-producer-found	Награда читается из данных задания. Отсутствует обновление предложения наград с уведомлением по questId.
+events/QuestShareInvitationTimeout	no-producer-found	Приглашение можно принять и отклонить. Нет таймера истечения и автоматического снятия с полями questName и sharerName.
+events/QuestStartFailedNoSpace	no-producer-found	При выдаче задания проверяется место в журнале. Проверки свободных мест для квестовых предметов и кармана pocket нет.
+events/QuestTimerFinished	no-producer-found	Оставшееся время задания задано в исходных данных. Часы мира не отсчитывают его до нуля и не извещают об окончании по questId.
+events/QuestTimerUpdated	no-producer-found	Нет запуска и изменения таймера задания во время игры с полями durationMs и timeLeftMs.
+events/QuestUpdated	no-producer-found	Список целей каждого задания статичен. Событие изменения всего журнала не сообщает об обновлении целей конкретного questId.
+events/QuestionAdded	no-producer-found	Вопросы присутствуют при запуске. Ответ и снятие проверены отдельно, поступление новых вопросов и промежуточные итоги не воспроизведены.
+events/QuestionResultsChanged	no-producer-found	Вопросы присутствуют при запуске. Ответ и снятие проверены отдельно, поступление новых вопросов и промежуточные итоги не воспроизведены.
+events/RaidCantAccept	no-producer-found	Нет второго участника, который принимает или отклоняет приглашение, и сервера, сообщающего причину отказа.
+events/RaidCantEnterMap	no-producer-found	Нет серверного контроля доступа и предупреждений при переходе рейда на карту.
+events/RaidDecline	no-producer-found	Нет второго участника, который принимает или отклоняет приглашение, и сервера, сообщающего причину отказа.
+events/RaidDeclineBusy	no-producer-found	Нет второго участника, который принимает или отклоняет приглашение, и сервера, сообщающего причину отказа.
+events/RaidDeclineIgnored	no-producer-found	Нет второго участника, который принимает или отклоняет приглашение, и сервера, сообщающего причину отказа.
+events/RaidEnterVarsMapUnavaliable	no-producer-found	Нет серверного контроля доступа и предупреждений при переходе рейда на карту.
+events/RaidEnterVarsMapWarning	no-producer-found	Нет серверного контроля доступа и предупреждений при переходе рейда на карту.
+events/RaidMemberPositionUpdated	no-producer-found	Нет перемещений удалённого члена рейда с обновлением позиции вне зоны видимости.
+events/RaidSaveMapQuestion	delivery-only	Обработчик ответа проверен на входящем вопросе QtTest. Нет генерации запроса сохранения карты при входе в рейд.
+events/ReactorCountDown	no-producer-found	Нет запуска и отмены обратного отсчёта реактора с уведомлением.
+events/ReactorCountDownCancelled	no-producer-found	Нет запуска и отмены обратного отсчёта реактора с уведомлением.
+events/ReliefBarrierDamage	no-producer-found	Смена и истечение барьеров паладина проверены отдельно. Для применения конкретной способности не найдено уведомление с величиной урона.
+events/RemortAbilitySharingRequest	no-producer-found	Выбор навыков доступен локально, входящего серверного запроса на выбор нет.
+events/RemortCharacterSceneCameraReady	partial	Проверен маршрут без задержки. Нет расчёта времени движения и отложенного завершения 3D-маршрута.
+events/RemortListGained	no-producer-found	Список альтернативных персонажей загружается сразу из фикстуры без запроса и асинхронного получения.
+events/RemortShowCreationDialog	no-producer-found	Нет входящего запроса на открытие окна создания альтернативного персонажа.
+events/RemortZoomTriggerChanged	partial	Проверено переключение масштаба. При появлении и удалении персонажа изменение доступности масштаба пока не объявляется.
+events/ReputationDisappeared	no-producer-found	Перечень открытых репутаций задаётся в исходных данных. Удаление репутации фракции с передачей factionId не реализовано.
+events/ReputationLevelChanged	no-producer-found	Порог репутации можно запросить по уровню. Пересечение порога с обновлением уровня конкретной фракции не моделируется.
+events/ReputationValueChanged	no-producer-found	Текущая репутация фракции доступна для чтения. Механизма прибавления или списания с передачей factionId и delta нет.
+events/RevivalRollResult	no-producer-found	Приглашение вернуться в игру и обновление списка вернувшихся игроков требуют второй учётной записи.
+events/RevivalsChanged	no-producer-found	Приглашение вернуться в игру и обновление списка вернувшихся игроков требуют второй учётной записи.
+events/ScannedHubObjectsChanged	no-producer-found	Не найден источник обновления результатов сканирования объектов хаба.
+events/SecretClosed	no-producer-found	Состояние тайны читается из списка компонентов. Завершение последнего компонента с переходом к сдаче главного задания не моделируется.
+events/SecretComponentClosed	no-producer-found	Сдача задания не закрывает связанную компоненту тайны и не объявляет её id и componentIndex.
+events/SecretFinished	no-producer-found	Нет перехода к завершённой тайне после сдачи главного задания и выдачи награды.
+events/SecretFinisherStatusChanged	no-producer-found	Изменения статуса тайны не передаются интерактивному объекту, который может принять её завершающее задание.
+events/SecretOpened	no-producer-found	Список тайн загружается из начальных данных. Во время прохождения новые тайны не открываются.
+events/SecretsChanged	no-producer-found	Не найдено оповещение об изменении списка тайн мира.
+events/ShieldRegenInProgressChanged	no-producer-found	Состояние щитов доступно из мира. Не найдено уведомление об изменении прочности или процессе восстановления.
+events/ShieldStrengthChanged	no-producer-found	Состояние щитов доступно из мира. Не найдено уведомление об изменении прочности или процессе восстановления.
+events/ShipCustomizationStarted	no-producer-found	Режим изменения внешнего вида корабля уже активен в снимке. Есть применение и отмена, нет входа в режим.
+events/ShipDamageReceived	no-producer-found	Нет боевых изменений корпуса и щитов корабля с указанием источника, стороны и величины урона.
+events/ShowItemsInfo	no-producer-found	Нет входящей команды на показ информации о предметах.
+events/ShowSubtitles	no-producer-found	Не найдено уведомление для включения субтитров игровой сцены.
+events/SkillAdded	no-producer-found	Профессии и навыки берутся из начального списка персонажа. Изучение нового навыка с передачей skillId не реализовано.
+events/SkillImprovementChanged	no-producer-found	Накопленный опыт читается из карточки навыка персонажа. Операции ремесла не обновляют это значение с уведомлением по skillId.
+events/SkillRemoved	no-producer-found	Нет операции забывания изученного навыка, удаляющей его из списка и возвращающей skillId через событие.
+events/SkillScoreChanged	no-producer-found	При росте мастерства верстак отправляет DiceCraftScoreChanged. Общего уведомления об изменении уровня навыка с полем skillId нет.
+events/SkillsChanged	no-producer-found	Данные профессий и навыков читаются из мира. Не найдено уведомление о смене их состава.
+events/SlashCommandFailed	no-producer-found	Отдельно проверена неизвестная команда. Нет обработки изменения префикса и ответа о неудачном исполнении команды.
+events/SlashCommandPrefixChanged	no-producer-found	Отдельно проверена неизвестная команда. Нет обработки изменения префикса и ответа о неудачном исполнении команды.
+events/SosStarted	no-producer-found	Не найден источник сигнала бедствия при появлении объекта в зоне действия.
+events/SoulProgressExperienceChanged	no-producer-found	Опыт души задаётся при создании мира. Не найдено уведомление о начислении опыта.
+events/SpellLandedNoTarget	no-producer-found	При выполнении заклинания по области нет расчёта множества задетых целей и отдельного исхода при пустом множестве.
+events/SpellbookChanged	no-producer-found	Подготовка и запуск затрагивают отдельные элементы книги. Изменение состава книги с общим уведомлением не воспроизводится.
+events/SpellbookElementAdded	no-producer-found	Список заклинаний загружается до начала игры. Приобретение умения с добавлением в книгу и передачей id после загрузки не реализовано.
+events/SpousePositionUpdated	no-producer-found	Нет обновлений позиции супруга от другого клиента.
+events/StableMountAdded	no-producer-found	Список животных задан в снимке. Нет добавления нового животного в конюшню.
+events/StableMountHungry	no-producer-found	Кормление повышает сытость, но нет перехода животного в состояние голода.
+events/StableMountLevelChanged	no-producer-found	Нет повышения уровня животного с сообщением нового уровня.
+events/StableMountRemoved	no-producer-found	Нет удаления животного из конюшни с прекращением действия его ObjectId.
+events/StableMountSkinsChanged	no-producer-found	Проверена смена выбранной расцветки. Набор доступных расцветок в сессии неизменен.
+events/StableMountsChanged	no-producer-found	Конюшня загружена из снимка. Изменение активного животного не меняет состав конюшни.
+events/StableSlotsCountChanged	no-producer-found	Число мест в конюшне постоянно, расширение и сокращение отсутствуют.
+events/TakeItemsFailed	no-producer-found	При отказе забрать предметы не найдено отдельное сообщение о причине.
+events/TargetPosChanged	no-producer-found	Нет потока изменения позиции цели в игровой сцене.
+events/TargetSalesAdded	no-producer-found	Нет поступления нового персонального предложения магазина.
+events/TeleportOfferRequest	no-producer-found	Ответ на предложение проверен. Не найден источник входящего предложения при телепортации другого участника.
+events/TrackAdded	no-producer-found	Треки карты появляются при загрузке. Реализовано истечение срока трека, но нет его добавления при входе в зону.
+events/TrackObjectChanged	no-producer-found	У существующего трека не меняется привязанный objectId. Удаление трека имеет отдельное событие.
+events/TrackPosChanged	no-producer-found	У трека может истечь срок действия, но положение трека не обновляется при перемещении отслеживаемого объекта.
+events/TrainerLearnError	no-producer-found	Не найден ответ тренера об ошибке обучения.
+events/TransportAngularVelocityChanged	no-producer-found	Скорость поворота задана в снимке, динамика корабля отсутствует.
+events/TransportCriticalMalfunction	no-producer-found	Нет возникновения критических поломок корабля с кодом sysType.
+events/TransportDirectionChanged	no-producer-found	Угол курса постоянен, нет отслеживания изменения на три градуса относительно прошлого сообщения.
+events/TransportEnergyChanged	no-producer-found	Энергия, предел и скорость изменения читаются из снимка без динамического пересчёта.
+events/TransportHorizontalVelocityChanged	no-producer-found	Горизонтальная скорость корабля неизменна в течение сессии.
+events/TransportInsightChanged	no-producer-found	Нет начисления или расхода инсайта корабля с величиной изменения delta.
+events/TransportPosChanged	no-producer-found	Переход в другой сектор не изменяет локальные координаты транспорта.
+events/TransportShieldChanged	no-producer-found	Сила щита читается из снимка. Нет восстановления и урона с расчётом изменения по сторонам.
+events/TransportVerticalVelocityChanged	no-producer-found	Вертикальная скорость корабля неизменна в течение сессии.
+events/TransportsChanged	no-producer-found	Смена активного корабля не воспроизводит изменение состава доступного транспорта в зоне.
+events/TreasuryFull	no-producer-found	Нет сценария заполнения сокровищницы до предела.
+events/TutorialRequest	no-producer-found	Справочник обучения доступен из мира, инициирование показа клиентом не воспроизведено.
+events/UIReloaded	no-producer-found	Загрузка аддона не проверяет перезагрузку всего интерфейса клиента.
+events/UnitClassChanged	no-producer-found	Класс юнита задан при загрузке. Переключение альтернативного персонажа меняет список персонажей, но не класс живого юнита.
+events/UnitFactionChanged	no-producer-found	Фракция юнита фиксирована. Изменение репутации и PvP-флага не меняет принадлежность юнита к фракции.
+events/UnitFairyChanged	no-producer-found	Изменение бонуса покровителя поддержано отдельно. Сам покровитель во время игры не заменяется.
+events/UnitFairyRankChanged	no-producer-found	У покровителя не меняются номер ранга и статус временного или постоянного ранга.
+events/UnitFatalityChanged	no-producer-found	Смерть юнита обрабатывается, но нет запуска и остановки проигрывания фаталити с уведомлением по id.
+events/UnitGuildChanged	no-producer-found	Вступление аватара меняет локальный реестр, но нет обновления принадлежности юнита к гильдии с рассылкой.
+events/UnitHealReceivedUpdate	no-producer-found	Исцеление объявляется сразу. Не воспроизводится поступление запоздалых сведений об источнике, цели или владельцах с фильтром исходного события.
+events/UnitHonorValueChanged	no-producer-found	Нет начисления или расхода славы, привязанного к конкретному игроку с уведомлением по unitId.
+events/UnitLevelChanged	no-producer-found	Уровень юнита задан при загрузке. Нет развития персонажа с изменением уровня и отправкой unitId и amount.
+events/UnitMessage	no-producer-found	Реплики в окне взаимодействия и чат не создают отдельного сообщения от NPC или моба с id, name, message и isWhisper.
+events/UnitMountHealthChanged	no-producer-found	Здоровье ездового животного задано в данных юнита. Нет изменения здоровья маунта с отправкой unitId и health.
+events/UnitPosChanged	no-producer-found	Перемещение юнита не связано с отслеживанием специальным умением аватара. Только для таких юнитов карточка требует это событие.
+events/UnitRelationChanged	no-producer-found	Изменения PvP-флага и состава группы объявляются отдельно, без сопутствующего уведомления о возможном изменении отношения по unitId.
+events/UnitTagChanged	no-producer-found	Признак закрепления моба за игроком для распределения добычи задан в исходных данных. Первый удар не изменяет этот признак.
+events/UnitTookMoney	no-producer-found	При взятии денег из добычи посылается EVENT_AVATAR_MONEY_TAKEN. Отдельной отправки ownerId, mobId и money для участника группы нет.
+events/UnitVeteranRankChanged	no-producer-found	Ветеранский ранг игрока загружается из исходных данных и во время игры не изменяется.
+events/UnitWillChanged	no-producer-found	Показатель воли читается из данных юнита. Нет изменения этой характеристики и уведомления с unitId.
+events/UnstuckSpellChanged	no-producer-found	Не найдено изменение состояния или начало эффекта заклинания для освобождения застрявшего персонажа.
+events/UnstuckSpellEffect	no-producer-found	Не найдено изменение состояния или начало эффекта заклинания для освобождения застрявшего персонажа.
+events/UsableDevicesChanged	no-producer-found	Модель не отслеживает доступность устройств в зоне действия аватара по кадрам. Убрано ошибочное уведомление без полей при прекращении использования устройства. Нужны списки spawned и despawned.
+events/UserScreenshot	no-producer-found	MakeUserScreenshot только регистрирует запрос. Нет создания снимка и оповещения о результате.
+events/ValuedObjectClicked	no-producer-found	Проверяются значения ValuedObject. Нет подтверждённого маршрута от указателя к отдельной вставке в форматированном тексте.
+events/ValuedObjectDoubleClicked	no-producer-found	Проверяются значения ValuedObject. Нет подтверждённого маршрута от указателя к отдельной вставке в форматированном тексте.
+events/ValuedObjectMouseOver	no-producer-found	Проверяются значения ValuedObject. Нет подтверждённого маршрута от указателя к отдельной вставке в форматированном тексте.
+events/VariableAdded	no-producer-found	Смена значения переменной проверена. Переменные создаются до загрузки аддона и не меняют состава во время сеанса.
+events/VariableRemoved	no-producer-found	Смена значения переменной проверена. Переменные создаются до загрузки аддона и не меняют состава во время сеанса.
+events/VendorBuyNotEnoughPlace	no-producer-found	При нехватке места в выбранном слоте или сумке buyFromVendor отклоняет покупку без отдельного уведомления о причине.
+events/VendorBuyReputationIsTooSmall	no-producer-found	Проверка покупки учитывает деньги, права и достижения. Требование репутации товара с отдельным отказом в canBuy не реализовано.
+events/VendorBuyRequiredAchievement	no-producer-found	Требуемые очки достижения проверяются в canBuy. При их нехватке покупка отклоняется без сообщения о недостающем достижении.
+events/VendorItemAlreadySold	no-producer-found	Проверяется остаток товара на локальной полке. Продажа другому покупателю между выбором товара и оплатой не моделируется.
+events/VendorItemNotForSale	no-producer-found	sellToVendor отклоняет непродаваемый или привязанный предмет без обратного уведомления с его itemId.
+events/VeteranranksCommandResponse	no-producer-found	Обработка команд не воспроизводит серверный ответ на /played или /veteran.
+events/VictimTrackerChanged	no-producer-found	Не найден источник изменения счётчика убитых соперников в PvP.
+events/WheelOfLootAdded	no-producer-found	Состав колёс удачи задан в мире. Добавление, обновление и закрытие колеса сервером не воспроизводятся.
+events/WheelOfLootChanged	no-producer-found	Состав колёс удачи задан в мире. Добавление, обновление и закрытие колеса сервером не воспроизводятся.
+events/WheelOfLootRemoved	no-producer-found	Состав колёс удачи задан в мире. Добавление, обновление и закрытие колеса сервером не воспроизводятся.
+events/WhisperFailed	no-producer-found	Нет ответа сервера о невозможности доставить личное сообщение адресату.
+events/WishmasterChanged	no-producer-found	Нет перехода между доступными ресурсами исполнителя желаний.
+functions/AvatarShareQuest	partial	Предложение должен получить другой игрок группы. В эмуляторе клиент только один, а локальное EVENT_QUEST_SHARE_INVITATION_ADDED не подтверждает доставку приглашения адресату.
+functions/AvatarUpgradeMetaItem	partial	В модели верстака отсутствуют результат и прирост улучшения для заданного рецепта. Оповещение инвентаря без изменения предмета и расходования реагентов не подтверждает операцию.
+functions/ChangeRoomUse	partial	Проверено изменение внешности по документированным ключам. Эмулятор не рассчитывает и не проверяет на сервере обязательную стоимость price.
+functions/CommonMakeUserScreenshot	unsupported	Проверена запись вызова в журнал. Снимок и уведомление о сохранённом файле не создаются.
+functions/CommonPlayMusic	unsupported	Проверена запись запроса в журнал. Музыка клиента не воспроизводится.
+functions/CommonQuitGame	unsupported	Проверена регистрация запроса в журнале. Эмулятор не завершает сеанс игрового клиента.
+functions/CommonSetIconFlash	unsupported	Проверена запись запроса в журнал. Значок приложения на панели задач не мигает.
+functions/CraftIncreaseQualification	partial	Повышается счёт квалификации и проверяется событие умения. В каталоге нет условий и цены открытия следующего рецепта.
+functions/CraftMakeReforge	partial	Проверены установка рецепта, наличие компонентов, выдача вариантов и выбор результата. Нет серверных правил подбора и списания катализаторов, оплата перековки не моделируется.
+functions/MWarStake	partial	Ставка только по targetGuildId проверена. Шаг 1 выбран для локального аукциона, серверный расчёт и списание средств отсутствуют.
+functions/RemortChooseSharedAbilities	partial	Выбор и сброс SpellId проверены. Отсутствует источник доступных для передачи AbilityId.
+functions/RemortGetClassAbilitiesForSharing	partial	Доступен единый список SpellId для классов. Нет отдельных каталогов способностей класса.
+types/AliasVisObjectId	unsupported	Нет каталога ресурсов визуальной подмены, из которого можно получить типизированный идентификатор.
+types/CombatTagId	unsupported	В сообщениях боя нет источника типизированного CombatTagId с информацией об эффектах участников.
+types/DeviceViewSight	unsupported	Устройства не содержат параметров viewSight и zoomViewSight с положением и поворотом камеры.
+types/EditBaseTextFilter	unsupported	Не найдено применение интервалов и списка символов из ресурса фильтра текстового поля.
+types/GuildFlagId	unsupported	У аукциона гильдейских флагов нет коллекции точек и источника GuildFlagId с ценой, фракцией, картой и изображением.
+types/InstancedEventResourceId	partial	Проверены тип и идентичность ресурса. Нет GetInfo().startTime с TimeTableId, отдельно читаются интервалы через mwar.GetEventStartTimeEntries.
+types/LfgDestinationId	partial	Проверены тип, имя и категория. Нет данных об ограничениях leaderDepartOnly, minAvatarLvl, maxMembers, maxEventDuration, soloMode и сложности difficultyMode/sysDifficultyMode.
+types/LifestyleCategoryId	unsupported	Карточка CheckroomLibGetCategories требует CheckRoomCategoryId. Отдельный LifestyleCategoryId не возвращается.
+types/LifestyleCollectionId	unsupported	Карточка CheckroomLibGetCollections требует CheckRoomCollectionId. Отдельный LifestyleCollectionId не возвращается.
+types/LuaApiAvatar	reference-only	Указатель раздела аватара. Требования проверяются на карточках соответствующих операций и событий.
+types/LuaApiQuest	reference-only	Указатель раздела заданий. Контракты описаны в отдельных карточках функций и событий.
+types/LuaApiRuntime	partial	Проверены расширения math и table, ограничения библиотек и запись в глобальные переменные. Обычный режим эмулятора при чтении неизвестной глобальной переменной выдаёт предупреждение и nil. Уточнения для LuaJIT и coroutine см. в errata.
+types/MutationInfo	unsupported	Для отслеживаемых объектов нет данных о сложности, заполненности и эффекте зоны мутации.
+types/NavigationLinkId	unsupported	Нет источника точек автобега с ресурсом NavigationLinkId и полями name и image.
+types/TeleportMasterId	unsupported	Точки телепортации доступны через ObjectId. Идентификатор ресурса мастера телепорта не создаётся.
+types/TimeTableId	unsupported	Расписание сражений хранится как список интервалов, выделенный ресурс TimeTableId с GetInfo().entries не реализован.
+types/UITextureId	unsupported	Для интерфейсной текстуры не проверено сохранение permanentCache при обращении через совместимый TextureId.
+types/VisActionId	unsupported	Проверено состояние каналов визуальных действий. Отсутствует выдача типизированного ресурса визуального скрипта.
+types/VisObjectId	unsupported	Проверена запись параметров сцены. Нет источника типизированного ресурса визуального объекта.
+types/VoteId	unsupported	Нет письма с идентификатором голосования и соответствующего ресурса с валютой, вопросами и ответами.
