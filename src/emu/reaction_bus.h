@@ -36,8 +36,8 @@ struct ReactionParams {
     int x = 0;
     int y = 0;
     int count = 1;
-    // For pointing, whether the cursor entered (true) or left (false). A click
-    // is a single notification, active on press or inactive on ReactionOnUp.
+    // For pointing, whether the cursor entered (true) or left (false).
+    // A click is active once. ReactionOnUp delays it until a matching release.
     bool active = true;
 };
 

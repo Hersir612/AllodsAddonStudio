@@ -1061,6 +1061,12 @@ namespace {
                                                    : ReactionTrigger::Click;
 }
 
+// ReactionProbe on the 18.0 client reports zero for a single button click.
+// ReactionOnUp changes when the click fires, not the payload.
+[[nodiscard]] int clickCount(AddonRuntime::ClickKind kind) {
+    return kind == AddonRuntime::ClickKind::Double ? 2 : 0;
+}
+
 // A cursor position in real pixels. Saturated rather than cast: the position
 // can come out of a journal file, and std::lround of a float beyond long is
 // unspecified.
@@ -1294,8 +1300,8 @@ void AddonRuntime::doRelease(float vx, float vy, MouseButton button, int modifie
                                .kbFlags = modifiers,
                                .x = toPixels(vx * layout_.geometry().pixelsPerUnit()),
                                .y = toPixels(vy * layout_.geometry().pixelsPerUnit()),
-                               .count = kind == ClickKind::Double ? 2 : 1,
-                               .active = false});
+                               .count = clickCount(kind),
+                               .active = true});
         }
     }
     updateHover();
@@ -1383,7 +1389,7 @@ bool AddonRuntime::deliverClick(float vx, float vy, MouseButton button, ClickKin
                                        .kbFlags = modifiers,
                                        .x = toPixels(vx * layout_.geometry().pixelsPerUnit()),
                                        .y = toPixels(vy * layout_.geometry().pixelsPerUnit()),
-                                       .count = kind == ClickKind::Double ? 2 : 1,
+                                       .count = clickCount(kind),
                                        .active = true});
     return true;
 }
@@ -1990,6 +1996,14 @@ void AddonRuntime::deliverReaction(const DeclaredReaction& reaction, ReactionPar
         if (const WidgetRegistry::Record* const record = widgets_.find(*reaction.widget);
             record != nullptr)
             full.widget = record->widget;
+    // Click is also the default trigger for arbitrary synthetic reactions.
+    // Only supply a click count for the actual buttons in exercise and replay.
+    if (full.count == ReactionParams{}.count &&
+        dynamic_cast<const model::WidgetButton*>(full.widget) != nullptr &&
+        (reaction.trigger == ReactionTrigger::Click ||
+         reaction.trigger == ReactionTrigger::RightClick ||
+         reaction.trigger == ReactionTrigger::MiddleClick))
+        full.count = clickCount(ClickKind::Single);
     if (full.sender.empty() && full.widget != nullptr)
         full.sender = full.widget->Name;
     reactions_->deliver(reaction.name, full);

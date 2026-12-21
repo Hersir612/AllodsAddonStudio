@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WidgetForm>
+    <Name>ReactionProbe</Name>
+    <Priority>6000</Priority>
+    <Children>
+        <Item href="Down.(WidgetButton).xdb"/>
+        <Item href="Up.(WidgetButton).xdb"/>
+        <Item href="Drag.(WidgetButton).xdb"/>
+    </Children>
+    <Placement>
+        <X><Align>WIDGET_ALIGN_BOTH</Align><Pos>0</Pos><HighPos>0</HighPos><Size>0</Size></X>
+        <Y><Align>WIDGET_ALIGN_BOTH</Align><Pos>0</Pos><HighPos>0</HighPos><Size>0</Size></Y>
+    </Placement>
+    <Visible>true</Visible>
+    <Enabled>true</Enabled>
+    <PickChildrenOnly>true</PickChildrenOnly>
+</WidgetForm>

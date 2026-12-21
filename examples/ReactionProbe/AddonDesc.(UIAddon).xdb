@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<UIAddon>
+    <Name>ReactionProbe</Name>
+    <AutoStart>true</AutoStart>
+    <userAddonInfo>
+        <author>AAS</author>
+        <version>1.1.0</version>
+        <apiVersion>-1</apiVersion>
+    </userAddonInfo>
+    <Form href="Main.(WidgetForm).xdb"/>
+    <ScriptFileRefs><Item href="Probe.lua"/></ScriptFileRefs>
+</UIAddon>

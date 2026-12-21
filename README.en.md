@@ -10,9 +10,13 @@ The original is C# / WinForms / MonoGame. This port targets a portable native st
 property inspector from a single set of annotated aggregate structs — replacing C# runtime
 reflection and the `TypeDescriptor` / `PropertyGrid` machinery.
 
-**[Download v0.50.0](https://github.com/Hersir612/AllodsAddonStudio/releases/v0.50.0)** ·
+**[Download v0.50.1](https://github.com/Hersir612/AllodsAddonStudio/releases/v0.50.1)** ·
 Windows x64 (installer, portable ZIP, signed automatic updates) ·
 Linux x64 (tar.gz, glibc 2.44 or later).
+
+**v0.50.1** fixes button clicks in the emulator. With `ReactionOnUp`, releasing
+the left mouse button over the same control sends one click with `active=true`
+and `count=0`. Use [ReactionProbe](examples/ReactionProbe.md) to compare with the game.
 
 **v0.50.0** — [Forge dependencies](docs/USER_GUIDE.en.md#forge-dependencies)
 for GitHub and GitLab, the [live widget tree](docs/USER_GUIDE.en.md#live-tree)
@@ -208,7 +212,7 @@ cmake --build build-win -j12
 
 Prebuilt packages (Windows installer/zip, Linux tar.gz) are attached to every
 [release](https://github.com/Hersir612/AllodsAddonStudio/releases) —
-[latest is **v0.50.0**](https://github.com/Hersir612/AllodsAddonStudio/releases/v0.50.0).
+[latest is **v0.50.1**](https://github.com/Hersir612/AllodsAddonStudio/releases/v0.50.1).
 
 ## Layout
 

@@ -137,7 +137,7 @@ def check_pointer_and_chat(root):
         common.RegisterReactionHandler(function(p)
             probe.hits = probe.hits + 1
             probe.sender = p.sender
-            assert(p.active == false)
+            assert(p.active == true)
         end, "CLICK")
         common.RegisterEventHandler(function(p)
             table.insert(probe.messages, p)
@@ -191,3 +191,7 @@ def check_pointer_and_chat(root):
 with tempfile.TemporaryDirectory() as work:
     check(Path(work))
     check_pointer_and_chat(Path(work))
+
+subprocess.run([editor, "--emulate", here.parents[1] / "examples/ReactionProbe",
+                "--test", here / "reactions.lua", "--ticks", "6", "--check-frames"],
+               check=True, timeout=20)

@@ -29,7 +29,7 @@ On Windows, choose **Help ▸ Check for updates…**. If the primary server is u
 the editor checks GitHub Releases. It verifies the Ed25519 signature and version of the
 `.aouiupd` package before installation. If either check fails, installation stops.
 To verify the signature manually, use your existing installation to run
-`aas.exe --verify-update AllodsAddonStudio-0.50.0-windows-x64.aouiupd`.
+`aas.exe --verify-update AllodsAddonStudio-0.50.1-windows-x64.aouiupd`.
 Use `aouieditor.exe` in version 0.48.0. This signature covers only the update package.
 The release notes list SHA-256 checksums for all five files.
 
@@ -2970,8 +2970,10 @@ centre of the visible, clipped area and use the runtime's journalled input.
 A hidden, ambiguous or obstructed target fails the stage.
 
 For separate left-button phases use `ui.press(widget)` and `ui.release(widget)`.
-A button with `ReactionOnUp` fires on release over the same button. A drag,
-`ui.cancel()` or a replacement under the cursor cancels the click.
+A button with `ReactionOnUp` fires on release over the same button. In either
+mode a single left click delivers one reaction with `active=true` and `count=0`.
+A drag, `ui.cancel()` or a replacement under the cursor cancels a pending click.
+Use [ReactionProbe](../examples/ReactionProbe.md) to compare with the client.
 
 Pass a live widget or its unique path to `ui.click`, `ui.rightClick`, `ui.middleClick`, `ui.wheel`,
 `ui.drag`, `ui.beginDrag` and `ui.position`. A handle distinguishes repeated tabs.

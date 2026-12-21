@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WidgetButton>
+    <Name>Down</Name>
+    <Children><Item href="Label.(WidgetTextView).xdb"/></Children>
+    <BackLayer href="/Mods/SampleCommon/Elements/Corks/EmptyScalingLayer.(WidgetLayerSimpleTexture).xdb"/>
+    <Placement>
+        <X><Align>WIDGET_ALIGN_CENTER</Align><Pos>-150</Pos><HighPos>0</HighPos><Size>136</Size></X>
+        <Y><Align>WIDGET_ALIGN_LOW</Align><Pos>180</Pos><HighPos>0</HighPos><Size>44</Size></Y>
+    </Placement>
+    <Visible>true</Visible>
+    <Enabled>true</Enabled>
+    <TransparentInput>false</TransparentInput>
+    <IgnoreDblClick>true</IgnoreDblClick>
+    <Variants>
+        <Item>
+            <Reaction>RP_Left</Reaction>
+            <ReactionRightClick>RP_Right</ReactionRightClick>
+            <reactionWheelClick>RP_Middle</reactionWheelClick>
+            <ReactionOnUp>false</ReactionOnUp>
+        </Item>
+    </Variants>
+</WidgetButton>

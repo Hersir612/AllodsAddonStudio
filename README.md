@@ -10,9 +10,13 @@
 аннотированных агрегатных структур управлять и (де)сериализацией XDB, и инспектором свойств —
 заменяя рантайм-рефлексию C# и машинерию `TypeDescriptor` / `PropertyGrid`.
 
-**[Скачать v0.50.0](https://github.com/Hersir612/AllodsAddonStudio/releases/v0.50.0)** ·
+**[Скачать v0.50.1](https://github.com/Hersir612/AllodsAddonStudio/releases/v0.50.1)** ·
 Windows x64 (установщик, портативный ZIP, подписанное автообновление) ·
 Linux x64 (tar.gz, glibc 2.44 или новее).
+
+**v0.50.1** исправляет клики по кнопкам в эмуляторе. С `ReactionOnUp` один клик
+приходит при отпускании ЛКМ над той же кнопкой с `active=true` и `count=0`.
+Для сравнения с игрой добавлен [ReactionProbe](examples/ReactionProbe.md).
 
 **v0.50.0** — [менеджер зависимостей Forge](docs/USER_GUIDE.md#зависимости-forge)
 для GitHub и GitLab, [живое дерево виджетов](docs/USER_GUIDE.md#живое-дерево)
@@ -208,7 +212,7 @@ cmake --build build-win -j12
 
 Готовые сборки (инсталлятор/zip для Windows, tar.gz для Linux) прикреплены к каждому
 [релизу](https://github.com/Hersir612/AllodsAddonStudio/releases) —
-[новейший — **v0.50.0**](https://github.com/Hersir612/AllodsAddonStudio/releases/v0.50.0).
+[новейший — **v0.50.1**](https://github.com/Hersir612/AllodsAddonStudio/releases/v0.50.1).
 
 ## Структура
 

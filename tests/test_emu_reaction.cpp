@@ -201,12 +201,12 @@ void TestEmuReaction::clickOnAButtonSendsTheReactionItDeclares() {
 
     QVERIFY(runtime->click(120.0F, 115.0F));
     // One notification per click, carrying the widget's name and the point.
-    QCOMPARE(logOf(*runtime), QStringList({QStringLiteral("button_click|Button|true|120|115|1")}));
+    QCOMPARE(logOf(*runtime), QStringList({QStringLiteral("button_click|Button|true|120|115|0")}));
 
     // The right button is a different declaration entirely.
     const auto rmb = start(subscribe("button_rmb"));
     QVERIFY(rmb->click(120.0F, 115.0F, AddonRuntime::MouseButton::Right));
-    QCOMPARE(logOf(*rmb), QStringList({QStringLiteral("button_rmb|Button|true|120|115|1")}));
+    QCOMPARE(logOf(*rmb), QStringList({QStringLiteral("button_rmb|Button|true|120|115|0")}));
 }
 
 void TestEmuReaction::middleClickSurvivesReplay() {
@@ -215,7 +215,7 @@ void TestEmuReaction::middleClickSurvivesReplay() {
     const auto recorded = start(registration);
     QVERIFY2(m_error.isEmpty(), qPrintable(m_error));
     QVERIFY(recorded->click(120.0F, 115.0F, AddonRuntime::MouseButton::Middle));
-    QCOMPARE(logOf(*recorded), QStringList{QStringLiteral("button_mmb|Button|true|120|115|1")});
+    QCOMPARE(logOf(*recorded), QStringList{QStringLiteral("button_mmb|Button|true|120|115|0")});
     const auto journal = emu::InputJournal::fromText(recorded->journal().toText());
     QVERIFY(journal.has_value());
     const auto replayed = start(registration);
@@ -780,7 +780,7 @@ void TestEmuReaction::theExerciserPokesEverythingTheGraphDeclares() {
     QCOMPARE(logOf(*runtime),
              QStringList({QStringLiteral("panel_over|Panel|true|200|150|1"),
                           QStringLiteral("panel_over|Panel|false|200|150|1"),
-                          QStringLiteral("button_click|Button|true|135|120|1")}));
+                          QStringLiteral("button_click|Button|true|135|120|0")}));
 
     // Only the reactions, without the keyboard binds.
     const auto reactionsOnly = start(subscribe("button_click"));
