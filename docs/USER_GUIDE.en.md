@@ -29,7 +29,7 @@ On Windows, choose **Help ▸ Check for updates…**. If the primary server is u
 the editor checks GitHub Releases. It verifies the Ed25519 signature and version of the
 `.aouiupd` package before installation. If either check fails, installation stops.
 To verify the signature manually, use your existing installation to run
-`aas.exe --verify-update AllodsAddonStudio-0.50.1-windows-x64.aouiupd`.
+`aas.exe --verify-update AllodsAddonStudio-0.50.2-windows-x64.aouiupd`.
 Use `aouieditor.exe` in version 0.48.0. This signature covers only the update package.
 The release notes list SHA-256 checksums for all five files.
 
@@ -2968,6 +2968,19 @@ registration after restart.
 Use a unique widget name or a slash-separated path. Pointer actions check the
 centre of the visible, clipped area and use the runtime's journalled input.
 A hidden, ambiguous or obstructed target fails the stage.
+
+**Resource errors.** The GUI and CLI check the background when Lua calls
+`SetBackgroundColor`. A widget may omit `BackLayer` until that call. A transparent
+or inherited layer works. A button's `LayerMain` belongs to its state and cannot
+supply the background. For optional icons, check the key first. A missing key
+raises an error before Lua can evaluate an `or` fallback.
+
+```lua
+local key = icons:HasTexture(requested) and requested or "UnknownIcon"
+if icons:HasTexture(key) then
+    widget:SetBackgroundTexture(icons:GetTexture(key))
+end
+```
 
 For separate left-button phases use `ui.press(widget)` and `ui.release(widget)`.
 A button with `ReactionOnUp` fires on release over the same button. In either

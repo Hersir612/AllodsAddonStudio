@@ -82,6 +82,8 @@ private slots:
     void textValuesReachTheRenderer();
     void buttonVariantsSwitch();
     void backgroundColoursReachTheRenderer();
+    void backgroundRequiresALayer();
+    void backgroundMayBeInheritedOrExternal();
     void frontAndAnimatedLayersKeepIndependentState();
     void scrollbarSliderReferencesSurviveCloning();
     void anotherAddonsFormIsAStandIn();
@@ -578,6 +580,62 @@ void TestEmuWidget::backgroundColoursReachTheRenderer() {
     QVERIFY(std::ranges::any_of(laid.draws.fills(), [](const render::ColoredRect& fill) {
         return fill.color == QColor(255, 128, 0, 128);
     }));
+}
+
+void TestEmuWidget::backgroundRequiresALayer() {
+    auto* const button = keep(std::make_unique<model::WidgetButton>());
+    button->Name = "States";
+    auto& variant = button->Variants.emplace_back();
+    variant.StateNormal.LayerMain.target =
+        keep(std::make_unique<model::WidgetLayerSimpleTexture>());
+    variant.StatePushed.LayerMain = variant.StateNormal.LayerMain;
+    m_form->Children.push_back(model::Ref<model::Widget>{.target = button, .href = {}});
+
+    const auto runtime =
+        start(QStringLiteral("local b = mainForm:GetChildChecked('States')\n"
+                             "local desc = b:GetWidgetDesc()\n"
+                             "local expected = \"Can't get current color (Back layer not exist)\"\n"
+                             "local function check(clone)\n"
+                             "    local ok, err = pcall(clone.SetBackgroundColor, clone, {a = 0})\n"
+                             "    assert(not ok and err:find(expected, 1, true))\n"
+                             "end\n"
+                             "check(mainForm:CreateChildByDesc(desc))\n"
+                             "check(mainForm:CreateWidgetByDesc(desc))\n"));
+    QVERIFY2(m_lastError.isEmpty(), qPrintable(m_lastError));
+
+    const auto revision = runtime->binding().registry().revision();
+    const QByteArray paint = "mainForm:GetChildChecked('States'):SetBackgroundColor{a = 0}";
+    const auto result = runtime->vm().run(std::span<const char>(paint), "paint");
+    QVERIFY(!result);
+    QVERIFY(result.error().message.contains(QStringLiteral("Back layer not exist")));
+    QCOMPARE(runtime->binding().registry().revision(), revision);
+    const auto* const original = sandboxWidget(*runtime, "States");
+    QVERIFY(original != nullptr);
+    QVERIFY(!runtime->colourHook()(*original).has_value());
+}
+
+void TestEmuWidget::backgroundMayBeInheritedOrExternal() {
+    auto* const layer = keep(std::make_unique<model::WidgetLayerSimpleTexture>());
+    layer->Color = "0x00204060";
+    auto* const base = keep(std::make_unique<model::WidgetPanel>());
+    base->BackLayer.target = layer;
+    auto* const panel = keep(std::make_unique<model::WidgetPanel>());
+    panel->Name = "Inherited";
+    panel->Header.Prototype.target = base;
+    auto* const external = keep(std::make_unique<model::WidgetPanel>());
+    external->Name = "External";
+    external->BackLayer.href = "/Interface/EmptyScalingLayer.(WidgetLayerSimpleTexture).xdb";
+    for (auto* const child : {panel, external})
+        m_form->Children.push_back(model::Ref<model::Widget>{.target = child, .href = {}});
+
+    const auto runtime = start(QStringLiteral(R"(
+        local p = mainForm:GetChildChecked("Inherited")
+        p:SetBackgroundColor{r = 1}
+        local c = p:GetBackgroundColor()
+        assert(c.r == 1 and c.a == 0 and math.abs(c.b - 0x60 / 255) < 0.01)
+        mainForm:GetChildChecked("External"):SetBackgroundColor{a = 0}
+    )"));
+    QVERIFY2(m_lastError.isEmpty(), qPrintable(m_lastError));
 }
 
 void TestEmuWidget::frontAndAnimatedLayersKeepIndependentState() {

@@ -112,6 +112,74 @@ return {[0] = function() check() end, [1] = function() end}""", 1)["test"]
         assert result[key] and result["test"]["passed"]
 
 
+def check_resource_errors(root):
+    addon = root / "Resources"
+    addon.mkdir()
+    (addon / "AddonDesc.(UIAddon).xdb").write_text("""
+    <UIAddon><Name>Resources</Name><AutoStart>true</AutoStart>
+      <Form href="Main.(WidgetForm).xdb"/>
+      <texturesGroups><Item><groupName>Icons</groupName>
+        <textures href="Icons.(UIRelatedTextures).xdb"/></Item></texturesGroups>
+      <ScriptFileRefs><Item href="Library.lua"/><Item href="Main.lua"/></ScriptFileRefs>
+    </UIAddon>""")
+    (addon / "Main.(WidgetForm).xdb").write_text("<WidgetForm><Name>Main</Name></WidgetForm>")
+    (addon / "Icons.(UIRelatedTextures).xdb").write_text("""
+    <UIRelatedTextures><Items><Item><name>UnknownIcon</name>
+      <textureItem href="/Interface/Unknown.(UISingleTexture).xdb"/>
+    </Item></Items></UIRelatedTextures>""")
+    library = addon / "Library.lua"
+    library.write_text("")
+    main = addon / "Main.lua"
+    stage = root / "resources.lua"
+
+    def run(code):
+        proc = subprocess.run([editor, "--emulate", addon, "--test", stage, "--ticks", "2",
+                               "--json"], capture_output=True, timeout=15)
+        result = json.loads(proc.stdout)
+        assert proc.returncode == result["exitCode"] == code, result
+        return result
+
+    main.write_text("")
+    stage.write_text("""return {[1] = function()
+        local g = common.GetAddonRelatedTextureGroup("Icons")
+        local key = g:HasTexture("UnknowIcon") and "UnknowIcon" or "UnknownIcon"
+        assert(apitype(g:GetTexture(key)) == "TextureId")
+    end}""")
+    assert run(0)["test"]["passed"]
+
+    for call, message in [
+        ("mainForm:SetBackgroundColor{a=0}", "Can't get current color (Back layer not exist)"),
+        ('common.GetAddonRelatedTextureGroup("Icons"):GetTexture("UnknowIcon")',
+         "Can't find related texture with key 'UnknowIcon'"),
+    ]:
+        stage.write_text("return {[1] = function() end}")
+        for script, key in [(f"\n{call}", "loadErrors"),
+                            (f"common.DelayedCall(1, function()\n{call}\nend)", "handlerErrors")]:
+            main.write_text(script)
+            error, = run(1)[key]
+            assert Path(error["chunk"]).name == main.name and error["line"] == 2, error
+            assert message in error["message"], error
+        library.write_text(f'Global("paint", function()\n{call}\nend)')
+        main.write_text("paint()")
+        error, = run(1)["loadErrors"]
+        assert Path(error["chunk"]).name == library.name and error["line"] == 2, error
+        assert error["message"] == message, error
+        library.write_text("")
+        main.write_text("")
+        stage.write_text(f"return {{[1] = function()\n{call}\nend}}")
+        error = run(1)["test"]["stages"][0]["error"]
+        assert error["chunk"] == str(stage) and error["line"] == 2, error
+        assert message in error["message"], error
+
+    # A plain Lua error retains the loading chunk and its original diagnostic.
+    library.write_text('Global("broken", function()\nlocal value = nil\nreturn value.field\nend)')
+    main.write_text("broken()")
+    stage.write_text("return {[1] = function() end}")
+    error, = run(1)["loadErrors"]
+    assert Path(error["chunk"]).name == main.name and error["line"] == 0, error
+    assert "Library.lua:3:" in error["message"], error
+
+
 def check_pointer_and_chat(root):
     # A release over a replacement must not activate either widget.
     addon = root / "Buttons"
@@ -190,6 +258,7 @@ def check_pointer_and_chat(root):
 
 with tempfile.TemporaryDirectory() as work:
     check(Path(work))
+    check_resource_errors(Path(work))
     check_pointer_and_chat(Path(work))
 
 subprocess.run([editor, "--emulate", here.parents[1] / "examples/ReactionProbe",

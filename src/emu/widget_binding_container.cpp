@@ -624,6 +624,15 @@ int wEquals(lua_State* L) {
 
 namespace {
 
+// A declared game resource may be unresolved offline. Button state layers
+// do not count, even when they supply all the visible artwork.
+[[nodiscard]] bool hasBackground(const model::Widget& widget) {
+    for (const model::Widget* step : render::prototypeChain(widget))
+        if (!step->BackLayer.empty())
+            return true;
+    return false;
+}
+
 // The colour the widget's background shows right now: what a script has painted
 // it with, or failing that the layer's own Color from the XDB.
 [[nodiscard]] QColor layerColourOf(const WidgetBinding& binding, const model::Widget& widget,
@@ -658,13 +667,17 @@ namespace {
 // Set{Background,Foreground}Color( self, color ) -- a Color table of r/g/b/a in
 // 0..1. One implementation with the lane as a template parameter rather than a
 // flag: the docs give the two the same shape and the same partial-update rule,
-// and the only difference is which layer is repainted.
+// but only SetBackgroundColor requires a declared background here.
 template <LayerColors::Layer Which>
 int wSetLayerColor(lua_State* L) {
     const model::Widget& widget = checkWidget(L, 1);
     luaL_checktype(L, 2, LUA_TTABLE);
-    const LayerColors::Components parts = colourArgument(L, 2);
     const WidgetBinding& binding = bindingOf(L);
+    if constexpr (Which == LayerColors::Layer::Background) {
+        if (!binding.isStandIn(widget) && !hasBackground(widget))
+            return luaL_error(L, "Can't get current color (Back layer not exist)");
+    }
+    const LayerColors::Components parts = colourArgument(L, 2);
     binding.colours().set(widget, Which, layerColourOf(binding, widget, Which), parts);
     binding.registry().touch(); // the canvas repaints the layer next frame
     return 0;

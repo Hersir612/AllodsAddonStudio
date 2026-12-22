@@ -2010,9 +2010,9 @@ local RelatedTexturesLua = {}
 ---@return table # список имен всех текстур в группе
 function RelatedTexturesLua:GetList() end
 
----Возвращает одну из текстур группы по ее идентификатору.
+---Возвращает текстуру группы по ключу. Если ключа нет, вызов завершается ошибкой. Перед чтением необязательной текстуры используйте HasTexture.
 ---@param sysName string идентификатор текстуры
----@return TextureId? # текстура или nil в случае ошибки (текстура не найдена)
+---@return TextureId # текстура с указанным ключом
 function RelatedTexturesLua:GetTexture(sysName) end
 
 ---Проверяет, существует ли текстура с данным идентификатором в группе.
@@ -2889,7 +2889,7 @@ function WidgetSafe:SetBackgroundBlendEffect(blendEffect) end
 ---@param secondaryColor Color дополнительный цвет
 function WidgetSafe:SetBackgroundClearMaskEffect(primaryColor, secondaryColor) end
 
----Задает цвет для фонового слоя контрола. Сам фоновый слой должен быть в наличии. Описание цвета смотреть: Color.
+---Задаёт цвет собственного или унаследованного BackLayer. Без него вызов завершается ошибкой. LayerMain в состояниях кнопки не заменяет BackLayer. Описание цвета см. в Color.
 ---@param color Color новый цвет для слоя
 function WidgetSafe:SetBackgroundColor(color) end
 

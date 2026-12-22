@@ -1762,6 +1762,11 @@ Allods Lua API · api-errata.md · `edb95025c0cebb9582c54294f16f4e5bffdfd309`.
 
 ### 9.1 Lua API coverage, and how to check it again
 
+The resource checks in 0.50.2 follow the client errata.
+`SetBackgroundColor` checks the prototype chain for a declared reference so
+offline game paths still work. Both addon and state texture groups raise on
+unknown keys. A declared item still returns a `TextureId` without image data.
+
 The emulator measures itself. The counter tells **three** states apart
 (`api_coverage.h`), and the third exists precisely so that registering shared
 no-ops does not read as progress: a two-state counter is gamed by installing

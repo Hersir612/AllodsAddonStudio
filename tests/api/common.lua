@@ -183,7 +183,15 @@ for class, expected in pairs{Text="WString", Widget="WidgetDesc", Texture="Textu
         assert(#list == 1 and list[0] == nil and list[1] == key)
         local has, item = group["Has"..class], group["Get"..class]
         assert(has(group, key) and not has(group, "Missing_Aoui"))
-        assert(apitype(item(group, key)) == expected and item(group, "Missing_Aoui") == nil)
+        assert(apitype(item(group, key)) == expected)
+        if class == "Texture" then
+            local ok, err = pcall(item, group, "Missing_Aoui")
+            assert(not ok and err:find("Can't find related texture with key 'Missing_Aoui'", 1, true))
+            local fallback = has(group, "Missing_Aoui") and "Missing_Aoui" or key
+            assert(apitype(item(group, fallback)) == expected)
+        else
+            assert(item(group, "Missing_Aoui") == nil)
+        end
     end
 end
 assert(common.GetStateRelatedResourceGroup("Missing_Aoui", true) == nil)

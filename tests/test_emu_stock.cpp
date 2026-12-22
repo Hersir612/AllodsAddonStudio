@@ -341,11 +341,12 @@ void TestEmuStock::strictRefusesAChildTheClientHasNot() {
 // compared against that behaviour rather than only argued about: every name is
 // an addon and every child is minted.
 void TestEmuStock::offGoesBackToMintingAnything() {
-    const auto runtime = start(QStringLiteral(
-        "local made = common.GetAddonMainForm('NoSuchAddonAnywhere')\n"
-        "LogInfo(tostring(made ~= nil))\n"
-        "LogInfo(made:GetChildChecked('AnythingAtAll'):GetName())\n"),
-        emu::stock::Policy::Off);
+    const auto runtime =
+        start(QStringLiteral("local made = common.GetAddonMainForm('NoSuchAddonAnywhere')\n"
+                             "made:GetChildChecked('AnythingAtAll'):SetBackgroundColor{a = 0}\n"
+                             "LogInfo(tostring(made ~= nil))\n"
+                             "LogInfo(made:GetChildChecked('AnythingAtAll'):GetName())\n"),
+              emu::stock::Policy::Off);
     QVERIFY2(m_error.isEmpty(), qPrintable(m_error));
     QCOMPARE(saidBy(*runtime),
              QStringList({QStringLiteral("true"), QStringLiteral("AnythingAtAll")}));

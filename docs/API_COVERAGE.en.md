@@ -1,6 +1,6 @@
 # Lua API coverage
 
-18.0 reference and errata · `edb95025c0cebb9582c54294f16f4e5bffdfd309`
+18.0 reference and errata · `8f72c3eb56e7bbbee7a3ed99f638fc45de9603e5`
 
 The inventory contains 2910 cards, 1573 Lua checks and 114 QtTest methods. Several cards can share a check.
 

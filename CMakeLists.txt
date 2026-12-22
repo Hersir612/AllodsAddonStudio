@@ -1,7 +1,7 @@
 # 3.25 is what Qt 6.12 itself asks of a project that uses it
 # (QT_SUPPORTED_MIN_CMAKE_VERSION_FOR_USING_QT).
 cmake_minimum_required(VERSION 3.25)
-project(AllodsAddonStudio VERSION 0.50.1 LANGUAGES CXX C)
+project(AllodsAddonStudio VERSION 0.50.2 LANGUAGES CXX C)
 
 # Keep the build host's absolute source paths out of shipped diagnostics.
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug")

@@ -278,12 +278,11 @@ void pushRelatedTexture(lua_State* L, const model::UITextureResource& item) {
                   item.name);
 }
 
-// "TextureId or nil - текстура или nil в случае ошибки (текстура не найдена)".
 int groupGetTexture(lua_State* L) {
     const char* const name = luaL_checkstring(L, 2);
     const auto* const item = findTexture(checkTextureGroup(L), name);
     if (item == nullptr)
-        return 0;
+        return luaL_error(L, "Can't find related texture with key '%s'", name);
     pushRelatedTexture(L, *item);
     return 1;
 }

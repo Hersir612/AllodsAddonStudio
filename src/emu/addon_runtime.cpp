@@ -876,6 +876,29 @@ void AddonRuntime::runAddonScripts(const std::vector<ScriptFile>& scripts, LoadR
         report.errors.push_back(std::move(installed.error()));
         return;
     }
+    // OwnChunk leaves a nested call's location in the message. Only promote
+    // native method calls in addon code. Lua's own error() also has a C
+    // frame, but is a global function (see buildTraceback in lua_vm.cpp).
+    const auto locateAddonError = [this, &scripts](ScriptError& error) {
+        if (error.line != 0 || !error.traceback.startsWith(QStringLiteral("  [C]:? in method ")))
+            return;
+        const auto at = parseLocation(error.message.section(u'\n', 0, 0));
+        if (!at || at->line <= 0 || !error.traceback.contains(error.message.left(at->messageFrom)))
+            return;
+        const auto shown = at->file.toStdString();
+        const auto* const full = onlyChunkEndingWith(shown);
+        const auto& file = full != nullptr ? *full : shown;
+        if (!std::ranges::contains(chunksLoaded_, file))
+            return;
+        for (const ScriptFile& source : scripts) {
+            if (!source.common && io::pathToUtf8(source.path) == file) {
+                error.chunk = file;
+                error.line = at->line;
+                error.message = error.message.mid(at->messageFrom + 1).trimmed();
+                return;
+            }
+        }
+    };
     for (const ScriptFile& script : scripts) {
         if (script.path.empty()) {
             ++report.scriptsMissing;
@@ -928,9 +951,10 @@ void AddonRuntime::runAddonScripts(const std::vector<ScriptFile>& scripts, LoadR
                        : vm_->run(*bytes, chunk, script.kind);
         lua_pushnil(L);
         lua_setfield(L, LUA_REGISTRYINDEX, kLoadingScript);
-        if (!ran)
+        if (!ran) {
+            locateAddonError(ran.error());
             report.errors.push_back(std::move(ran.error()));
-        else if (script.common)
+        } else if (script.common)
             ++report.commonScriptsRun;
         else
             ++report.scriptsRun;

@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+// MinGW needs <cstdio> for stdout. The host include map treats the macro as
+// provided by <stdio.h> instead (docs/guideline-exceptions.md#9).
+#include <cstdio> // NOLINT(misc-include-cleaner)
 #include <exception>
 #include <functional>
 #include <optional>
