@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <thread>
 
+#include <QLabel>
 #include <QPlainTextEdit>
 #include <QProgressBar>
 #include <QPushButton>
@@ -145,6 +146,41 @@ private slots:
         QCOMPARE(edits.size(), 1);
         script.middleClick();
         QCOMPARE(script.releases, 1);
+    }
+
+    void dismissFailureAndRetry() {
+        QWidget host;
+        app::ProgressToast toast(&host);
+        app::Tasks::install(&host, &toast);
+        host.show();
+        toast.fail(QStringLiteral("Old failure"));
+        const int shortHeight = toast.height();
+        const QString path = QStringLiteral("Save As refused: /Test/") + QString(160, u'x') +
+                             QStringLiteral("/Nested lies inside the original directory.");
+        toast.fail(path);
+        QVERIFY(toast.width() <= 300);
+        QVERIFY(toast.height() > shortHeight);
+        const auto* title = toast.findChild<QLabel*>();
+        QVERIFY(title);
+        QCOMPARE(title->toolTip(), path);
+        QVERIFY(title->text().contains(QChar(0x2026)));
+        QVERIFY(title->text().endsWith(QStringLiteral("original directory.")));
+        QVERIFY(title->height() >= title->heightForWidth(title->width()));
+        auto* const dismiss = toast.findChild<QToolButton*>();
+        QVERIFY(dismiss && dismiss->isVisible());
+        const QSignalSpy canceled(&toast, &app::ProgressToast::cancelRequested);
+        dismiss->click();
+        QVERIFY(!toast.isVisible());
+        QCOMPARE(canceled.size(), 0);
+        toast.fail(QStringLiteral("Refused"));
+        QVERIFY(toast.isVisible());
+        bool retried = false;
+        app::schedule(&host, {.title = QStringLiteral("Retry"),
+                              .work = [](base::Job&) {},
+                              .ready = [&retried] { retried = true; },
+                              .access = app::Access::Document});
+        QTRY_VERIFY(retried);
+        QTRY_VERIFY(!toast.isVisible());
     }
 
     void latestRequestWins() {

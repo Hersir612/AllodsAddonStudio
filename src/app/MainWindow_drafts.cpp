@@ -114,6 +114,15 @@ void MainWindow::offerDraftRecovery() {
         {.text = tr("Restore"), .onClick = [this, store, draft, location] {
              if (!m_doc->isOpen() || m_doc->project()->location() != location || documentBusy())
                  return;
+             // This is a non-modal prompt. New work can already exist when
+             // the user returns to it, including a newer autosave.
+             if (isWindowModified() || store.peek().written != draft.written) {
+                 if (isWindowModified())
+                     hint(tr("Undo the current edits before restoring the draft."),
+                          LogLevel::Warning);
+                 offerDraftRecovery();
+                 return;
+             }
              m_restoringDraft = true;
              const auto restored = std::make_shared<int>(0);
              const auto apply = [this, draft, store, restored](bool ok) {
@@ -173,9 +182,16 @@ void MainWindow::offerRestoreUndo(const DraftStore& store, int files) {
     std::vector<InfoBar::Button> undo;
     undo.push_back(
         {.text = tr("Undo the restore"),
-         .onClick = [this, store, location = m_doc->project()->location()] {
-             if (!m_doc->isOpen() || m_doc->project()->location() != location || documentBusy())
+         .onClick = [this, store, files, location = m_doc->project()->location()] {
+             if (!m_doc->isOpen() || m_doc->project()->location() != location)
                  return;
+             if (documentBusy() || !m_propModel->undoStack()->isClean()) {
+                 if (!m_propModel->undoStack()->isClean())
+                     hint(tr("Undo the widget edits made after restoring the draft first."),
+                          LogLevel::Warning);
+                 offerRestoreUndo(store, files);
+                 return;
+             }
              const auto count = std::make_shared<int>(0);
              const auto reload = std::make_shared<PendingProject>(m_doc->root()->fullPath());
              schedule(this,
@@ -196,7 +212,12 @@ void MainWindow::offerRestoreUndo(const DraftStore& store, int files) {
                                m_restoringDraft = false;
                                log(tr("The restore was undone — %n file(s) put back.", "", *count));
                            },
-                       .access = Access::Document});
+                       .access = Access::Document,
+                       .aborted =
+                           [this, store, files, location] {
+                               if (m_doc->isOpen() && m_doc->project()->location() == location)
+                                   offerRestoreUndo(store, files);
+                           }});
          }});
     m_infoBar->show(id,
                     tr("The draft was written over %n file(s) of the addon; the previous "

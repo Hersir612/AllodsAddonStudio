@@ -59,6 +59,8 @@ public:
     // Keep an archive's extraction dir alive while its addon stays open (replacing
     // it frees the previous one).
     void adoptArchive(std::unique_ptr<QTemporaryDir> dir);
+    [[nodiscard]] bool isTemporary() const { return m_archiveDir != nullptr; }
+    [[nodiscard]] bool inExtractionDir(const std::filesystem::path& path) const;
     // Load an extra file into the current graph (Ref / "Add from file…").
     [[nodiscard]] model::XdbObject* loadInto(const std::filesystem::path& file);
     // Take ownership of an object created in the editor (kept alive with the graph).

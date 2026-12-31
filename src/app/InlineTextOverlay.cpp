@@ -48,6 +48,7 @@ void InlineTextOverlay::commit() {
         emit said(tr("Could not write %1.").arg(io::toQString(m_file)), output::Level::Error);
         return;
     }
+    emit fileSaved();
     m_canvas->update(); // the canvas re-resolves text from disk every frame
     emit said(tr("Text saved to %1.").arg(io::toQString(m_file.filename())), output::Level::Info);
 }

@@ -136,12 +136,11 @@ public:
     LspClient(LspClient&&) = delete("the client owns the server process");
     LspClient& operator=(LspClient&&) = delete("the client owns the server process");
 
-    // The server process lifecycle. Failed = it died on its own; the client
-    // relaunches with the same parameters up to three times (backoff), and
-    // restart() always relaunches by hand.
-    enum class State : std::uint8_t { Off, Starting, Ready, Failed };
+    // Only Retrying promises an automatic relaunch. A failed spawn does
+    // not emit finished(), and a repeatedly failing server has a retry cap.
+    enum class State : std::uint8_t { Off, Starting, Ready, FailedToStart, Retrying, Exhausted };
     [[nodiscard]] State state() const { return m_state; }
-    void restart();
+    void restart(const QString& program);
 
     // The configured server program: the lsp/luaServer setting when set,
     // else lua-language-server from PATH ("" = none).
@@ -240,6 +239,7 @@ private:
 
     QProcess* m_proc = nullptr;
     void attachProcess();
+    void launch();
     QByteArray m_buffer;
     int m_nextId = 1;
     QHash<int, std::function<void(const QJsonValue&)>> m_pending;

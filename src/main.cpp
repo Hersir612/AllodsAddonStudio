@@ -4,6 +4,7 @@
 #include <optional>
 
 #include <QApplication>
+#include <QDir>
 #include <QLibraryInfo>
 #include <QLocale>
 #include <QSettings>
@@ -62,9 +63,13 @@ int main(int argc, char** argv) try {
             if (uiTr->load(QStringLiteral(":/i18n/aouieditor_ru")))
                 QApplication::installTranslator(uiTr);
             auto* qtTr = new QTranslator(&app);
-            if (qtTr->load(QStringLiteral("qtbase_ru"),
-                           QLibraryInfo::path(QLibraryInfo::TranslationsPath)) ||
-                qtTr->load(QStringLiteral("qtbase_ru"), QStringLiteral("translations")))
+            // Windows places translations beside the executable and the
+            // Linux bundle one level above bin/. CWD belongs to the user.
+            const QDir bin(QCoreApplication::applicationDirPath());
+            const QString qtCatalog = QStringLiteral("qtbase_ru");
+            if (qtTr->load(qtCatalog, bin.filePath(QStringLiteral("translations"))) ||
+                qtTr->load(qtCatalog, bin.filePath(QStringLiteral("../translations"))) ||
+                qtTr->load(qtCatalog, QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
                 QApplication::installTranslator(qtTr);
         }
     }

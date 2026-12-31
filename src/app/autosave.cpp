@@ -56,24 +56,23 @@ namespace {
     if (!fs::is_directory(root, ec))
         return out;
     for (const fs::directory_entry& entry : fs::recursive_directory_iterator(root, ec)) {
-        if (!entry.is_regular_file(ec))
+        if (entry.is_symlink(ec) || !entry.is_regular_file(ec))
             continue;
         if (!io::hasExtension(entry.path(), ".xdb"))
             continue;
-        if (const fs::path rel = fs::relative(entry.path(), root, ec); !ec && !rel.empty())
-            out.push_back(rel);
+        out.push_back(entry.path().lexically_relative(root));
     }
     return out;
 }
 
-// Whether two files hold the same bytes. A file that cannot be read is the
-// same as nothing.
-[[nodiscard]] bool sameBytes(const fs::path& left, const fs::path& right) {
-    QFile l{io::toQString(left)};
-    QFile r{io::toQString(right)};
-    if (!l.open(QIODevice::ReadOnly) || !r.open(QIODevice::ReadOnly) || l.size() != r.size())
-        return false;
-    return l.readAll() == r.readAll();
+[[nodiscard]] std::optional<QByteArray> readBytes(const fs::path& path) {
+    QFile file(io::toQString(path));
+    if (!file.open(QIODevice::ReadOnly))
+        return std::nullopt;
+    QByteArray bytes = file.readAll();
+    if (file.error() != QFileDevice::NoError)
+        return std::nullopt;
+    return bytes;
 }
 
 void removeTree(const fs::path& dir) {
@@ -201,58 +200,84 @@ DraftStore::Restored DraftStore::restoreGraph(std::function_ref<void()> verify) 
     const std::vector<fs::path> held = xdbFilesUnder(graphDir());
     if (held.empty())
         return {};
-    std::vector<fs::path> differing;
-    int same = 0;
-    for (const fs::path& rel : held) {
-        if (base::canceled())
-            return {};
-        if (sameBytes(graphDir() / rel, m_addon / rel))
-            ++same;
-        else
-            differing.push_back(rel);
-    }
-    // Nothing to put in place: nothing is backed up either, and the backup of
-    // an earlier restore stays what it is.
-    if (differing.empty())
-        return {.files = 0, .same = same, .ok = true};
-    // What is there now goes into the backup FIRST -- a restore is the one
-    // destructive thing autosave does, and it has to be undoable by the same
-    // machinery that made it.
     base::Job local;
     auto& job = base::currentJob() ? *base::currentJob() : local;
     FileBatch batch(job);
     const auto backup = batch.folder(m_dir) / "before";
-    fs::create_directory(backup);
-    for (const auto& file : differing) {
+    int files = 0;
+    int same = 0;
+    for (const fs::path& rel : held) {
         if (job.canceled())
             return {};
-        if (fs::exists(m_addon / file)) {
-            fs::create_directories((backup / file).parent_path());
-            fs::copy_file(m_addon / file, backup / file);
+        const auto file = m_addon / rel;
+        const auto after = readBytes(graphDir() / rel);
+        const bool existed = fs::exists(file);
+        const auto before = existed ? readBytes(file) : std::nullopt;
+        if (!after || (existed && !before))
+            return {};
+        if (before == after) {
+            ++same;
+            continue;
         }
-        fs::copy_file(graphDir() / file, batch.stage(m_addon / file));
+        // The next autosave can replace the entire graph mirror. Keep the
+        // exact installed bytes separately so undo never removes later edits.
+        const auto installed = backup / (existed ? "updated" : "created") / rel;
+        fs::create_directories(installed.parent_path());
+        if (!io::writeBytes(io::toQString(installed), *after, job.error()))
+            return {};
+        if (before) {
+            const auto previous = backup / "previous" / rel;
+            fs::create_directories(previous.parent_path());
+            if (!io::writeBytes(io::toQString(previous), *before, job.error()))
+                return {};
+        }
+        const auto staged =
+            before ? batch.replace(file, *before, *after) : batch.create(file, *after);
+        if (!staged) {
+            job.error() = staged.error();
+            return {};
+        }
+        ++files;
     }
+    // Nothing to put in place: nothing is backed up either, and the backup of
+    // an earlier restore stays what it is.
+    if (files == 0)
+        return {.files = 0, .same = same, .ok = true};
     batch.replaceDirectory(backup, backupDir());
     batch.commit(verify);
-    return {.files = base::castSaturating<int>(differing.size()),
-            .same = same,
-            .ok = !job.canceled() && job.error().isEmpty()};
+    return {.files = files, .same = same, .ok = !job.canceled() && job.error().isEmpty()};
 }
 
 DraftStore::Restored DraftStore::undoRestore(std::function_ref<void()> verify) const {
-    const std::vector<fs::path> files = xdbFilesUnder(backupDir());
-    if (files.empty())
+    const auto updated = xdbFilesUnder(backupDir() / "updated");
+    const auto created = xdbFilesUnder(backupDir() / "created");
+    if (updated.empty() && created.empty())
         return {};
     base::Job local;
     auto& job = base::currentJob() ? *base::currentJob() : local;
     FileBatch batch(job);
-    for (const auto& file : files) {
+    for (const auto& file : updated) {
         if (job.canceled())
             return {};
-        fs::copy_file(backupDir() / file, batch.stage(m_addon / file));
+        const auto installed = readBytes(backupDir() / "updated" / file);
+        const auto previous = readBytes(backupDir() / "previous" / file);
+        if (!installed || !previous)
+            return {};
+        if (auto staged = batch.replace(m_addon / file, *installed, *previous); !staged) {
+            job.error() = staged.error();
+            return {};
+        }
+    }
+    for (const auto& file : created) {
+        if (job.canceled())
+            return {};
+        const auto installed = readBytes(backupDir() / "created" / file);
+        if (!installed)
+            return {};
+        batch.remove(m_addon / file, *installed);
     }
     batch.commit(verify);
-    return {.files = base::castSaturating<int>(files.size()),
+    return {.files = base::castSaturating<int>(updated.size() + created.size()),
             .ok = !job.canceled() && job.error().isEmpty()};
 }
 

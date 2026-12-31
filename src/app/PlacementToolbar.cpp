@@ -2,10 +2,15 @@
 
 #include <optional>
 #include <string_view>
+#include <type_traits>
+#include <utility>
 
 #include <QComboBox>
 #include <QDoubleSpinBox>
+#include <QHBoxLayout>
 #include <QLabel>
+#include <QScopedValueRollback>
+#include <QStringList>
 
 #include "model/widget_align.h"
 #include "model/widget_types.h"
@@ -16,125 +21,121 @@ namespace aoui::app {
 
 PlacementToolbar::PlacementToolbar(QWidget* parent) : QToolBar(parent) {
     setWindowTitle(tr("Placement"));
+    setObjectName(QStringLiteral("placementToolbar"));
 
-    // An enum picker (Align or Sizing) that commits an undoable placement change.
-    const auto makeEnumCombo = [this]<typename E>()
-        requires std::is_scoped_enum_v<E>
-    {
-        auto* combo = new QComboBox;
-        for (const std::string_view sv : reflect::enum_names<E>())
-            combo->addItem(QString::fromUtf8(sv.data(), static_cast<qsizetype>(sv.size())));
-        connect(combo, &QComboBox::currentIndexChanged, this, [this] {
-            if (!m_syncing)
-                commit();
-        });
-        return combo;
-    };
-    const auto makeAlign = [&] { return makeEnumCombo.template operator()<model::WidgetAlign>(); };
-    const auto makeSizing = [&] { return makeEnumCombo.template operator()<model::WidgetSizing>(); };
-    const auto makeSpin = [this]() {
-        auto* spin = new QDoubleSpinBox;
-        spin->setRange(-100000.0, 100000.0);
-        spin->setDecimals(1);
-        // Wide enough for a typical "-9999.9" at the active font/DPI plus the
-        // step buttons and frame — the old fixed 72px clipped the digits on
-        // scaled displays.
-        const int textW = spin->fontMetrics().horizontalAdvance(QStringLiteral("-9999.9"));
-        spin->setMinimumWidth(textW + 40);
-        spin->setMaximumWidth(textW + 56);
-        connect(spin, &QDoubleSpinBox::editingFinished, this, [this] {
-            if (!m_syncing)
-                commit();
-        });
-        return spin;
-    };
-    const auto axis = [&](const QString& label, QComboBox*& align, QComboBox*& sizing,
-                          QDoubleSpinBox*& pos, QDoubleSpinBox*& size, QDoubleSpinBox*& high) {
-        addWidget(new QLabel(QStringLiteral(" %1 ").arg(label)));
-        align = makeAlign();
-        align->setToolTip(tr("Align"));
-        addWidget(align);
-        sizing = makeSizing();
-        sizing->setToolTip(tr("Sizing (Default / Children / Internal)"));
-        addWidget(sizing);
-        // Breathing space around the labels so they never glue to the fields.
-        const auto addLabel = [&](const QString& text) {
-            addWidget(new QLabel(QStringLiteral(" %1 ").arg(text)));
+    // Keep each axis together even when the toolbar overflows. Short labels
+    // leave room for both axes; each choice still exposes its XDB spelling.
+    using Placement = model::WidgetPlacement;
+    using Pair = model::WidgetPlacementXY;
+    const auto axis = [this](const QString& name, Placement Pair::* side) {
+        auto* group = new QWidget(this);
+        auto* row = new QHBoxLayout(group);
+        row->setContentsMargins(2, 0, 2, 0);
+        row->setSpacing(3);
+        row->addWidget(new QLabel(name, group));
+
+        const auto makeCombo = [&]<typename E>(const QStringList& labels, const QString& tip,
+                                               std::optional<E> Placement::* field)
+            requires std::is_scoped_enum_v<E>
+        {
+            auto* combo = new QComboBox(group);
+            for (const std::string_view sv : reflect::enum_names<E>()) {
+                const QString id = QString::fromUtf8(sv.data(), static_cast<qsizetype>(sv.size()));
+                combo->addItem(labels.value(combo->count(), id));
+                combo->setItemData(combo->count() - 1, id, Qt::ToolTipRole);
+            }
+            combo->setToolTip(tip);
+            combo->setAccessibleName(name + u' ' + tip);
+            connect(combo, &QComboBox::currentIndexChanged, this, [this, side, field](int index) {
+                if (m_syncing || !m_widget || index < 0)
+                    return;
+                Pair after = m_widget->Placement;
+                (after.*side).*field = static_cast<E>(index);
+                emit placementCommitted(m_widget, m_widget->Placement, std::move(after));
+            });
+            row->addWidget(combo);
+            return combo;
         };
-        addLabel(tr("Pos"));
-        pos = makeSpin();
-        pos->setToolTip(tr("Low-edge position"));
-        addWidget(pos);
-        addLabel(tr("Size"));
-        size = makeSpin();
-        size->setToolTip(tr("Size along this axis"));
-        addWidget(size);
-        addLabel(tr("High"));
-        high = makeSpin();
-        high->setToolTip(tr("High-edge position (used by ALIGN_HIGH / ALIGN_BOTH)"));
-        addWidget(high);
+        const auto makeSpin = [&](const QString& label, const QString& tip,
+                                  std::optional<float> Placement::* field) {
+            auto* spin = new QDoubleSpinBox(group);
+            spin->setRange(-100000.0, 100000.0);
+            spin->setDecimals(1);
+            spin->setKeyboardTracking(false); // one edit on Enter or focus loss
+            const int textW = spin->fontMetrics().horizontalAdvance(QStringLiteral("-9999.9"));
+            spin->setMinimumWidth(textW + 32);
+            spin->setMaximumWidth(textW + 44);
+            spin->setToolTip(tip);
+            spin->setAccessibleName(name + u' ' + label);
+            // The controls display rounded, inherited values. Only the
+            // control that actually changed contributes an override.
+            connect(spin, &QDoubleSpinBox::valueChanged, this, [this, side, field](double value) {
+                if (m_syncing || !m_widget)
+                    return;
+                Pair after = m_widget->Placement;
+                (after.*side).*field = static_cast<float>(value);
+                emit placementCommitted(m_widget, m_widget->Placement, std::move(after));
+            });
+            auto* caption = new QLabel(label, group);
+            caption->setBuddy(spin);
+            row->addWidget(caption);
+            row->addWidget(spin);
+            return spin;
+        };
+        const Controls controls{
+            .align = makeCombo({tr("Low"), tr("High"), tr("Center"), tr("Both"), tr("Low (px)")},
+                               tr("Align"), &Placement::Align),
+            .sizing = makeCombo({tr("Default"), tr("Children"), tr("Internal")},
+                                tr("Sizing (Default / Children / Internal)"), &Placement::Sizing),
+            .pos = makeSpin(tr("Pos"), tr("Low-edge position"), &Placement::Pos),
+            .size = makeSpin(tr("Size"), tr("Size along this axis"), &Placement::Size),
+            .high = makeSpin(tr("High"), tr("High-edge position (used by ALIGN_HIGH / ALIGN_BOTH)"),
+                             &Placement::HighPos)};
+        addWidget(group);
+        return controls;
     };
-    axis(tr("X"), m_alignX, m_sizingX, m_posX, m_sizeX, m_highX);
+    m_x = axis(tr("X"), &Pair::X);
+    m_x.pos->setObjectName(QStringLiteral("placementXPos"));
+    m_x.size->setObjectName(QStringLiteral("placementXSize"));
     addSeparator();
-    axis(tr("Y"), m_alignY, m_sizingY, m_posY, m_sizeY, m_highY);
+    m_y = axis(tr("Y"), &Pair::Y);
+    m_y.pos->setObjectName(QStringLiteral("placementYPos"));
+    m_y.size->setObjectName(QStringLiteral("placementYSize"));
     setEnabled(false);
 }
 
 void PlacementToolbar::setWidget(model::Widget* w) {
+    const QScopedValueRollback sync(m_syncing, true);
     m_widget = w;
-    setEnabled(m_widget != nullptr);
-    if (m_widget == nullptr)
+    setEnabled(w != nullptr && !w->isIngame);
+    if (!w)
         return;
 
-    m_syncing = true;
-    const model::WidgetPlacementXY eff = render::effectivePlacement(*m_widget);
-    const model::WidgetPlacement& ownX = m_widget->Placement.X;
-    const model::WidgetPlacement& ownY = m_widget->Placement.Y;
-    // Inherited (own field null) values are tinted, matching the C# MistyRose cue.
     const auto tint = [](QWidget* widget, bool inherited) {
-        widget->setStyleSheet(inherited ? QStringLiteral("background: mistyrose;") : QString());
+        widget->setStyleSheet(inherited ? QStringLiteral("background: mistyrose; color: #242424;")
+                                        : QString());
     };
-    const auto setSpin = [&](QDoubleSpinBox* s, std::optional<float> v, bool inherited) {
-        s->setValue(v.value_or(0.0f));
-        tint(s, inherited);
+    const auto setAxis = [&](const Controls& controls, const model::WidgetPlacement& effective,
+                             const model::WidgetPlacement& own) {
+        const auto spin = [&](QDoubleSpinBox* s, std::optional<float> value, bool inherited) {
+            s->setValue(value.value_or(0.0F));
+            tint(s, inherited);
+        };
+        const auto combo = [&]<typename E>(QComboBox* c, std::optional<E> value, bool inherited)
+            requires std::is_scoped_enum_v<E>
+        {
+            c->setCurrentIndex(value ? static_cast<int>(*value) : 0);
+            tint(c, inherited);
+        };
+        combo(controls.align, effective.Align, !own.Align);
+        combo(controls.sizing, effective.Sizing, !own.Sizing);
+        spin(controls.pos, effective.Pos, !own.Pos);
+        spin(controls.size, effective.Size, !own.Size);
+        spin(controls.high, effective.HighPos, !own.HighPos);
     };
-    // One combo setter for any placement enum (Align, Sizing): the enum's ordinal
-    // is its combo index (enum_names emits declaration order).
-    const auto setEnum = [&]<typename E>(QComboBox* c, std::optional<E> v, bool inherited)
-        requires std::is_scoped_enum_v<E>
-    {
-        c->setCurrentIndex(v ? static_cast<int>(*v) : 0);
-        tint(c, inherited);
-    };
-    setEnum(m_alignX, eff.X.Align, !ownX.Align.has_value());
-    setEnum(m_sizingX, eff.X.Sizing, !ownX.Sizing.has_value());
-    setSpin(m_posX, eff.X.Pos, !ownX.Pos.has_value());
-    setSpin(m_sizeX, eff.X.Size, !ownX.Size.has_value());
-    setSpin(m_highX, eff.X.HighPos, !ownX.HighPos.has_value());
-    setEnum(m_alignY, eff.Y.Align, !ownY.Align.has_value());
-    setEnum(m_sizingY, eff.Y.Sizing, !ownY.Sizing.has_value());
-    setSpin(m_posY, eff.Y.Pos, !ownY.Pos.has_value());
-    setSpin(m_sizeY, eff.Y.Size, !ownY.Size.has_value());
-    setSpin(m_highY, eff.Y.HighPos, !ownY.HighPos.has_value());
-    m_syncing = false;
-}
-
-void PlacementToolbar::commit() {
-    if (m_widget == nullptr)
-        return;
-    const model::WidgetPlacementXY before = m_widget->Placement;
-    model::WidgetPlacementXY after = before;
-    after.X.Align = static_cast<model::WidgetAlign>(m_alignX->currentIndex());
-    after.X.Sizing = static_cast<model::WidgetSizing>(m_sizingX->currentIndex());
-    after.X.Pos = static_cast<float>(m_posX->value());
-    after.X.Size = static_cast<float>(m_sizeX->value());
-    after.X.HighPos = static_cast<float>(m_highX->value());
-    after.Y.Align = static_cast<model::WidgetAlign>(m_alignY->currentIndex());
-    after.Y.Sizing = static_cast<model::WidgetSizing>(m_sizingY->currentIndex());
-    after.Y.Pos = static_cast<float>(m_posY->value());
-    after.Y.Size = static_cast<float>(m_sizeY->value());
-    after.Y.HighPos = static_cast<float>(m_highY->value());
-    emit placementCommitted(m_widget, before, after);
+    const auto effective = render::effectivePlacement(*w);
+    setAxis(m_x, effective.X, w->Placement.X);
+    setAxis(m_y, effective.Y, w->Placement.Y);
 }
 
 } // namespace aoui::app

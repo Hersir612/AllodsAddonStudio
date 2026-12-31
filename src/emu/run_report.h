@@ -13,8 +13,10 @@
 #include "emu/frame_test.h"
 #include "emu/host_common.h"
 #include "emu/host_world.h"
+#include "emu/lua_mode.h"
 #include "emu/lua_vm.h"
 #include "emu/sandbox_layout.h"
+#include "emu/spell_input.h"
 #include "io/cur.h"
 #include "model/widget.h"
 #include "render/inherit.h"
@@ -67,6 +69,9 @@ namespace detail {
 
 // One run's outcome. Deliberately flat: it is a report, not a model.
 struct RunReport {
+    LuaMode luaMode{};
+    SpellInputPolicy spellInputPolicy = SpellInputPolicy::Compatible;
+    QStringList mixedEncodingFiles{};
     QString addon;    // the descriptor's Name
     QString path;     // the descriptor's path on disk
     int scriptsRun = 0;
@@ -190,6 +195,15 @@ struct RunReport {
             out.insert(QStringLiteral("configDiff"), configDiff);
         if (layoutCheck)
             out.insert(QStringLiteral("layout"), *layoutCheck);
+        if (luaMode.effective) {
+            QJsonObject encoding{{QStringLiteral("requested"), encodingName(luaMode.requested)},
+                                 {QStringLiteral("effective"), encodingName(luaMode.effective)}};
+            if (!mixedEncodingFiles.empty())
+                encoding.insert(QStringLiteral("mixedSources"),
+                                QJsonArray::fromStringList(mixedEncodingFiles));
+            out.insert(QStringLiteral("luaEncoding"), encoding);
+            out.insert(QStringLiteral("spellInputPolicy"), spellPolicyName(spellInputPolicy));
+        }
         if (test)
             out.insert(QStringLiteral("test"), test->toJson());
         if (!cursor.isEmpty() && !io::isDefaultCursor(cursor))
@@ -264,6 +278,9 @@ enum class Ancestry : std::uint8_t { Hidden, Visible };
 [[nodiscard]] inline RunReport collectReport(const AddonRuntime& runtime,
                                              const LoadReport& load) {
     RunReport report;
+    report.luaMode = runtime.journal().header().luaMode;
+    report.spellInputPolicy = runtime.journal().header().spellInputPolicy;
+    report.mixedEncodingFiles = load.mixedEncodingFiles;
     report.scriptsRun = load.scriptsRun;
     report.scriptsMissing = load.scriptsMissing;
     report.loadErrors = detail::foldErrors(load.errors);

@@ -23,6 +23,7 @@
 #include "emu/host_common.h"
 #include "emu/host_world.h"
 #include "emu/load_report.h"
+#include "emu/lua_string.h"
 #include "emu/lua_vm.h"
 #include "emu/peer_widgets.h"
 #include "emu/widget_binding.h"
@@ -104,7 +105,7 @@ std::expected<LoadReport, QString> AddonSet::add(model::UIAddon& addon, RunOptio
         }
         pending_.push_back(Pending{.event = event,
                                    .from = from,
-                                   .sender = source,
+                                   .encoding = scriptEncoding(source),
                                    .payload = luaL_ref(pen, LUA_REGISTRYINDEX)});
     });
     bindPeerWidgets(raw.vm().state(), &peerWidgets_);
@@ -154,7 +155,8 @@ namespace {
 
 // The holding VM has a private copy without metatables or cycles. Read only
 // raw fields and never invoke sender code. The key must survive lua_next.
-[[nodiscard]] QString preview(lua_State* state, int at, int depth, int& remaining) {
+[[nodiscard]] QString preview(lua_State* state, int at, io::LuaEncoding encoding, int depth,
+                              int& remaining) {
     constexpr int kDepth = 4;
     constexpr int kString = 160;
     const auto quote = [](const QString& text) {
@@ -169,7 +171,7 @@ namespace {
         std::size_t length = 0;
         const auto* raw = lua_tolstring(state, at, &length);
         const auto size = std::min<std::size_t>(kString, length);
-        return quote(io::decodeLuaBytes({raw, static_cast<qsizetype>(size)}).text) +
+        return quote(io::decodeLuaBytesAs({raw, static_cast<qsizetype>(size)}, encoding)) +
                (length > size ? "…" : "");
     }
     case LUA_TUSERDATA:
@@ -189,8 +191,8 @@ namespace {
             }
             --remaining;
             const int top = lua_gettop(state);
-            const auto key = preview(state, top - 1, depth + 1, remaining);
-            fields.append(key + " = " + preview(state, top, depth + 1, remaining));
+            const auto key = preview(state, top - 1, encoding, depth + 1, remaining);
+            fields.append(key + " = " + preview(state, top, encoding, depth + 1, remaining));
             lua_pop(state, 1);
         }
         fields.sort();
@@ -228,7 +230,8 @@ void AddonSet::deliverPending() {
         const int payloadIndex = lua_gettop(pen);
         constexpr int kPreviewFields = 24;
         int remaining = kPreviewFields;
-        const QString latest = previews_ ? preview(pen, payloadIndex, 0, remaining) : QString{};
+        const QString latest =
+            previews_ ? preview(pen, payloadIndex, item.encoding, 0, remaining) : QString{};
         for (Member& to : members_)
             // It went through the same limits on the way in, so the way out
             // cannot refuse: a copy of a copy is the same shape.

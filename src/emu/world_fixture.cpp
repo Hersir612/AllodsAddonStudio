@@ -1270,6 +1270,18 @@ void classOptions(WorldFixture& fixture) {
     fixture.optionGroups.push_back(std::move(group));
 }
 
+// Reuse the shipped pages before classOptions adds this avatar's settings.
+// A fixture with its own pages (even an empty list) controls the whole tree.
+[[nodiscard]] QJsonObject optionSettings(const QJsonObject& root) {
+    auto options = root.value("options"_L1).toObject();
+    if (!options.value("useDefaultPages"_L1).toBool() || options.contains("pages"_L1))
+        return options;
+    ensureEmuResources();
+    QFile file(QString::fromUtf8(kDefaultFixture));
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    return QJsonDocument::fromJson(file.readAll()).object().value("options"_L1).toObject();
+}
 
 void readServicesAndSettings(const QJsonObject& root, WorldFixture& fixture) {
     fixture.sheet = sheetFrom(root.value("sheet"_L1).toObject());
@@ -1373,7 +1385,7 @@ void readServicesAndSettings(const QJsonObject& root, WorldFixture& fixture) {
     fixture.mapModifiers = mapModifiersFrom(catalogue.value("modifiers"_L1).toArray());
     fixture.sosObjects = sosFrom(catalogue.value("sos"_L1).toArray());
     fixture.tracks = tracksFrom(catalogue.value("tracks"_L1).toArray());
-    optionsFrom(root.value("options"_L1).toObject(), fixture);
+    optionsFrom(optionSettings(root), fixture);
     classOptions(fixture);
     const QJsonObject battle = root.value("battle"_L1).toObject();
     fixture.checkpoints = checkpointsFrom(battle.value("checkpoints"_L1).toArray());

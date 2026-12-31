@@ -685,7 +685,15 @@ void TestEmuWorldWall::whatAnAddonHangsOnTheWorldAndWhatTheWorldSaysBack() {
         "assert(object.HasQuest(me) == false, 'a player hands out none')\n"
         "assert(object.IsAstralUnit(astral) == true, 'the beast is astral')\n"
         "assert(object.IsAstralUnit(dummy) == false, 'the dummy is not')\n"
-        "assert(object.IsTransport(hangar.GetShips()[1]) == true, 'a ship is a transport')\n"
+        "local ship = hangar.GetActiveShip()\n"
+        "assert(object.IsTransport(ship) == true, 'a ship is a transport')\n"
+        "assert(object.IsExist(ship) and object.GetName(ship) == "
+        "transport.GetShipInfo(ship).name)\n"
+        "local hp = object.GetHealthInfo(ship)\n"
+        "assert(hp.value == 21000 and hp.limit == transport.GetHealthMaximum(ship))\n"
+        "assert(hp.valuePercents == 87 and hp.isInvulnerable == false)\n"
+        "assert(object.GetHealthInfo(hangar.GetShips()[2]).valuePercents == 100)\n"
+        "assert(object.GetManaInfo(ship) == nil)\n"
         "assert(object.IsDevice(dummy) == false, 'and a creature is no device')\n"
         // And what is within arm's reach.
         "assert(object.IsInUsageRange(merchant) == true, 'he is three metres away')\n"
@@ -699,17 +707,18 @@ void TestEmuWorldWall::whatAnAddonHangsOnTheWorldAndWhatTheWorldSaysBack() {
 }
 
 void TestEmuWorldWall::selectionAndVisualChannelsHaveIndependentLifetimes() {
-    const auto decal = std::make_unique<model::DecalTemplate>();
-    auto decals = std::make_unique<model::UIRelatedDecalObjects>();
-    decals->Items.push_back(
-        {.name = "TargetSelect", .resource = {.target = decal.get(), .href = {}}});
-    m_addon->decalObjects.target = decals.get();
     const auto runtime = start(QStringLiteral(
         "local group = common.GetStateRelatedResourceGroup('Common')\n"
         "local alias = ENUM_UIAliasResourceType_DecalTemplate\n"
         "local decal = group:GetResource('TargetSelect', alias)\n"
         "assert(apitype(decal) == 'DecalObjectId' and type(decal) == 'userdata')\n"
         "assert(group:GetResource('TargetSelect', alias) == decal)\n"
+        "local suffix = string.char(0) .. 'Extra'\n"
+        "assert(common.GetStateRelatedResourceGroup('Common' .. suffix, true) == nil)\n"
+        "assert(group:GetResource('TargetSelect' .. suffix, alias) == nil)\n"
+        "assert(group:GetResource('Missing', alias) == nil)\n"
+        "assert(group:GetResource('TargetSelect', alias + 1) == nil)\n"
+        "assert(group:GetResource('TargetSelect') == nil)\n"
         "local id = avatar.GetId()\n"
         "unit.Select(id, true, decal, {r=1, g=1, b=1, a=0}, 2)\n"
         "mission.SetAEMarkDecal(decal)\n"
@@ -769,7 +778,8 @@ void TestEmuWorldWall::theAddonsOwnSoundsAndWhatPlayingOneMeans() {
                                     .sounds = {.target = sounds.get(), .href = {}}});
     const auto decal = std::make_unique<model::DecalTemplate>();
     auto decals = std::make_unique<model::UIRelatedDecalObjects>();
-    decals->Items.push_back({.name = "TargetSelect", .resource = {.target = decal.get(), .href = {}}});
+    decals->Items.push_back(
+        {.name = "AddonDecal", .resource = {.target = decal.get(), .href = {}}});
     m_addon->decalObjects.target = decals.get();
 
     const auto runtime = start(QStringLiteral(
@@ -791,7 +801,8 @@ void TestEmuWorldWall::theAddonsOwnSoundsAndWhatPlayingOneMeans() {
         "local resources = assert(common.GetStateRelatedResourceGroup('Common'))\n"
         "assert(apitype(resources) == 'RelatedResourcesLua')\n"
         "assert(resources:GetResource('Alarm') == id)\n"
-        "local decal = resources:GetResource('TargetSelect', ENUM_UIAliasResourceType_DecalTemplate)\n"
+        "local decal = resources:GetResource('AddonDecal', "
+        "ENUM_UIAliasResourceType_DecalTemplate)\n"
         "assert(apitype(decal) == 'DecalObjectId')\n"
         "assert(resources:GetResource('Missing') == nil)\n"
         "assert(common.GetStateRelatedResourceGroup('Optional', true) == nil)\n"
@@ -839,7 +850,7 @@ void TestEmuWorldWall::theAddonsOwnSoundsAndWhatPlayingOneMeans() {
         "assert(sound:GetVolume() == 1.0, 'a preposterous volume')\n"
         "sound:Stop(false)\n"
         "assert(sound:IsPlaying() == false, 'Stop did not stop it')\n"
-        "sound:Stop(true)\n"  // "Если звук не играется, то функция ничего не делает"
+        "sound:Stop(true)\n" // "Если звук не играется, то функция ничего не делает"
         "assert(sound:IsPlaying() == false, 'stopping a stopped sound')\n"
         // The prolonged-state slots: 0 - 20, and a new sound replaces the one
         // that was in its slot.

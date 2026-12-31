@@ -26,10 +26,12 @@
 #include "emu/lua_vm.h"
 #include "emu/reaction_bus.h"
 #include "emu/reaction_map.h"
+#include "emu/spell_input.h"
 #include "emu/widget_registry.h"
 #include "emu/world_fixture.h"
 #include "emu/world_items.h"
 #include "emu/world_roster.h"
+#include "emu/world_services.h"
 #include "model/ref.h"
 #include "model/ui_addon.h"
 #include "model/ui_related.h"
@@ -91,6 +93,12 @@ private slots:
     void reactionsAreInheritedFromAPrototype();
     void bindsGoToTheWidgetThatDeclaresThem();
     void aBindReplaysOneToggle();
+    void pushingBindsFollowTheActiveVariant();
+    void pushingBindsNeedAnAvailableButton();
+    void boundKeysFollowFocusRebindingAndReplay();
+    void spellInputPolicy_data();
+    void spellInputPolicy();
+    void nestedCallbacksDoNotInheritSpellInput();
     void declaredReactionsListWhatTheGraphCarries();
     void theExerciserPokesEverythingTheGraphDeclares();
     void theExerciserSurvivesAHandlerThatDestroysItsWidget();
@@ -735,6 +743,271 @@ void TestEmuReaction::aBindReplaysOneToggle() {
     const auto both = start(setup);
     both->replay(run->journal());
     QCOMPARE(logOf(*both), QStringList({QStringLiteral("open"), QStringLiteral("closed")}));
+}
+
+void TestEmuReaction::pushingBindsFollowTheActiveVariant() {
+    auto* const prototype = keep(std::make_unique<model::WidgetButton>());
+    prototype->Header.isPrototype = true;
+    prototype->pushingBindSections.push_back(
+        {.bindSection = "mission_usermods", .bindedReactions = {"usermods_02", "usermods_03"}});
+    prototype->Variants.push_back(model::WidgetButtonVariant{.Reaction = "first"});
+    prototype->Variants.push_back(
+        model::WidgetButtonVariant{.Reaction = "next", .ReactionOnUp = true});
+    // Keep an actual XDB variant through the sandbox clone, with no left click.
+    prototype->Variants.push_back(model::WidgetButtonVariant{.ReactionRightClick = "rightOnly"});
+    m_button->Header.Prototype.target = prototype;
+    m_button->Variants.clear();
+    m_button->pushingBindSections.push_back(
+        {.bindSection = "mission_usermods", .bindedReactions = {"usermods_01", "usermods_02"}});
+    const auto run = start(subscribe("usermods_01") + subscribe("first") + subscribe("next"));
+    QVERIFY2(m_error.isEmpty(), qPrintable(m_error));
+    // The form's direct declaration wins. The prototype and instance each
+    // declare usermods_02, but there must be just one row for that button.
+    QVERIFY(run->pressBind("usermods_01"));
+    QVERIFY(run->pressBind("usermods_02"));
+    QVERIFY(
+        !run->evaluate(QStringLiteral("mainForm:GetChildChecked('Button', true):SetVariant(1);")));
+    const auto rows = run->declaredReactions();
+    const auto copies = std::ranges::count(rows, std::string{"usermods_02"},
+                                           &emu::DeclaredReaction::bindName);
+    QCOMPARE(copies, 1);
+    QVERIFY(std::ranges::any_of(rows, [](const auto& row) {
+        return row.delivery == emu::BindDelivery::PushButton && row.bindName == "usermods_02" &&
+               row.name == "next" && row.section == "mission_usermods";
+    }));
+    QVERIFY(run->pressBind("usermods_03"));
+    const auto selectThird =
+        run->evaluate(QStringLiteral("mainForm:GetChildChecked('Button', true):SetVariant(2);"));
+    QVERIFY2(!selectThird, selectThird ? qPrintable(selectThird->message) : "");
+    QVERIFY(!run->pressBind("usermods_02"));
+    QCOMPARE(testsupport::saidByTheAddon(*run),
+             QStringList({"usermods_01|MainForm|true|0|0|1", "first|Button|true|0|0|0",
+                          "next|Button|true|0|0|0"}));
+    QVERIFY(run->handlerErrors().empty());
+}
+
+void TestEmuReaction::pushingBindsNeedAnAvailableButton() {
+    m_button->pushingBindSections.push_back(
+        {.bindSection = "mission_usermods", .bindedReactions = {"usermods_02"}});
+    const auto run = start(subscribe("button_click"));
+    QVERIFY2(m_error.isEmpty(), qPrintable(m_error));
+    for (const auto* widget : {"Button", "Panel"}) {
+        for (const auto* method : {"Show", "Enable"}) {
+            const auto operation =
+                QStringLiteral("mainForm:GetChildChecked('%1', true):%2")
+                    .arg(QString::fromLatin1(widget), QString::fromLatin1(method));
+            QVERIFY(!run->evaluate(operation + QStringLiteral("(false);")));
+            QVERIFY(!run->pressBind("usermods_02"));
+            QVERIFY(!run->evaluate(operation + QStringLiteral("(true);")));
+            QVERIFY(run->pressBind("usermods_02"));
+        }
+    }
+    QVERIFY(!run->evaluate(
+        QStringLiteral("mainForm:GetChildChecked('Button', true):DestroyWidget();")));
+    QVERIFY(!run->pressBind("usermods_02"));
+    QCOMPARE(testsupport::saidByTheAddon(*run).size(), 4);
+}
+
+void TestEmuReaction::boundKeysFollowFocusRebindingAndReplay() {
+    using enum emu::InputEntry::KeyRepeat;
+    addEditFields();
+    m_button->pushingBindSections.push_back(
+        {.bindSection = "mission_usermods", .bindedReactions = {"usermods_02"}});
+    const auto world = emu::WorldFixture::fromJson(R"({
+        "bindings":[{"sysName":"mission_usermods","binds":[
+            {"sysName":"usermods_01","keys":["F7", "Return"]},
+            {"sysName":"usermods_02","keys":["Ctrl+F8"]}
+        ]}]
+    })");
+    QVERIFY(world);
+    const auto setup = QStringLiteral(R"lua(
+        local function report(p)
+            LogInfo(p.sender .. '/' .. p.name .. '/' .. tostring(p.kbFlags))
+        end
+        common.RegisterReactionHandler(report, 'usermods_01')
+        common.RegisterReactionHandler(report, 'button_click')
+    )lua");
+    const auto makeRun = [&] {
+        return testsupport::startAddon(*m_addon, {.world = *world}, setup, m_error);
+    };
+    const auto run = makeRun();
+    QVERIFY2(m_error.isEmpty(), qPrintable(m_error));
+    const auto key = QStringLiteral("Ctrl+F8");
+    QVERIFY(run->claimsKeyStroke(key));
+    QVERIFY(!run->claimsKeyStroke(QStringLiteral("Return")));
+    run->pressKeyStroke(QStringLiteral("F7"), {}, First);
+    run->pressKeyStroke(key, {}, First);
+    run->pressKeyStroke(key, {}, Repeat);
+    QVERIFY(run->pressBind("usermods_02"));
+    QCOMPARE(
+        testsupport::saidByTheAddon(*run),
+        QStringList({"MainForm/usermods_01/0", "Button/button_click/4", "Button/button_click/0"}));
+    const auto journal = emu::InputJournal::fromText(run->journal().toText());
+    QVERIFY(journal);
+    QCOMPARE(journal->entries().size(), 4U);
+    QCOMPARE(journal->entries().front().verb, emu::InputEntry::Verb::KeyStroke);
+    QCOMPARE(journal->entries().back().verb, emu::InputEntry::Verb::Bind);
+    const auto replay = makeRun();
+    replay->replay(*journal);
+    QCOMPARE(testsupport::saidByTheAddon(*replay), testsupport::saidByTheAddon(*run));
+    QCOMPARE(replay->journal().toText(), journal->toText());
+
+    QVERIFY(
+        !run->evaluate(QStringLiteral("mainForm:GetChildChecked('Line', true):SetFocus(true);")));
+    run->pressKeyStroke(key, {}, First);
+    QVERIFY(!run->pressBind("usermods_02"));
+    QVERIFY(
+        !run->evaluate(QStringLiteral("mainForm:GetChildChecked('Line', true):SetFocus(false);")));
+    auto& bindings = run->world()->services();
+    QVERIFY(
+        bindings.startRebind(QStringLiteral("mission_usermods"), QStringLiteral("usermods_02"), 0));
+    run->pressKeyStroke(QStringLiteral("Return"), {}, First);
+    QVERIFY(bindings.waitingRebind());
+    run->pressKeyStroke(QStringLiteral("Shift+Tab"), {}, First);
+    QVERIFY(bindings.waitingRebind());
+    const auto replacement = QStringLiteral("Shift+F8");
+    run->pressKeyStroke(replacement, {}, First);
+    QVERIFY(bindings.applyRebind());
+    run->pressKeyStroke(key, {}, First);
+    QCOMPARE(testsupport::saidByTheAddon(*run).size(), 3);
+    QVERIFY(run->claimsKeyStroke(replacement));
+    run->pressKeyStroke(replacement, {}, First);
+    QCOMPARE(testsupport::saidByTheAddon(*run).back(), QStringLiteral("Button/button_click/1"));
+    QVERIFY(run->handlerErrors().empty());
+}
+
+void TestEmuReaction::spellInputPolicy_data() {
+    QTest::addColumn<QString>("request");
+    QTest::newRow("cast") << QStringLiteral("avatar.RunSpell(id)");
+    QTest::newRow("point") << QStringLiteral("avatar.RunAESpell(id, {posX=1, posY=2, posZ=3})");
+    QTest::newRow("prepare") << QStringLiteral("avatar.PrepareSpell(id)");
+}
+
+void TestEmuReaction::spellInputPolicy() {
+    QFETCH(const QString, request);
+    using enum emu::SeamOrigin;
+    using enum emu::SpellInputDecision;
+    using enum emu::SpellInputPolicy;
+    m_button->pushingBindSections.push_back(
+        {.bindSection = "mission_usermods", .bindedReactions = {"usermods_02"}});
+    auto fixture = emu::WorldFixture::fromJson(R"({
+        "avatar":{"pvpFlag":true, "mana":100, "maxMana":100},
+        "spells":[{"sysName":"Bolt","manaCost":1,"cooldownMs":1000,"launchWhenReady":false}],
+        "globalCooldownMs":600,
+        "queues":{"events":[{"sysName":"Friendly","pve":true},{"sysName":"Arena","pve":false}]}
+    })");
+    QVERIFY(fixture);
+    const auto setup = QStringLiteral(R"lua(
+        local id = avatar.GetSpellBook()[1]
+        local function cast() assert(select('#', %1) == 0) end
+        common.RegisterReactionHandler(cast, 'usermods_01')
+        common.RegisterReactionHandler(cast, 'button_click')
+    )lua")
+                           .arg(request);
+    const auto makeRun = [&](emu::SpellInputPolicy policy) {
+        return testsupport::startAddon(*m_addon,
+                                       {.screenWidth = kScreenW,
+                                        .screenHeight = kScreenH,
+                                        .world = *fixture,
+                                        .spellInputPolicy = policy},
+                                       setup, m_error);
+    };
+    const auto changed =
+        request.contains(QStringLiteral("Prepare"))
+            ? QStringLiteral("assert(spellLib.GetState(avatar.GetSpellBook()[1]).prepared)")
+            : QStringLiteral("assert(spellLib.GetCooldown(avatar.GetSpellBook()[1]).remainingMs == "
+                             "1000 and avatar.GetGlobalCooldown().remaining == 600)");
+    const auto unchanged = QStringLiteral(R"lua(
+        local id = avatar.GetSpellBook()[1]
+        assert(not spellLib.GetState(id).prepared)
+        assert(spellLib.GetCooldown(id).remainingMs == 0 and avatar.GetGlobalCooldown().remaining == 0)
+    )lua");
+    fixture->currentBattle = QStringLiteral("Friendly");
+    const auto run = makeRun(Strict);
+    QVERIFY2(m_error.isEmpty(), qPrintable(m_error));
+    const int mana = run->world()->avatar().mana;
+    QVERIFY(run->pressBind("usermods_01"));
+    QCOMPARE(run->vm().lastSpellInput(), (emu::SpellInputCheck{KeyboardBind, RequiresMouse}));
+    QVERIFY(run->pressBind("usermods_02"));
+    QCOMPARE(run->vm().lastSpellInput(), (emu::SpellInputCheck{PushingBind, RequiresMouse}));
+    QVERIFY(!run->evaluate(unchanged));
+    QCOMPARE(run->world()->avatar().mana, mana);
+    QVERIFY(run->click(120.0F, 115.0F));
+    QCOMPARE(run->vm().lastSpellInput(), (emu::SpellInputCheck{MouseButton, Allowed}));
+    QVERIFY(!run->evaluate(changed));
+    QVERIFY(run->handlerErrors().empty());
+
+    const auto recorded = emu::InputJournal::fromText(run->journal().toText());
+    QVERIFY(recorded);
+    QCOMPARE(recorded->header().spellInputPolicy, Strict);
+    const auto replay = makeRun(recorded->header().spellInputPolicy);
+    replay->replay(*recorded);
+    QCOMPARE(replay->journal().toText(), run->journal().toText());
+    QCOMPARE(replay->vm().lastSpellInput(), run->vm().lastSpellInput());
+    QCOMPARE(testsupport::saidByTheAddon(*replay), testsupport::saidByTheAddon(*run));
+    QVERIFY(!replay->evaluate(changed));
+    QVERIFY(replay->handlerErrors().empty());
+
+    fixture->currentBattle = QStringLiteral("Arena");
+    fixture->avatar.pvpFlag = false;
+    const auto pvp = makeRun(Strict);
+    QVERIFY(pvp->pressBind("usermods_01"));
+    QCOMPARE(pvp->vm().lastSpellInput(), (emu::SpellInputCheck{KeyboardBind, PvPActivity}));
+    QVERIFY(pvp->pressBind("usermods_02"));
+    QCOMPARE(pvp->vm().lastSpellInput(), (emu::SpellInputCheck{PushingBind, PvPActivity}));
+    QVERIFY(pvp->click(120.0F, 115.0F));
+    QCOMPARE(pvp->vm().lastSpellInput(), (emu::SpellInputCheck{MouseButton, PvPActivity}));
+    QVERIFY(!pvp->evaluate(unchanged));
+    QCOMPARE(pvp->world()->avatar().mana, mana);
+    QVERIFY(pvp->handlerErrors().empty());
+    const auto legacy = makeRun(Compatible);
+    QVERIFY(legacy->pressBind("usermods_02"));
+    QCOMPARE(legacy->vm().lastSpellInput(), (emu::SpellInputCheck{PushingBind, Allowed}));
+    QVERIFY(!legacy->evaluate(changed));
+    QVERIFY(legacy->handlerErrors().empty());
+}
+
+void TestEmuReaction::nestedCallbacksDoNotInheritSpellInput() {
+    const auto fixture = emu::WorldFixture::fromJson(R"({
+        "spells":[{"sysName":"Bolt","launchWhenReady":false,"cooldownMs":1000}]
+    })");
+    QVERIFY(fixture);
+    const auto run = testsupport::startAddon(*m_addon,
+                                             {.screenWidth = kScreenW,
+                                              .screenHeight = kScreenH,
+                                              .world = *fixture,
+                                              .spellInputPolicy = emu::SpellInputPolicy::Strict},
+                                             QStringLiteral(R"lua(
+            local id = avatar.GetSpellBook()[1]
+            local function attempt()
+                avatar.RunSpell(id)
+                assert(spellLib.GetCooldown(id).remainingMs == 0)
+            end
+            common.RegisterEventHandler(function()
+                attempt()
+                error('expected nested error')
+            end, 'EVENT_SPELLBOOK_ELEMENT_CHANGED')
+            common.RegisterReactionHandler(function()
+                avatar.PrepareSpell(id)
+                assert(spellLib.GetState(id).prepared)
+                avatar.RunSpell(id)
+                assert(spellLib.GetCooldown(id).remainingMs == 1000)
+                common.DelayedCall(1001, attempt)
+            end, 'button_click')
+        )lua"),
+                                             m_error);
+    QVERIFY2(m_error.isEmpty(), qPrintable(m_error));
+    QVERIFY(run->click(120.0F, 115.0F));
+    const auto errors = run->takeHandlerErrors();
+    QCOMPARE(errors.size(), 1U);
+    QVERIFY(errors.front().message.contains(QStringLiteral("expected nested error")));
+    QCOMPARE(run->vm().lastSpellInput(), (emu::SpellInputCheck{emu::SeamOrigin::MouseButton,
+                                                               emu::SpellInputDecision::Allowed}));
+    run->step(1001);
+    QCOMPARE(
+        run->vm().lastSpellInput(),
+        (emu::SpellInputCheck{emu::SeamOrigin::Other, emu::SpellInputDecision::RequiresMouse}));
+    QVERIFY(run->handlerErrors().empty());
 }
 
 void TestEmuReaction::declaredReactionsListWhatTheGraphCarries() {

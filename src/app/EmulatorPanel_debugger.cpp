@@ -35,7 +35,6 @@
 #include "emu/debugger.h"
 #include "emu/lua_vm.h"
 #include "emu/report_labels.h"
-#include "io/lua_text.h"
 
 // EmulatorPanel, the Debugger tab: the stop, the stack and its variables, the
 // watches and the breakpoint list.
@@ -58,18 +57,6 @@ constexpr int kStackLineColumn = 3;
 // The read-only viewer "Open All in a Window" makes.
 constexpr int kViewerWidth = 520;
 constexpr int kViewerHeight = 400;
-
-// A value the debugger read out of the run, as text a person can read.
-//
-// Lua strings are byte strings and a .lua source is loaded UNTRANSCODED (see
-// emu/script_loader.h), so a literal written in the Russian client arrives here
-// as cp1251. Decoded by the same "decode once" rule the script editor and the
-// global search share, rather than by assuming UTF-8 and showing mojibake.
-[[nodiscard]] QString readable(const std::string& value) {
-    return io::decodeLuaBytes(
-               QByteArrayView(value.data(), static_cast<qsizetype>(value.size())))
-        .text;
-}
 
 } // namespace
 
@@ -457,8 +444,9 @@ int EmulatorPanel::selectedFrame() const {
 }
 
 QString EmulatorPanel::renderValue(const emu::Variable& value) const {
-    return app::renderValue(value, m_formats,
-                            [](const std::string& rendered) { return readable(rendered); });
+    return app::renderValue(value, m_formats, [](const std::string& rendered) {
+        return QString::fromStdString(rendered);
+    });
 }
 
 std::optional<QString> EmulatorPanel::hoverValue(const QString& absPath, int /*line*/,

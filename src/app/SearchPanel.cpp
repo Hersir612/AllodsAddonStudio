@@ -64,6 +64,14 @@ SearchPanel::SearchPanel(QWidget* parent)
     queryRow->addWidget(m_find);
     layout->addLayout(queryRow);
 
+    // Keep diagnostics beside the query, even when the dock is too short
+    // for the result list. The query itself can contain markup.
+    m_status->setTextFormat(Qt::PlainText);
+    m_status->setWordWrap(true);
+    m_status->setText(tr("Edit ▸ Find in Files (Ctrl+Shift+F) searches every .lua, "
+                         ".xdb and .txt of the open addon."));
+    layout->addWidget(m_status);
+
     auto* optionsRow = new QHBoxLayout;
     optionsRow->addWidget(m_caseSensitive);
     optionsRow->addWidget(m_wholeWords);
@@ -77,17 +85,18 @@ SearchPanel::SearchPanel(QWidget* parent)
     m_tree->setAlternatingRowColors(true);
     m_tree->setUniformRowHeights(true);
     m_tree->header()->setStretchLastSection(true);
-    layout->addWidget(m_tree, 1);
 
     auto* replaceRow = new QHBoxLayout;
     replaceRow->addWidget(m_replaceWith, 1);
     replaceRow->addWidget(m_replace);
     layout->addLayout(replaceRow);
 
-    m_status->setWordWrap(true);
-    m_status->setText(tr("Edit ▸ Find in Files (Ctrl+Shift+F) searches every .lua, "
-                         ".xdb and .txt of the open addon."));
-    layout->addWidget(m_status);
+    // The results own the scrollbar. Do not push the replacement controls
+    // off the bottom of the dock to accommodate an empty tree's size hint.
+    m_tree->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Ignored);
+    m_tree->setMinimumHeight(m_tree->header()->sizeHint().height() + fontMetrics().lineSpacing());
+    layout->addWidget(m_tree, 1);
+    setTabOrder(m_queryEdit, m_replaceWith);
 
     m_replace->setEnabled(false);
     restoreSettings();
@@ -204,6 +213,8 @@ void SearchPanel::clearResults() {
     m_matches.clear();
     m_tree->clear();
     m_replace->setEnabled(false);
+    m_status->clear();
+    m_status->setToolTip({});
 }
 
 int SearchPanel::matchCount() const { return static_cast<int>(m_matches.size()); }
@@ -263,12 +274,8 @@ void SearchPanel::showResults(const std::vector<io::search::Match>& matches,
     m_tree->resizeColumnToContents(1);
 
     const int files = m_tree->topLevelItemCount();
-    m_status->setText(m_matches.empty()
-                          ? tr("“%1” — not found.").arg(query.pattern)
-                          : tr("“%1” — %2 match(es) in %3 file(s).")
-                                .arg(query.pattern)
-                                .arg(m_matches.size())
-                                .arg(files));
+    m_status->setText(tr("%1 match(es) in %2 file(s).").arg(m_matches.size()).arg(files));
+    m_status->setToolTip(QStringLiteral("<qt>%1</qt>").arg(query.pattern.toHtmlEscaped()));
     updateReplaceEnabled();
 }
 

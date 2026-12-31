@@ -37,6 +37,8 @@ while True:
         break
     method = msg.get("method")
     if method == "initialize":
+        if msg["params"]["rootUri"].endswith("/exit-before-ready"):
+            sys.exit(1)
         send({"jsonrpc": "2.0", "id": msg["id"],
               "result": {"capabilities": {
                   "textDocumentSync": {"openClose": True, "change": 2},
@@ -146,6 +148,8 @@ while True:
               {"title": "Run command", "command": "fake.command",
                "arguments": [uri]}]})
     elif method == "workspace/executeCommand":
+        if msg["params"]["command"] == "fake.exit":
+            sys.exit(1)
         send({"jsonrpc": "2.0", "id": msg["id"], "result": None})
         uri = msg["params"]["arguments"][0]
         send({"jsonrpc": "2.0", "id": "srv-1", "method": "workspace/applyEdit",

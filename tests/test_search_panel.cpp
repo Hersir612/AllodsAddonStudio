@@ -7,8 +7,10 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QTreeWidget>
@@ -191,6 +193,36 @@ private slots:
         panel.showError(QStringLiteral("missing )"));
         QCOMPARE(panel.matchCount(), 0);
         QVERIFY(panel.checkedMatches().empty());
+    }
+
+    void aShortDockShowsTheReasonAndReplacementBeforeResults() {
+        QScrollArea dock;
+        auto* panel = new SearchPanel(&dock);
+        dock.setWidgetResizable(true);
+        dock.setWidget(panel);
+        dock.resize(800, 190);
+        dock.show();
+        panel->focusQuery(QStringLiteral("["));
+        panel->showError(QStringLiteral("missing ]"));
+
+        const auto* status = panel->findChild<QLabel*>();
+        const auto* tree = panel->findChild<QTreeWidget*>();
+        QVERIFY(status != nullptr && tree != nullptr);
+        QTRY_VERIFY(!status->visibleRegion().isEmpty());
+        QVERIFY(status->text().contains(QStringLiteral("missing ]")));
+        QVERIFY(status->geometry().bottom() < tree->geometry().top());
+        auto* query = panel->focusWidget();
+        QVERIFY(qobject_cast<QLineEdit*>(query) != nullptr);
+        QTest::keyClick(query, Qt::Key_Tab);
+        const auto* replacement = qobject_cast<QLineEdit*>(panel->focusWidget());
+        QVERIFY(replacement != nullptr);
+        QVERIFY(replacement->placeholderText().startsWith(QStringLiteral("Replace")));
+        QVERIFY(replacement->geometry().bottom() < tree->geometry().top());
+        QVERIFY(!replacement->visibleRegion().isEmpty());
+
+        panel->showResults({}, {.pattern = QStringLiteral("absent"), .fileMask = {}});
+        QVERIFY(status->text().startsWith(QStringLiteral("0 ")));
+        QVERIFY(!status->text().contains(QStringLiteral("missing ]")));
     }
 
     void activatingARowNamesItsFileAndLine() {

@@ -40,6 +40,11 @@ done
 for p in "$PLUG"/imageformats/libqico.so "$PLUG"/imageformats/libqjpeg.so; do
   [ -f "$p" ] && { cp "$p" "$OUT/plugins/imageformats/"; bundle "$p"; }
 done
+# ADS loads its tab and title bar icons from SVG resources at runtime.
+mkdir -p "$OUT/plugins/iconengines"
+for p in iconengines/libqsvgicon.so imageformats/libqsvg.so; do
+  cp "$PLUG/$p" "$OUT/plugins/$p"; bundle "$OUT/plugins/$p"
+done
 # Qt Image Formats may be built separately from qtbase.
 webp=${AOUI_QWEBP:-$PLUG/imageformats/libqwebp.so}
 if [ -f "$webp" ]; then

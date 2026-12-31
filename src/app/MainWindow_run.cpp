@@ -6,12 +6,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <utility>
 #include <vector>
 
 #include <QDir>
 #include <QFileInfo>
+#include <QMessageBox>
 #include <QScreen>
 #include <QSettings>
 
@@ -41,6 +43,20 @@ namespace aoui::app {
 
 namespace fs = std::filesystem;
 
+bool MainWindow::canRunScript(std::function<void()> resume) {
+    if (!m_scriptEditor->hasUnsavedChanges())
+        return true;
+    const auto prompt = m_doc->isTemporary()
+                            ? tr("The emulator reads scripts from disk. Save the archive as a "
+                                 "permanent copy before running?")
+                            : tr("The emulator reads scripts from disk. Save the edited script "
+                                 "before running?");
+    if (QMessageBox::question(this, tr("Emulator"), prompt, QMessageBox::Save | QMessageBox::Cancel,
+                              QMessageBox::Save) == QMessageBox::Save)
+        saveAsync(std::move(resume), {QStringLiteral("script")});
+    return false;
+}
+
 // Emulator ▸ Run: load the open addon into a fresh runtime and give the canvas
 // to the copy it runs against. The document itself is never touched -- the run
 // mutates its own graph, and Stop drops it.
@@ -53,6 +69,8 @@ void MainWindow::startEmulator() {
         finishRunStart();
         return;
     }
+    if (!canRunScript([this] { startEmulator(); }))
+        return;
     m_emuSession->prepare(
         *addon, m_emuPanel->peers(),
         {.useClient = QSettings().value(QStringLiteral("emu/stockUi")).toString() != u"map"},
@@ -109,6 +127,8 @@ void MainWindow::replayEmulator(const QByteArray& journal) {
         finishReplay(journal);
         return;
     }
+    if (!canRunScript([this, journal] { replayEmulator(journal); }))
+        return;
     m_emuSession->prepare(*addon, {}, {.useClient = journal.contains("stock-ui "), .replay = true},
                           [this, journal] { finishReplay(journal); });
 }
@@ -208,16 +228,12 @@ void MainWindow::attachCanvasToRun() {
     // still list the document, and the two disagree about every widget a script
     // created.
     //
-    // Read-only, and the order matters. setObject(nullptr) FIRST, while the
-    // document's graph is still alive: it clears the undo stack, and the
-    // commands on it hold raw pointers into that graph. Nothing may be recorded
-    // against the sandbox either -- it dies at Stop, and a command pointing
-    // into a freed arena is the crash this avoids (graph_commands.h states the
-    // rule; this is the second place that obeys it).
-    m_propModel->setObject(nullptr);
+    // The document stays alive. Switch the inspection target without resetting
+    // its history, and refuse edits against the shorter-lived sandbox.
     m_propModel->setEditPolicy(PropertyModel::EditPolicy::ReadOnly);
     m_treePanel->setEditPolicy(ObjectTreePanel::EditPolicy::ReadOnly);
     m_treePanel->rebuild(run.screenRoot());
+    onObjectSelected(nullptr);
     showDock(m_emuDock);
 }
 
@@ -248,15 +264,19 @@ void MainWindow::debugCorpusAddon(const QString& addonDir) {
         // than set: whatever the person already had armed for this addon is theirs,
         // and a second stop-on-error is not a second stop.
         std::vector<emu::Breakpoint> armed = m_emuSession->breakpoints();
-        const bool alreadyThere = std::ranges::any_of(armed, [](const emu::Breakpoint& breakpoint) {
-            return breakpoint.kind == emu::BreakKind::Error;
+        const auto plain = std::ranges::find_if(armed, [](const emu::Breakpoint& breakpoint) {
+            return breakpoint.kind == emu::BreakKind::Error && breakpoint.condition.empty() &&
+                   breakpoint.logMessage.empty() && breakpoint.ignoreBefore == 0;
         });
-        if (!alreadyThere)
+        if (plain == armed.end())
             armed.push_back(emu::Breakpoint::onError());
+        else
+            plain->armed = emu::Breakpoint::Armed::Yes;
         m_emuSession->setBreakpoints(std::move(armed));
+        m_emuSession->setDebugging(EmulatorSession::Debugging::On);
         saveBreakpoints();
         showBreakpointsInEditor();
-        m_emuPanel->refreshBreakpoints();
+        m_emuPanel->showDebuggerTab();
         showDock(m_emuDock);
         log(tr("Opened %1 with a breakpoint on the error — press Run to stop where it raises.")
                 .arg(QFileInfo(addonDir).fileName()));

@@ -34,7 +34,8 @@ public:
     void setAddon(model::UIAddon* addon);
 
 signals:
-    void edited(); // a .txt was written (so the window can suppress its watcher)
+    void edited(); // suppress the watcher before and after the write
+    void fileSaved();
 
 private:
     void onCellChanged(QTableWidgetItem* item);

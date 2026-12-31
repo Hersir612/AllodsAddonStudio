@@ -2,8 +2,10 @@
 
 #include <concepts>
 #include <cstdint>
+#include <set>
 #include <span>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <string_view>
 #include <vector>
@@ -139,22 +141,34 @@ static_assert(!std::derived_from<model::WidgetButtonVariant, model::Widget>,
     return !detail::inheritedString(widget, &model::Widget::forceReactionOnPointing).empty();
 }
 
-// A keyboard bind the widget answers: the section it belongs to and the
-// reaction it sends.
+enum class BindDelivery : std::uint8_t { Direct, PushButton };
+
+// Name of the command, distinct from the current button variant's reaction.
 struct BindReaction {
     std::string section;
     std::string reaction;
+    BindDelivery delivery = BindDelivery::Direct;
 };
 
-// Every bind reaction declared by `widget`, own sections first, then inherited
-// ones. Duplicates are kept: the graph is the source of truth and the dock
-// shows what it declares.
+// Inherit declarations without adding a second invocation for a command
+// repeated by both instance and prototype.
 [[nodiscard]] inline std::vector<BindReaction> bindReactionsOf(const model::Widget& widget) {
     std::vector<BindReaction> out;
-    for (const model::Widget* step : render::prototypeChain(widget))
-        for (const model::WidgetBindSection& section : step->bindSections)
+    std::set<std::tuple<std::string_view, std::string_view, BindDelivery>> seen;
+    const auto append = [&](const std::vector<model::WidgetBindSection>& sections,
+                            BindDelivery delivery) {
+        for (const auto& section : sections)
             for (const std::string& reaction : section.bindedReactions)
-                out.push_back(BindReaction{.section = section.bindSection, .reaction = reaction});
+                if (!reaction.empty() && seen.emplace(section.bindSection, reaction, delivery).second)
+                    out.push_back(BindReaction{.section = section.bindSection,
+                                               .reaction = reaction,
+                                               .delivery = delivery});
+    };
+    for (const model::Widget* step : render::prototypeChain(widget)) {
+        append(step->bindSections, BindDelivery::Direct);
+        if (const auto* button = dynamic_cast<const model::WidgetButton*>(step))
+            append(button->pushingBindSections, BindDelivery::PushButton);
+    }
     return out;
 }
 
@@ -164,6 +178,8 @@ struct DeclaredReaction {
     ReactionTrigger trigger = ReactionTrigger::Click;
     std::string name{};
     std::string section{}; // Bind only: the bind section the reaction sits in
+    std::string bindName{};
+    BindDelivery delivery = BindDelivery::Direct;
 };
 
 // Every reaction declared under `root`, in tree order. This is what the
@@ -180,11 +196,17 @@ struct DeclaredReaction {
             if (const std::string_view name = reactionFor(widget, trigger); !name.empty())
                 out.push_back(DeclaredReaction{
                     .widget = &widget, .trigger = trigger, .name = std::string(name)});
-        for (const BindReaction& bind : bindReactionsOf(widget))
+        for (const BindReaction& bind : bindReactionsOf(widget)) {
+            const auto name = bind.delivery == BindDelivery::Direct
+                                  ? bind.reaction
+                                  : std::string(reactionFor(widget, ReactionTrigger::Click));
             out.push_back(DeclaredReaction{.widget = &widget,
                                            .trigger = ReactionTrigger::Bind,
-                                           .name = bind.reaction,
-                                           .section = bind.section});
+                                           .name = name,
+                                           .section = bind.section,
+                                           .bindName = bind.reaction,
+                                           .delivery = bind.delivery});
+        }
         for (const render::EffectiveChild& child : render::effectiveChildren(widget))
             self(*child.widget);
     };

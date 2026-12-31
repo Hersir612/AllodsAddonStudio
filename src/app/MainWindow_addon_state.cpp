@@ -3,8 +3,6 @@
 // canvas guides, the tree's hidden types, the open script and its caret, and
 // what the emulator dock was set to.
 
-#include "app/MainWindow.h"
-
 #include <optional>
 #include <utility>
 #include <vector>
@@ -14,12 +12,15 @@
 #include "app/AddonDocument.h"
 #include "app/EmulatorPanel.h"
 #include "app/EmulatorSession.h"
+#include "app/MainWindow.h"
 #include "app/ObjectTreePanel.h"
 #include "app/RenderView.h"
 #include "app/ScriptEditor.h"
 #include "app/addon_settings_key.h"
 #include "base/fs_util.h"
+#include "emu/lua_mode.h"
 #include "emu/screen_geometry.h"
+#include "emu/spell_input.h"
 
 namespace aoui::app {
 
@@ -159,6 +160,14 @@ void MainWindow::loadEmulatorState() {
             ? std::optional(stored)
             : std::nullopt);
 
+    const auto encodingKey =
+        addonSettingsKey(m_doc->project(), QLatin1StringView("emuLuaEncoding"));
+    m_emuSession->setLuaEncoding(
+        encodingKey.isEmpty() ? std::nullopt
+                              : emu::explicitEncoding(settings.value(encodingKey).toString()));
+    m_emuSession->setSpellInputPolicy(
+        emu::spellPolicyFromName(settings.value(QStringLiteral("emu/spellInputPolicy")).toString())
+            .value_or(emu::SpellInputPolicy::Compatible));
     const QString watchKey = addonSettingsKey(m_doc->project(), QLatin1StringView("emuWatches"));
     m_emuPanel->setWatches(watchKey.isEmpty() ? QStringList()
                                               : settings.value(watchKey).toStringList());
@@ -218,6 +227,10 @@ void MainWindow::saveEmulatorState() {
         else
             settings.setValue(key, value);
     };
+    keep(addonSettingsKey(m_doc->project(), QLatin1StringView("emuLuaEncoding")),
+         m_emuSession->luaEncoding() ? emu::encodingName(m_emuSession->luaEncoding()) : QString());
+    settings.setValue(QStringLiteral("emu/spellInputPolicy"),
+                      emu::spellPolicyName(m_emuSession->spellInputPolicy()));
     keep(addonSettingsKey(m_doc->project(), QLatin1StringView("emuWatches")),
          m_emuPanel->watches());
     keep(addonSettingsKey(m_doc->project(), QLatin1StringView("emuProfileNotes")),

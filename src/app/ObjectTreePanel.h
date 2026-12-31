@@ -142,6 +142,7 @@ private:
     // Keyed by const pointer: the map is only ever LOOKED UP through it, and a
     // read-only walk up the parent chain must not have to un-const its cursor.
     QHash<const model::XdbObject*, model::XdbObject*> m_parentOf; // child -> parent, for delete
+    QHash<const model::XdbObject*, QString> m_flagSuffixes;       // distinguish same-named siblings
     QSet<QString> m_hiddenPaths; // eye off (by flagPath)
     QSet<QString> m_lockedPaths; // padlock on
     QString m_flagsKey;          // QSettings group; empty = don't persist

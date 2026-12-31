@@ -1,8 +1,8 @@
 #include "emu/lua_string.h"
 
 #include <cstddef>
+#include <expected>
 #include <optional>
-#include <span>
 #include <utility>
 
 #include <lua.hpp>
@@ -42,13 +42,6 @@ io::LuaEncoding scriptEncoding(lua_State* L) {
     return cp1251 ? io::LuaEncoding::Cp1251 : io::LuaEncoding::Utf8;
 }
 
-io::LuaEncoding detectScriptEncoding(std::span<const QByteArray> sources) {
-    for (const QByteArray& source : sources)
-        if (io::decodeLuaBytes(source).encoding == io::LuaEncoding::Cp1251)
-            return io::LuaEncoding::Cp1251;
-    return io::LuaEncoding::Utf8;
-}
-
 QString textFromLuaBytes(lua_State* L, QByteArrayView bytes) {
     return io::decodeLuaBytesAs(bytes, scriptEncoding(L));
 }
@@ -56,6 +49,16 @@ QString textFromLuaBytes(lua_State* L, QByteArrayView bytes) {
 QByteArray luaBytesFromText(lua_State* L, QStringView text) {
     return scriptEncoding(L) == io::LuaEncoding::Cp1251 ? io::encodeCp1251Lossy(text)
                                                         : text.toUtf8();
+}
+
+std::expected<QByteArray, QString> encodeLuaSource(lua_State* L, QStringView source) {
+    if (!source.isValidUtf16())
+        return std::unexpected(QStringLiteral("Invalid Unicode in Lua source"));
+    if (scriptEncoding(L) == io::LuaEncoding::Utf8)
+        return source.toUtf8();
+    if (auto bytes = io::encodeCp1251(source))
+        return std::move(*bytes);
+    return std::unexpected(QStringLiteral("Lua source contains characters outside Windows-1251"));
 }
 
 std::optional<QString> luaTextAt(lua_State* L, int index) {

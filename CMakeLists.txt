@@ -1,7 +1,7 @@
 # 3.25 is what Qt 6.12 itself asks of a project that uses it
 # (QT_SUPPORTED_MIN_CMAKE_VERSION_FOR_USING_QT).
 cmake_minimum_required(VERSION 3.25)
-project(AllodsAddonStudio VERSION 0.50.2 LANGUAGES CXX C)
+project(AllodsAddonStudio VERSION 0.51.0 LANGUAGES CXX C)
 
 # Keep the build host's absolute source paths out of shipped diagnostics.
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
@@ -1219,6 +1219,12 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME cli_addon_workflow COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_addon_workflow.py $<TARGET_FILE:aouieditor>)
     set_tests_properties(cli_addon_workflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+    add_test(NAME cli_lua_encoding COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_lua_encoding.py $<TARGET_FILE:aouieditor>)
+    add_test(NAME cli_bindcast COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/bindcast/check.py $<TARGET_FILE:aouieditor>)
+    set_tests_properties(cli_lua_encoding cli_bindcast PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
     add_test(NAME cli_frame_test COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/frame/check_cli.py $<TARGET_FILE:aouieditor>)
     set_tests_properties(cli_frame_test PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)

@@ -182,7 +182,7 @@ void MainWindow::buildDockManagerAndTree() {
                 // of onObjectSelected while the tree is mid-rebuild.
                 auto refresh = [this, child] {
                     const QSignalBlocker block(m_treePanel);
-                    m_treePanel->rebuild(m_doc->root());
+                    refreshViews(); // re-resolve inherited locks under the new parent
                     m_treePanel->select(child);
                     m_propModel->refresh();
                     m_render->setSelected(child);
@@ -237,18 +237,13 @@ void MainWindow::buildDockManagerAndTree() {
     connect(m_render, &RenderView::placementChanged, this,
             [this](model::Widget* w, model::WidgetPlacementXY before) {
                 m_propModel->undoStack()->push(
-                    new MoveWidgetCommand(m_render, w, std::move(before), w->Placement));
+                    new MoveWidgetCommand(m_propModel, w, std::move(before), w->Placement));
             });
     // A multi-select drag or arrow-key nudge: all placements in one undo step.
     connect(m_render, &RenderView::placementsChanged, this,
             [this](const std::vector<std::pair<model::Widget*, model::WidgetPlacementXY>>& b) {
-                QUndoStack* stack = m_propModel->undoStack();
-                if (b.size() > 1)
-                    stack->beginMacro(tr("move %1 widgets").arg(b.size()));
-                for (const auto& [w, before] : b)
-                    stack->push(new MoveWidgetCommand(m_render, w, before, w->Placement));
-                if (b.size() > 1)
-                    stack->endMacro();
+                if (!b.empty())
+                    m_propModel->undoStack()->push(new MoveWidgetCommand(m_propModel, b));
             });
 }
 
@@ -263,7 +258,7 @@ void MainWindow::buildCanvasArea() {
                 if (oldParent == nullptr || newParent == oldParent || newParent == child) {
                     // Nothing to reparent into: keep the plain undoable move.
                     m_propModel->undoStack()->push(
-                        new MoveWidgetCommand(m_render, child, dragStart, child->Placement));
+                        new MoveWidgetCommand(m_propModel, child, dragStart, child->Placement));
                     return;
                 }
                 model::WidgetPlacementXY rebased = child->Placement;
@@ -273,7 +268,7 @@ void MainWindow::buildCanvasArea() {
                                    parentRect.y + parentRect.h);
                 auto refresh = [this, child] {
                     const QSignalBlocker block(m_treePanel);
-                    m_treePanel->rebuild(m_doc->root());
+                    refreshViews(); // re-resolve inherited locks under the new parent
                     m_treePanel->select(child);
                     m_propModel->refresh();
                     m_render->setSelected(child);
@@ -281,11 +276,11 @@ void MainWindow::buildCanvasArea() {
                 };
                 QUndoStack* stack = m_propModel->undoStack();
                 stack->beginMacro(tr("reparent widget"));
-                stack->push(new MoveWidgetCommand(m_render, child, dragStart, child->Placement));
+                stack->push(new MoveWidgetCommand(m_propModel, child, dragStart, child->Placement));
                 stack->push(new ReparentCommand(child, oldParent, newParent,
                                                 static_cast<int>(newParent->Children.size()),
                                                 std::move(refresh)));
-                stack->push(new MoveWidgetCommand(m_render, child, child->Placement, rebased));
+                stack->push(new MoveWidgetCommand(m_propModel, child, child->Placement, rebased));
                 stack->endMacro();
                 log(tr("Reparented %1 into %2.")
                         .arg(QString::fromStdString(child->Name.empty() ? child->file
@@ -397,12 +392,7 @@ void MainWindow::buildEditorPropertiesAndOutputDocks() {
     // filmstrip's thumbnails (debounced inside the strip).
     connect(m_propModel->undoStack(), &QUndoStack::indexChanged, m_statesStrip,
             &StatesStrip::refreshThumbnails);
-    // The undo stack's clean state IS the unsaved-changes indicator ("[*]" in
-    // the title): saveAddon marks it clean, loadProject's clear() resets it
-    // (after a reload everything is on disk). Script/text docks keep their own
-    // Save and are not tracked here.
-    connect(m_propModel->undoStack(), &QUndoStack::cleanChanged, this,
-            [this](bool clean) { setWindowModified(!clean); });
+    connect(m_propModel->undoStack(), &QUndoStack::cleanChanged, this, &MainWindow::updateModified);
     // Lets the Ref editor / collection "Add from file…" load an xdb into the graph.
     m_propModel->setLoader([this](const QString& file) -> model::XdbObject* {
         return m_doc->loadInto(io::toPath(file));
@@ -494,6 +484,15 @@ void MainWindow::buildResourceDocks() {
     m_localeDock = makeDock(m_dockManager, tr("Locales"), m_localeMatrix);
     m_localeDock->setObjectName(QStringLiteral("dock_locale"));
     connect(m_localeMatrix, &LocaleMatrix::edited, this, &MainWindow::suppressWatch);
+    // A write to the extraction is still temporary, even if it did not
+    // change the widget graph. Undoing a widget cannot make that write permanent.
+    const auto textSaved = [this] {
+        if (m_doc->isTemporary())
+            m_propModel->undoStack()->resetClean();
+    };
+    connect(m_localeMatrix, &LocaleMatrix::fileSaved, this, textSaved);
+    connect(m_textEditor, &TextFileEditor::fileSaved, this, textSaved);
+    connect(m_inlineText, &InlineTextOverlay::fileSaved, this, textSaved);
 
     // Prototype palette: stock widget templates, double-click inserts under the
     // selection.
@@ -565,6 +564,11 @@ void MainWindow::buildSearchIssuesAndCorpusDocks() {
                     return;
                 if (oldName.isEmpty() || oldName == newName)
                     return;
+                if (m_doc->isTemporary()) {
+                    hint(tr("Use Save As before replacing files in an archive."),
+                         LogLevel::Warning);
+                    return;
+                }
                 if (m_scriptEditor && m_scriptEditor->hasUnsavedChanges() &&
                     std::ranges::any_of(rows, [this](const auto& row) {
                         return io::toQString(row.first) == m_scriptEditor->currentFilePath();
@@ -814,6 +818,7 @@ void MainWindow::buildEmulatorDock() {
                     m_actUndo->setEnabled(!active && m_propModel->undoStack()->canUndo());
                 if (m_actRedo != nullptr)
                     m_actRedo->setEnabled(!active && m_propModel->undoStack()->canRedo());
+                m_historyDock->setEnabled(!active);
                 m_actEmuStart->setEnabled(!active);
                 m_actEmuStop->setEnabled(active);
                 m_actEmuPause->setEnabled(active);
@@ -850,14 +855,14 @@ void MainWindow::buildEmulatorDock() {
                 if (!active && m_render->inputMode() == RenderView::InputMode::Play) {
                     m_render->setInputMode(RenderView::InputMode::Edit);
                     resetCanvas(); // back to the document's own graph
-                    // And so do the panels. setObject(nullptr) first again:
-                    // this runs BEFORE the runtime is destroyed (stop() emits
-                    // stateChanged and only then drops it), which is the one
-                    // window in which the sandbox pointers are still valid.
-                    m_propModel->setObject(nullptr);
+                    // Release every selection-fed view while the sandbox is
+                    // still alive. The same document and undo stack resume.
+                    m_treePanel->rebuild(m_doc->root());
+                    onObjectSelected(nullptr);
                     m_propModel->setEditPolicy(PropertyModel::EditPolicy::Editable);
                     m_treePanel->setEditPolicy(ObjectTreePanel::EditPolicy::Editable);
-                    m_treePanel->rebuild(m_doc->root());
+                    m_render->setEditorFlags(m_treePanel->hiddenWidgets(),
+                                             m_treePanel->lockedWidgets());
                 }
                 // Last, because the layout switch reads the state everything
                 // above has just finished settling -- the profile a stop leaves
@@ -965,7 +970,7 @@ void MainWindow::wireRunPointerInput() {
                 // const_cast: the run's layout is const-in, the widget behind it
                 // is the sandbox graph we own mutably (см. docs/guideline-exceptions.md#5).
                 // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
-                m_propModel->setObject(const_cast<model::Widget*>(picked));
+                m_propModel->switchObject(const_cast<model::Widget*>(picked));
         }
         afterRunInput();
     };
@@ -1080,6 +1085,8 @@ void MainWindow::buildReferenceApiHelpAndScriptDocks() {
     // Scripts dock: the in-app Lua editor (highlighting, API completion, the
     // widget-name cross-check). Tabs with the Editor canvas for full height.
     m_scriptEditor = new ScriptEditor;
+    connect(m_scriptEditor, &ScriptEditor::modificationChanged, this, &MainWindow::updateModified);
+    connect(m_scriptEditor, &ScriptEditor::permanentCopyRequested, this, &MainWindow::saveAddonAs);
     m_scriptDock = makeDock(m_dockManager, tr("Scripts"), m_scriptEditor);
     m_scriptDock->setObjectName(QStringLiteral("dock_scripts"));
     connect(m_scriptEditor, &ScriptEditor::currentFileChanged, this,
@@ -1110,7 +1117,11 @@ void MainWindow::buildReferenceApiHelpAndScriptDocks() {
         m_apiHelp->showSymbol(symbol);
         showDock(m_apiHelpDock);
     });
-    connect(m_scriptEditor, &ScriptEditor::fileSaved, this, &MainWindow::suppressWatch);
+    connect(m_scriptEditor, &ScriptEditor::fileSaved, this, [this] {
+        suppressWatch();
+        if (!isWindowModified())
+            dropDraft();
+    });
     // LSP go-to-definition across files rides the common file router.
     connect(m_scriptEditor, &ScriptEditor::openFileRequested, this,
             [this](const QString& absPath, int line) { openAddonFile(absPath, line); });

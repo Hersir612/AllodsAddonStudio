@@ -117,7 +117,7 @@ void LspClient::attachProcess() {
     m_proc = new QProcess(QCoreApplication::instance());
     connect(m_proc, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart)
-            setState(State::Failed, m_program);
+            setState(State::FailedToStart, m_program);
     });
     m_proc->setProcessChannelMode(QProcess::SeparateChannels);
     connect(m_proc, &QProcess::readyReadStandardOutput, this, &LspClient::onReadyRead);
@@ -130,15 +130,20 @@ void LspClient::attachProcess() {
         m_queuedOpens.clear();
         emit progressChanged(QString());
         // The server died on its own: relaunch a few times with backoff.
-        setState(State::Failed, m_program);
         constexpr int kMaxRestarts = 3;
         constexpr std::chrono::milliseconds kBackoff{2000};
-        if (++m_restartAttempts > kMaxRestarts)
+        if (++m_restartAttempts > kMaxRestarts) {
+            setState(State::Exhausted, m_program);
             return;
-        QTimer::singleShot(kBackoff * m_restartAttempts, this, [this] {
-            if (m_state == State::Failed && !m_program.isEmpty())
-                start(m_program, m_rootDir, m_configuration);
+        }
+        // A manual restart or an addon switch invalidates this exact retry,
+        // even if the new process also happens to be waiting for a retry.
+        const QPointer<QProcess> failed(m_proc);
+        QTimer::singleShot(kBackoff * m_restartAttempts, this, [this, failed] {
+            if (m_state == State::Retrying && failed == m_proc)
+                launch();
         });
+        setState(State::Retrying, m_program);
     });
 }
 
@@ -149,10 +154,9 @@ void LspClient::setState(State state, const QString& detail) {
     emit stateChanged(state, detail);
 }
 
-void LspClient::restart() {
-    m_restartAttempts = 0;
-    if (!m_program.isEmpty())
-        start(m_program, m_rootDir, m_configuration);
+void LspClient::restart(const QString& program) {
+    if (!m_rootDir.isEmpty())
+        start(program, m_rootDir, m_configuration);
 }
 
 LspClient::~LspClient() {
@@ -171,19 +175,26 @@ QString LspClient::findServer() {
 
 void LspClient::start(const QString& program, const QString& rootDir,
                       QJsonObject configuration) {
-    stop();
-    if (program.isEmpty()) {
-        setState(State::Off, QString());
-        return;
-    }
+    m_restartAttempts = 0;
     m_configuration = std::move(configuration);
     m_program = program;
     m_rootDir = rootDir;
-    setState(State::Starting, program);
+    launch();
+}
+
+void LspClient::launch() {
+    stop();
+    if (m_program.isEmpty()) {
+        setState(State::Off, QString());
+        return;
+    }
+    setState(State::Starting, m_program);
     attachProcess();
-    m_proc->start(program, {});
+    m_proc->start(m_program, {});
+    if (m_state == State::FailedToStart)
+        return; // Windows can report the failure synchronously.
     // QProcess buffers writes made while Starting.
-    const QUrl rootUri = QUrl::fromLocalFile(rootDir);
+    const QUrl rootUri = QUrl::fromLocalFile(m_rootDir);
     request(QStringLiteral("initialize"),
             {{QStringLiteral("processId"), QCoreApplication::applicationPid()},
              {QStringLiteral("rootUri"), rootUri.toString()},

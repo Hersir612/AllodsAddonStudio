@@ -92,6 +92,8 @@ MainWindow::renameWidgetTo(model::Widget& widget, const QString& newName) {
     if (!requireEditable(&widget))
         return std::unexpected(QStringLiteral("the graph is not editable right now -- a run "
                                               "owns it, or this is a game resource"));
+    if (m_doc->isTemporary())
+        return std::unexpected(tr("Use Save As to keep changes outside the archive."));
     const QString wanted = newName.trimmed();
     if (wanted.isEmpty())
         return std::unexpected(QStringLiteral("a widget needs a name"));
@@ -117,6 +119,8 @@ MainWindow::renameWidgetTo(model::Widget& widget, const QString& newName) {
                                         refs::RenameMode::Apply);
     suppressWatch();
     const int saveErrors = saveTreeLogged().errors;
+    if (saveErrors != 0)
+        m_propModel->undoStack()->resetClean();
     m_propModel->refresh();
     return RenameOutcome{
         .replacements = applied.replacements, .files = applied.files, .saveErrors = saveErrors};
@@ -131,7 +135,7 @@ MainWindow::setWidgetProperty(model::Widget& widget, const QString& path, const 
     // and the window sees it: the alternative -- calling the node's setter --
     // would change the graph behind the view that is showing it.
     m_treePanel->select(&widget);
-    m_propModel->setObject(&widget);
+    m_propModel->switchObject(&widget);
 
     QModelIndex parent;
     const QStringList segments = path.split(QLatin1Char('.'), Qt::SkipEmptyParts);
@@ -164,6 +168,8 @@ std::expected<int, QString> MainWindow::saveOpenAddon() {
         return std::unexpected(tr("Operation in progress"));
     if (!m_doc->isOpen())
         return std::unexpected(QStringLiteral("no addon is open"));
+    if (m_doc->isTemporary())
+        return std::unexpected(tr("Use Save As to keep changes outside the archive."));
     suppressWatch(); // our own writes must not trigger the reload prompt
     const io::SaveResult saved = saveTreeLogged();
     if (saved.ok())

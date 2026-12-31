@@ -31,6 +31,9 @@ private slots:
     void scansLiteralUses();
     void skipsCommentsStringsAndDynamic();
     void collectsAssignedAndGraphNames();
+    void stockMainChildRequiresTheRightReceiver();
+    void stockMainAliasCanBeRebound();
+    void engineScrollbarRequiresAResolvedSlot();
     void crossChecksScriptsOnDisk();
 };
 
@@ -160,6 +163,67 @@ void TestScriptCheck::collectsAssignedAndGraphNames() {
     const QSet<QString> names = app::script::collectWidgetNames(&root);
     QVERIFY(names.contains(QStringLiteral("Root")));
     QVERIFY(names.contains(QStringLiteral("Child")));
+}
+
+void TestScriptCheck::stockMainChildRequiresTheRightReceiver() {
+    const auto source = QStringLiteral(
+        "common.GetAddonMainForm('Main'):GetChildChecked('MainScreenControl3D')\n"
+        "local main = common.GetAddonMainForm and common.GetAddonMainForm(\"Main\") or nil\n"
+        "if main then main:GetChildUnchecked('MainScreenControl3D', false) end\n"
+        "own:GetChildUnchecked('MainScreenControl3D')\n"
+        "common.GetAddonMainForm('Other'):GetChildChecked('MainScreenControl3D')\n"
+        "local form = common.GetAddonMainForm('Main')\n"
+        "form:GetChildUnchecked('MainScreenControl3X')\n"
+        "form = anotherForm\n"
+        "form:GetChildUnchecked('MainScreenControl3D')\n"
+        "-- local fake = common.GetAddonMainForm('Main')\n"
+        "fake:GetChildUnchecked('MainScreenControl3D')\n");
+    QCOMPARE(app::script::scanWidgetNameUses(source).size(), std::size_t(7));
+    const auto unknown = app::script::unknownWidgetNameUses(source, {});
+    QCOMPARE(unknown.size(), std::size_t(5));
+    QCOMPARE(unknown.at(0).line, 4);
+    QCOMPARE(unknown.at(1).line, 5);
+    QCOMPARE(unknown.at(2).line, 7);
+    QCOMPARE(unknown.at(2).name, QStringLiteral("MainScreenControl3X"));
+    QCOMPARE(unknown.at(3).line, 9);
+    QCOMPARE(unknown.at(4).line, 11);
+}
+
+void TestScriptCheck::stockMainAliasCanBeRebound() {
+    const auto check = [](QStringView code) {
+        const auto source = QStringLiteral("local m = common.GetAddonMainForm('Main')\n") + code +
+                            QStringLiteral("\nm:GetChildUnchecked('MainScreenControl3D')");
+        return app::script::unknownWidgetNameUses(source, {});
+    };
+    for (const auto* write :
+         {u"m, dummy = own, other", u"dummy, m, o = x, y, z", u"dummy, m = x, y", u"local x, m",
+          u"local x, m, z", u"m, o[f(i)] = own, other", u"local m = other"})
+        QCOMPARE(check(write).size(), std::size_t(1));
+    QVERIFY(check(u"log(m, f(value))").empty());
+    QVERIFY(check(u"own.m = other").empty());
+    QVERIFY(check(u"local x, y = m, other").empty());
+}
+
+void TestScriptCheck::engineScrollbarRequiresAResolvedSlot() {
+    model::WidgetGlideScrollBar bar;
+    bar.Name = "VisBar";
+    model::WidgetScrollableContainer list;
+    list.scrollBar.href = "VisBar.xdb";
+    const auto source = QStringLiteral("c:GetChildUnchecked('__ScrollBar', false)\n"
+                                       "c:GetChildUnchecked('__ScrollBra', false)\n");
+    const auto diagnostics = [&] {
+        return app::script::unknownWidgetNameUses(
+            source, app::script::collectWidgetNames(&list, app::script::WidgetNames::WithAliases));
+    };
+    QCOMPARE(diagnostics().size(), std::size_t(2));
+    list.scrollBar.target = &bar;
+    const auto declared = app::script::collectWidgetNames(&list);
+    QVERIFY(declared.contains(QStringLiteral("VisBar")));
+    QVERIFY(!declared.contains(QStringLiteral("__ScrollBar")));
+    const auto unknown = diagnostics();
+    QCOMPARE(unknown.size(), std::size_t(1));
+    QCOMPARE(unknown.at(0).line, 2);
+    QCOMPARE(unknown.at(0).name, QStringLiteral("__ScrollBra"));
 }
 
 void TestScriptCheck::crossChecksScriptsOnDisk() {

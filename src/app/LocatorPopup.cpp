@@ -69,8 +69,10 @@ public:
 
         int extraWidth = 0;
         if (!extra.isEmpty()) {
-            extraWidth = std::min(fm.horizontalAdvance(extra), content.width() / 2);
-            const QString elided = fm.elidedText(extra, Qt::ElideMiddle, extraWidth);
+            // Elide against the available space. The rounded advance of
+            // the text itself can be a fraction too small at some scales.
+            const QString elided = fm.elidedText(extra, Qt::ElideMiddle, content.width() / 2);
+            extraWidth = fm.horizontalAdvance(elided);
             painter->setPen(selected ? fg
                                      : opt.palette.color(QPalette::PlaceholderText));
             painter->drawText(content, Qt::AlignRight | Qt::AlignVCenter, elided);
@@ -103,7 +105,9 @@ public:
 
     [[nodiscard]] QSize sizeHint(const QStyleOptionViewItem& option,
                                  const QModelIndex& /*index*/) const override {
-        return {kPopupWidth, QFontMetrics(option.font).height() + kRowPadding};
+        // The row spans the viewport, narrower than the popup by its
+        // margins, frame and possibly a vertical scroll bar.
+        return {0, QFontMetrics(option.font).height() + kRowPadding};
     }
 };
 
@@ -122,6 +126,7 @@ LocatorPopup::LocatorPopup(QWidget* parent)
     m_list->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_list->setSelectionMode(QAbstractItemView::SingleSelection);
     m_list->setUniformItemSizes(true);
+    m_list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_list->setFocusPolicy(Qt::NoFocus); // the input keeps the keyboard
 
     auto* box = new QVBoxLayout(this);

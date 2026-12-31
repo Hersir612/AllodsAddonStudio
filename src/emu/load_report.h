@@ -3,6 +3,8 @@
 #include <cstddef>
 #include <vector>
 
+#include <QStringList>
+
 #include "emu/lua_vm.h" // ScriptError
 
 namespace aoui::emu {
@@ -28,6 +30,7 @@ struct LoadReport {
     std::size_t widgetsUnshared = 0;
     std::vector<ScriptError> errors;
     QString setupError{};
+    QStringList mixedEncodingFiles{};
 
     [[nodiscard]] bool ok() const { return errors.empty() && scriptsMissing == 0; }
 };

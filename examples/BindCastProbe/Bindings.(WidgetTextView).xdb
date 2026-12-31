@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WidgetTextView>
+    <Name>Bindings</Name>
+    <Placement>
+        <X><Align>WIDGET_ALIGN_LOW</Align><Pos>20</Pos><Size>696</Size></X>
+        <Y><Align>WIDGET_ALIGN_LOW</Align><Pos>130</Pos><Size>28</Size></Y>
+    </Placement>
+    <Visible>true</Visible>
+    <TransparentInput>true</TransparentInput>
+    <FormatFileRef href="Bindings.txt"/>
+    <TextStyle><Align>ALIGNY_MIDDLE</Align><multiline>true</multiline></TextStyle>
+</WidgetTextView>

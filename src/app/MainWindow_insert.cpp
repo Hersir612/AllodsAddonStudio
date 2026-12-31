@@ -540,10 +540,17 @@ void MainWindow::createWidgetFile() {
         }
     }
 
-    const auto reload = std::make_shared<PendingProject>(m_doc->root()->fullPath());
+    const auto* destination = w ? targetParentWidget() : nullptr;
+    if (!requireEditable(destination))
+        return;
     const auto item = std::make_shared<io::ProjectSnapshot>(io::Project(obj->directory), *obj);
     const auto copy = std::make_shared<io::ProjectSnapshot>(*m_doc->project(), *m_doc->root());
-    auto* parent = w ? dynamic_cast<model::Widget*>(copy->copyOf(targetParentWidget())) : nullptr;
+    auto* parent = destination ? dynamic_cast<model::Widget*>(copy->copyOf(destination)) : nullptr;
+    // A standalone resource never rewrites the descriptor. Reloading it
+    // would replace the live graph with an older copy and clear its history.
+    const auto reload =
+        parent ? std::make_shared<PendingProject>(m_doc->root()->fullPath()) : nullptr;
+    const bool temporary = m_doc->inExtractionDir(obj->directory);
     schedule(
         this,
         {.title = tr("Create widget file"),
@@ -586,12 +593,18 @@ void MainWindow::createWidgetFile() {
                          return;
                      }
                  }
-                 batch.commit([&] { reload->verify(job); });
+                 batch.commit([&] {
+                     if (reload)
+                         reload->verify(job);
+                 });
              },
          .ready =
-             [this, fileName, reload] {
+             [this, fileName, reload, temporary] {
                  suppressWatch();
-                 installPrepared(*reload);
+                 if (reload)
+                     installPrepared(*reload);
+                 else if (temporary)
+                     m_propModel->undoStack()->resetClean();
                  log(tr("Created %1.").arg(QString::fromStdString(fileName)));
              },
          .access = Access::Document});

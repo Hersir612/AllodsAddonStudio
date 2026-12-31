@@ -19,7 +19,7 @@ namespace fs = std::filesystem;
 // for: string literals passed to GetChildChecked / GetChildUnchecked /
 // GetChildByName. Shared by the script editor's live underlines and the
 // validator's cross-check; a name is valid when some widget in the XDB graph
-// carries it (or a script assigns it at runtime via SetName).
+// carries it, a script assigns it via SetName, or the engine provides it.
 
 struct NameUse {
     int line = 1;      // 1-based line of the literal
@@ -51,10 +51,7 @@ namespace detail {
                                                  std::initializer_list<QStringView> functions);
 
 // The child-lookup calls whose literal names must exist in the widget tree.
-[[nodiscard]] inline std::vector<NameUse> scanWidgetNameUses(QStringView lua) {
-    return scanNameCalls(
-        lua, {u"GetChildChecked", u"GetChildUnchecked", u"GetChildByName", u"W", u"Child"});
-}
+[[nodiscard]] std::vector<NameUse> scanWidgetNameUses(QStringView lua);
 
 // Names scripts assign at runtime (:SetName("...")) — they extend the valid set.
 [[nodiscard]] QSet<QString> scanAssignedNames(QStringView lua);
@@ -73,9 +70,15 @@ enum class LuaContext : std::uint8_t { Code, String, Comment };
 // probe many positions (the editor's bracket matcher).
 [[nodiscard]] std::vector<bool> luaQuietMask(QStringView lua);
 
-// Every Widget::Name reachable from `root` (prototype files included — they
-// are ordinary referenced objects in the loaded graph).
-[[nodiscard]] QSet<QString> collectWidgetNames(model::XdbObject* root);
+// Completion only needs declared Widget::Name values. Diagnostics also
+// recognize runtime aliases backed by the graph (including prototypes).
+enum class WidgetNames : std::uint8_t { Declared, WithAliases };
+[[nodiscard]] QSet<QString> collectWidgetNames(model::XdbObject* root,
+                                               WidgetNames names = WidgetNames::Declared);
+
+// Keep receiver-specific engine names local to the lookup that uses them.
+[[nodiscard]] std::vector<NameUse> unknownWidgetNameUses(QStringView lua,
+                                                         const QSet<QString>& valid);
 
 // Read a Lua source for scanning: the game treats .lua as bytes (ANSI); the
 // names the scanner cares about are ASCII, so a permissive UTF-8 decode is
@@ -87,14 +90,23 @@ enum class LuaContext : std::uint8_t { Code, String, Comment };
 // The addon's .lua files on disk (recursive, sorted for stable reports).
 [[nodiscard]] std::vector<fs::path> luaFilesUnder(const fs::path& addonRoot);
 
+// Borrows the validation request's text for the duration of a scan. An
+// empty path means no edit, while an empty buffer is a valid replacement.
+struct EditedScript {
+    fs::path file;
+    QStringView text;
+    [[nodiscard]] bool matches(const fs::path& candidate) const;
+};
+
 struct UnknownName {
     fs::path file;
     NameUse use;
 };
 
 // Cross-check every literal widget-name lookup in the addon's scripts against
-// the names that actually exist (XDB graph + script-assigned SetName names).
+// the graph, script-assigned names and built-in children.
 [[nodiscard]] std::vector<UnknownName> unknownNamesInScripts(model::XdbObject* root,
-                                                             const fs::path& addonRoot);
+                                                             const fs::path& addonRoot,
+                                                             const EditedScript& edited = {});
 
 } // namespace aoui::app::script

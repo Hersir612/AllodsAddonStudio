@@ -28,6 +28,7 @@
 #include "base/narrow_number.h"
 #include "emu/addon_identity.h"
 #include "emu/api_stubs.h"
+#include "emu/bind_key.h"
 #include "emu/client_hud.h"
 #include "emu/combat_director.h"
 #include "emu/combat_script.h"
@@ -44,6 +45,7 @@
 #include "emu/indexing.h"
 #include "emu/input_journal.h"
 #include "emu/load_report.h"
+#include "emu/lua_mode.h"
 #include "emu/lua_string.h"
 #include "emu/lua_vm.h"
 #include "emu/prepared_sandbox.h"
@@ -53,14 +55,17 @@
 #include "emu/screen_geometry.h"
 #include "emu/script_loader.h"
 #include "emu/seam.h"
+#include "emu/spell_input.h"
 #include "emu/text_container.h"
 #include "emu/text_groups.h"
 #include "emu/texture_ids.h"
 #include "emu/widget_binding.h"
 #include "emu/world_fixture.h"
 #include "emu/world_roster.h"
+#include "emu/world_services.h"
 #include "io/client_interface.h"
 #include "io/lua_analysis.h"
+#include "io/lua_text.h"
 #include "model/text_ref.h"
 #include "model/ui_addon.h"
 #include "model/widget.h"
@@ -182,6 +187,10 @@ std::optional<ScriptError> AddonRuntime::evaluate(const QString& source) {
     const QString line = source.trimmed();
     if (line.isEmpty())
         return std::nullopt;
+    const auto statement = encodeLuaSource(vm_->state(), line);
+    if (!statement)
+        return ScriptError{
+            .chunk = "<console>", .line = 0, .message = statement.error(), .traceback = {}};
     note(InputEntry{.atMs = bus_->nowMs(), .verb = InputEntry::Verb::Eval, .text = line});
     consoleTouched_ = true;
     const auto refreshHud = qScopeGuard([this] { updateClientHud(); });
@@ -196,13 +205,11 @@ std::optional<ScriptError> AddonRuntime::evaluate(const QString& source) {
     // and all, so two runs print it the same; anything else is tostring'd as
     // the client would. The printer reaches the chunk through its own
     // environment, never through _G -- its name is nothing an addon can see.
-    const QString asExpression =
-        QStringLiteral("local __v = (%1)\n"
-                       "if type(__v) == 'table' and __AOUI_INSPECT then "
-                       "LogInfo(__AOUI_INSPECT(__v, {depth = %2})) else LogInfo(tostring(__v)) end")
-            .arg(line)
-            .arg(kInspectDepth);
-    const QByteArray expression = asExpression.toUtf8();
+    const QByteArray expression = "local __v = (" + *statement +
+                                  ")\nif type(__v) == 'table' and __AOUI_INSPECT then "
+                                  "LogInfo(__AOUI_INSPECT(__v, {depth = " +
+                                  QByteArray::number(kInspectDepth) +
+                                  "})) else LogInfo(tostring(__v)) end";
     auto ran = vm_->runWithExtras(std::span<const char>(expression), "<console>",
                                   [](lua_State* L, int env) {
                                       lua_getfield(L, LUA_REGISTRYINDEX, kInspectKey);
@@ -218,8 +225,7 @@ std::optional<ScriptError> AddonRuntime::evaluate(const QString& source) {
                                   });
     if (ran)
         return std::nullopt;
-    const QByteArray statement = line.toUtf8();
-    ran = vm_->run(std::span<const char>(statement), "<console>", ChunkKind::Source);
+    ran = vm_->run(std::span<const char>(*statement), "<console>", ChunkKind::Source);
     if (ran)
         return std::nullopt;
     return std::move(ran.error());
@@ -230,11 +236,13 @@ bool AddonRuntime::touchedTheRun() const noexcept {
 }
 
 ChunkStatus AddonRuntime::consoleChunkStatus(const QString& source) const {
-    const QByteArray asExpression = (QStringLiteral("return (") + source + u')').toUtf8();
+    const auto statement = encodeLuaSource(vm_->state(), source);
+    if (!statement)
+        return ChunkStatus::Error;
+    const QByteArray asExpression = "return (" + *statement + ')';
     if (vm_->chunkStatus(std::span<const char>(asExpression)) == ChunkStatus::Complete)
         return ChunkStatus::Complete;
-    const QByteArray statement = source.toUtf8();
-    return vm_->chunkStatus(std::span<const char>(statement));
+    return vm_->chunkStatus(std::span<const char>(*statement));
 }
 
 void AddonRuntime::noteLoadedChunk(const std::string& chunk, std::span<const char> bytes) {
@@ -497,6 +505,7 @@ void AddonRuntime::joinBinding() {
 }
 
 void AddonRuntime::setUpStage(model::UIAddon& addon, const Options& options) {
+    vm_->setSpellInputPolicy(options.spellInputPolicy);
     // The text groups belong to the addon, not to the VM, so they are pointed
     // at the sandbox copy on every load.
     installTextGroups(*vm_, sandboxAddon_ != nullptr ? sandboxAddon_ : &addon);
@@ -514,11 +523,13 @@ void AddonRuntime::setUpStage(model::UIAddon& addon, const Options& options) {
     layout_.setScreen(options.screenWidth, options.screenHeight);
     layout_.setRoot(sandboxForm_);
     // What a replay has to be given to be the same run.
-    journal_.setHeader(InputJournal::Header{
-        .screenWidth = options.screenWidth,
-        .screenHeight = options.screenHeight,
-        .commonScriptsDir = io::toQString(options.commonScriptsDir),
-        .fixtureJson = options.fixtureJson});
+    journal_.setHeader(
+        InputJournal::Header{.screenWidth = options.screenWidth,
+                             .screenHeight = options.screenHeight,
+                             .commonScriptsDir = io::toQString(options.commonScriptsDir),
+                             .fixtureJson = options.fixtureJson,
+                             .luaMode = options.luaMode,
+                             .spellInputPolicy = options.spellInputPolicy});
 }
 
 AddonRuntime::AddonRuntime() = default;
@@ -772,13 +783,34 @@ void AddonRuntime::declareMainForm() {
                            [&binding, stateForm](lua_State* L) { binding.push(L, *stateForm); });
 }
 
-void AddonRuntime::detectEncoding(const std::vector<ScriptFile>& scripts) {
-    std::vector<QByteArray> sources;
-    for (const ScriptFile& script : scripts)
-        if (!script.common && !script.path.empty() && script.kind == ChunkKind::Source)
-            if (const auto bytes = readScriptBytes(script.path))
-                sources.emplace_back(bytes->data(), static_cast<qsizetype>(bytes->size()));
-    setScriptEncoding(vm_->state(), detectScriptEncoding(sources));
+void AddonRuntime::detectEncoding(const std::vector<ScriptFile>& scripts, LoadReport& report) {
+    QStringList utf8;
+    QStringList cp1251;
+    for (const ScriptFile& script : scripts) {
+        if (script.common || script.path.empty() || script.kind != ChunkKind::Source)
+            continue;
+        const auto bytes = readScriptBytes(script.path);
+        if (!bytes)
+            continue;
+        const QByteArrayView raw(bytes->data(), static_cast<qsizetype>(bytes->size()));
+        // ASCII alone is compatible with both encodings and cannot prove a mix.
+        if (std::ranges::all_of(raw, [](unsigned char ch) { return ch <= 0x7f; }))
+            continue;
+        const auto encoding = io::decodeLuaBytes(raw).encoding;
+        auto& names = encoding == io::LuaEncoding::Utf8 ? utf8 : cp1251;
+        names.push_back(encodingName(encoding) + QStringLiteral(": ") +
+                        QString::fromStdString(script.href));
+    }
+    if (!utf8.isEmpty() && !cp1251.isEmpty())
+        report.mixedEncodingFiles = utf8 + cp1251;
+
+    auto header = journal_.header();
+    LuaMode& mode = header.luaMode;
+    if (!mode.effective)
+        mode.effective = mode.requested.value_or(cp1251.isEmpty() ? io::LuaEncoding::Utf8
+                                                                  : io::LuaEncoding::Cp1251);
+    setScriptEncoding(vm_->state(), *mode.effective);
+    journal_.setHeader(std::move(header));
 }
 
 namespace {
@@ -1033,7 +1065,7 @@ LoadReport AddonRuntime::loadAddon(model::UIAddon& addon, const Options& options
     // The encoding of the addon's plain strings (emu/lua_string.h), decided
     // from its own sources before the first chunk -- common or its own --
     // runs, so ToWString / FromWString read and write what its literals are.
-    detectEncoding(scripts);
+    detectEncoding(scripts, report);
 
     // ADDON_NAME is a name, not one of the wall's numbered constants; the
     // client's AddonBase declares it, and addons filter events on it. «ADDON_NAME
@@ -1622,7 +1654,12 @@ void AddonRuntime::pressControlKey(InputEntry::ControlKey key) {
 }
 
 bool AddonRuntime::claimsKeyStroke(const QString& key) const {
-    return clientHud_ && !key.isEmpty() && clientHud_->hasKey(key);
+    if (key.isEmpty())
+        return false;
+    if ((clientHud_ && clientHud_->hasKey(key)) ||
+        (world() != nullptr && world()->services().waitingRebind()))
+        return true;
+    return resolveBind(BindLookup::Key, key).has_value();
 }
 
 bool AddonRuntime::hasStockChat() const {
@@ -1650,36 +1687,45 @@ void AddonRuntime::pressKeyStroke(const QString& key, const QString& text,
         return;
     note(InputEntry{.atMs = bus_->nowMs(), .verb = InputEntry::Verb::KeyStroke,
                     .c = static_cast<int>(repeat), .text = key + u'\t' + text});
-    if (clientHud_ && world()->services().waitingRebind()) {
-        if (repeat == InputEntry::KeyRepeat::First)
-            static_cast<void>(clientHud_->captureKey(key));
+    if (world() != nullptr && world()->services().waitingRebind()) {
+        if (repeat == InputEntry::KeyRepeat::First) {
+            if (clientHud_) {
+                // A captured key is consumed even when the UI rejects the new binding.
+                static_cast<void>(clientHud_->captureKey(key));
+            } else {
+                auto& services = world()->services();
+                if (key == u"Esc")
+                    services.cancelRebind();
+                else if (reservedBindKey(key) || !services.deliverRebindKey(key))
+                    return;
+                world()->fireEvent("EVENT_BINDING_CHANGED");
+            }
+        }
         return;
     }
     using Control = InputEntry::ControlKey;
     using Edit = InputEntry::EditingKey;
-    constexpr std::array controls{
-        std::pair{"Return", Control::Enter}, std::pair{"Enter", Control::Enter},
-        std::pair{"Esc", Control::Escape}, std::pair{"Tab", Control::Tab},
-        std::pair{"Shift+Tab", Control::BackTab}};
-    if (const auto found = std::ranges::find_if(controls, [&key](const auto& entry) {
-            return key == QLatin1StringView(entry.first);
-        }); found != controls.end()) {
+    if (const auto control = controlKeyFor(key)) {
         if (repeat == InputEntry::KeyRepeat::First &&
-            (found->second == Control::Escape || !clientHud_ ||
+            (*control == Control::Escape || !clientHud_ ||
              clientHud_->acceptsPointer(nullptr) ||
-             (found->second == Control::Enter &&
+             (*control == Control::Enter &&
               (clientHud_->socialInputOpen() || clientHud_->editingGuild() ||
                clientHud_->quantityOpen()))))
-            controlKey(found->second);
+            controlKey(*control);
         return;
     }
     if (clientHud_ && !clientHud_->acceptsPointer(nullptr) && !clientHud_->editingSocialName() &&
         !clientHud_->editingGuild() && !clientHud_->quantityOpen())
         return;
-    if (focusedWidget() == nullptr && clientHud_ && repeat == InputEntry::KeyRepeat::First) {
-        if ((key == u"/" || text == u"/") && clientHud_->openChat(QStringLiteral("/")))
-            return;
-        if (clientHud_->key(key))
+    if (focusedWidget() == nullptr && repeat == InputEntry::KeyRepeat::First) {
+        if (clientHud_) {
+            if ((key == u"/" || text == u"/") && clientHud_->openChat(QStringLiteral("/")))
+                return;
+            if (clientHud_->key(key))
+                return;
+        }
+        if (deliverBind(BindLookup::Key, key))
             return;
     }
     if (clientHud_ && clientHud_->ownsChatField(focusedWidget()) &&
@@ -2288,19 +2334,90 @@ bool AddonRuntime::pressBind(const std::string& reaction) {
                     .text = QString::fromStdString(reaction)});
     if (clientHud_ && clientHud_->bind(reaction))
         return true;
-    for (const DeclaredReaction& declared : declaredReactions())
-        if (declared.trigger == ReactionTrigger::Bind && declared.name == reaction) {
-            // A bind fires once per keypress, like a click; the sample's window
-            // toggles on each press rather than flickering back.
-            deliverReaction(declared, ReactionParams{});
-            return true;
+    return deliverBind(BindLookup::Name, QString::fromStdString(reaction));
+}
+
+std::optional<DeclaredReaction> AddonRuntime::resolveBind(BindLookup by,
+                                                          const QString& value) const {
+    if (value.isEmpty() || (by == BindLookup::Key && controlKeyFor(value)) ||
+        world() == nullptr || focusedWidget() != nullptr || world()->services().waitingRebind())
+        return std::nullopt;
+    const auto& services = world()->services();
+    // Unbound keys are common. Avoid walking every widget on each one.
+    if (by == BindLookup::Key &&
+        !std::ranges::any_of(services.bindings(), [&](const FixtureBindSection& section) {
+            return std::ranges::any_of(section.binds, [&](const FixtureBind& bind) {
+                return bind.keys.contains(value, Qt::CaseInsensitive);
+            });
+        }))
+        return std::nullopt;
+    const auto matches = [&](const DeclaredReaction& reaction) {
+        const auto name = QString::fromStdString(reaction.bindName);
+        if (by == BindLookup::Name)
+            return value == name;
+        const auto* bind = services.bind(QString::fromStdString(reaction.section), name);
+        return bind != nullptr && bind->keys.contains(value, Qt::CaseInsensitive);
+    };
+    const auto available = [&](const model::Widget& widget) {
+        for (const auto* step = &widget; step != nullptr;) {
+            const auto* record = widgets_.find(*step);
+            if (record == nullptr || !record->alive || !layout_.shownHere(*step) ||
+                !render::effectiveFlag(*step, &model::Widget::Enabled, render::WhenUnset::On))
+                return false;
+            step = record->parent;
         }
-    return false;
+        return true;
+    };
+    // Until measured in the client, preserve the original first direct
+    // reaction on a collision. A pushing bind is a fallback, never a second
+    // delivery, even if it appeared earlier in the tree.
+    std::optional<DeclaredReaction> pushed;
+    for (const auto& reaction : declaredReactions()) {
+        if (reaction.trigger != ReactionTrigger::Bind || reaction.name.empty() ||
+            reaction.widget == nullptr || !matches(reaction) || !available(*reaction.widget))
+            continue;
+        if (reaction.delivery == BindDelivery::Direct)
+            return reaction;
+        if (!pushed)
+            pushed = reaction;
+    }
+    return pushed;
+}
+
+bool AddonRuntime::deliverBind(BindLookup by, const QString& value) {
+    const auto reaction = resolveBind(by, value);
+    if (!reaction)
+        return false;
+    const bool pushing = reaction->delivery == BindDelivery::PushButton;
+    unsigned flags = keyboardMask(KeyboardFlag::None);
+    if (by == BindLookup::Key) {
+        if (value.contains(u"Ctrl+", Qt::CaseInsensitive))
+            flags |= keyboardMask(KeyboardFlag::Ctrl);
+        if (value.contains(u"Shift+", Qt::CaseInsensitive))
+            flags |= keyboardMask(KeyboardFlag::Shift);
+        if (value.contains(u"Alt+", Qt::CaseInsensitive))
+            flags |= keyboardMask(KeyboardFlag::Alt);
+    }
+    // A logical key stroke includes its release. Both ReactionOnUp settings
+    // therefore emit one activation and leave no pending pointer gesture.
+    ReactionParams params;
+    params.origin = pushing ? SeamOrigin::PushingBind : SeamOrigin::KeyboardBind;
+    params.kbFlags = static_cast<int>(flags);
+    if (pushing)
+        params.count = clickCount(ClickKind::Single);
+    deliverReaction(*reaction, params);
+    return true;
 }
 
 std::vector<DeclaredReaction> AddonRuntime::declaredReactions() const {
-    return sandboxForm_ != nullptr ? emu::declaredReactions(*sandboxForm_)
-                                   : std::vector<DeclaredReaction>{};
+    if (sandboxForm_ == nullptr)
+        return {};
+    auto reactions = emu::declaredReactions(*sandboxForm_);
+    for (auto& reaction : reactions)
+        if (reaction.delivery == BindDelivery::PushButton && reaction.widget != nullptr)
+            reaction.name = reactionFor(*reaction.widget, ReactionTrigger::Click,
+                                        widgets_.variantOf(*reaction.widget));
+    return reactions;
 }
 
 std::vector<ScriptError> AddonRuntime::takeHandlerErrors() {

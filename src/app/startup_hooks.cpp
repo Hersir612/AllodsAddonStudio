@@ -113,9 +113,8 @@ std::optional<int> runStartupHooks(MainWindow& window, QApplication& app) {
     // underneath it would change what it measures. (Measured: without the
     // AOUI_SHOT half of this guard, the Game Paks frame -- deliberately shot
     // with nothing open -- came back with the previous frame's addon loaded.)
-    else if (std::getenv("AOUI_SELFTEST") == nullptr && std::getenv("AOUI_SHOT") == nullptr &&
-             QSettings().value(QStringLiteral("files/reopenLastAddon"), true).toBool())
-        static_cast<void>(window.reopenLastAddon());
+    else if (std::getenv("AOUI_SELFTEST") == nullptr && std::getenv("AOUI_SHOT") == nullptr)
+        static_cast<void>(window.reopenLastAddon()); // otherwise stay on the start page
 
     // AOUI_SELECT=<substr> selects the first matching tree node and raises the
     // Texture preview tab (for headless screenshots of the texture dock).

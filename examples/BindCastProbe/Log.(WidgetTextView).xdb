@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WidgetTextView>
+    <Name>Log</Name>
+    <Placement>
+        <X><Align>WIDGET_ALIGN_LOW</Align><Pos>20</Pos><Size>696</Size></X>
+        <Y><Align>WIDGET_ALIGN_LOW</Align><Pos>322</Pos><Size>158</Size></Y>
+    </Placement>
+    <Visible>true</Visible>
+    <TransparentInput>true</TransparentInput>
+    <FormatFileRef href="Log.txt"/>
+    <TextStyle><Align>ALIGNY_MIDDLE</Align><multiline>true</multiline></TextStyle>
+</WidgetTextView>

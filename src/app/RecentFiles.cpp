@@ -13,12 +13,32 @@ namespace aoui::app {
 namespace {
 constexpr QLatin1StringView kRecentKey("recent/files");
 constexpr qsizetype kMaxEntries = 10;
+#ifdef Q_OS_WIN
+constexpr auto kPathCase = Qt::CaseInsensitive;
+#else
+constexpr auto kPathCase = Qt::CaseSensitive;
+#endif
+
+QString normalized(const QString& path) {
+    return QDir::cleanPath(QDir::fromNativeSeparators(path));
+}
 } // namespace
 
 RecentFiles::RecentFiles(QMenu& menu, QObject* parent) : QObject(parent), m_menu(&menu) {}
 
 QStringList RecentFiles::files() {
-    return QSettings().value(kRecentKey).toStringList();
+    QStringList recent;
+    const auto stored = QSettings().value(kRecentKey).toStringList();
+    for (const auto& entry : stored) {
+        if (entry.isEmpty())
+            continue;
+        const auto path = normalized(entry);
+        if (!recent.contains(path, kPathCase))
+            recent.push_back(path);
+        if (recent.size() == kMaxEntries)
+            break;
+    }
+    return recent;
 }
 
 void RecentFiles::rebuild() {
@@ -51,7 +71,7 @@ void RecentFiles::rebuild() {
         if (missing > 0)
             m_menu->addAction(tr("Remove &Missing (%n)", "", missing), this, [this] {
                 QSettings settings;
-                QStringList kept = settings.value(kRecentKey).toStringList();
+                QStringList kept = files();
                 kept.removeIf([](const QString& f) { return !QFileInfo::exists(f); });
                 settings.setValue(kRecentKey, kept);
                 rebuild();
@@ -65,9 +85,10 @@ void RecentFiles::rebuild() {
 
 void RecentFiles::remember(const QString& rootFile) {
     QSettings settings;
-    QStringList recent = settings.value(kRecentKey).toStringList();
-    recent.removeAll(rootFile);
-    recent.prepend(rootFile);
+    const auto path = normalized(rootFile);
+    QStringList recent = files();
+    recent.removeIf([&path](const QString& entry) { return entry.compare(path, kPathCase) == 0; });
+    recent.prepend(path);
     while (recent.size() > kMaxEntries)
         recent.removeLast();
     settings.setValue(kRecentKey, recent);

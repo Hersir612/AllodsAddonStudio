@@ -18,6 +18,7 @@
 #include <QWidget>
 
 #include "app/MainWindow.h"
+#include "app/PropertyModel.h"
 #include "app/RenderView.h"
 #include "app/widget_ops.h"
 #include "model/ref.h"
@@ -37,28 +38,46 @@ namespace aoui::app {
 // and its window being resized.
 [[nodiscard]] RenderView::RunScreen runScreenOf(const emu::AddonRuntime& run);
 
-// One canvas drag-move; redo/undo swap the widget's whole placement and repaint.
+// A toolbar edit, drag or nudge. Refresh the inspector once per gesture,
+// including a group move. Its reset signal also repaints the canvas.
 class MoveWidgetCommand : public QUndoCommand {
 public:
-    MoveWidgetCommand(RenderView* view, model::Widget* widget, model::WidgetPlacementXY before,
-                      model::WidgetPlacementXY after)
-        : m_view(view), m_widget(widget), m_before(std::move(before)), m_after(std::move(after)) {
+    MoveWidgetCommand(PropertyModel* properties, model::Widget* widget,
+                      model::WidgetPlacementXY before, model::WidgetPlacementXY after)
+        : m_properties(properties) {
+        m_moves.push_back(
+            {.widget = widget, .before = std::move(before), .after = std::move(after)});
         setText(MainWindow::tr("move widget"));
     }
+    MoveWidgetCommand(
+        PropertyModel* properties,
+        const std::vector<std::pair<model::Widget*, model::WidgetPlacementXY>>& before)
+        : m_properties(properties) {
+        m_moves.reserve(before.size());
+        for (const auto& [widget, original] : before)
+            m_moves.push_back({.widget = widget, .before = original, .after = widget->Placement});
+        setText(before.size() > 1 ? MainWindow::tr("move %1 widgets").arg(before.size())
+                                  : MainWindow::tr("move widget"));
+    }
     void redo() override {
-        m_widget->Placement = m_after;
-        m_view->update();
+        for (const auto& move : m_moves)
+            move.widget->Placement = move.after;
+        m_properties->refresh();
     }
     void undo() override {
-        m_widget->Placement = m_before;
-        m_view->update();
+        for (const auto& move : m_moves)
+            move.widget->Placement = move.before;
+        m_properties->refresh();
     }
 
 private:
-    RenderView* m_view;
-    model::Widget* m_widget;
-    model::WidgetPlacementXY m_before;
-    model::WidgetPlacementXY m_after;
+    struct Move {
+        model::Widget* widget = nullptr;
+        model::WidgetPlacementXY before{};
+        model::WidgetPlacementXY after{};
+    };
+    PropertyModel* m_properties;
+    std::vector<Move> m_moves;
 };
 
 // Undoable drag reparent / reorder of a direct child widget: move `child` out of

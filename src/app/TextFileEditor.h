@@ -33,6 +33,9 @@ public:
     // Rebuild the file list for the selection; clears the view if it has none.
     void showObject(model::XdbObject* obj);
 
+signals:
+    void fileSaved();
+
 private:
     void loadCurrent();  // read the combo's file into the editor
     void saveCurrent();  // write the editor back (preserving the encoding)

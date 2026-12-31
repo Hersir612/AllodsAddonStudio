@@ -14,12 +14,17 @@
 #include <utility>
 #include <vector>
 
+#include <QByteArrayView>
+#include <QStringView>
 #include <lua.hpp>
 
 #include "emu/debugger.h"
 #include "emu/global_constants.h"
+#include "emu/lua_string.h"
 #include "emu/profiler.h"
 #include "emu/sandbox_surface.h"
+#include "emu/spell_input.h"
+#include "io/lua_text.h"
 
 namespace aoui::emu {
 
@@ -28,7 +33,10 @@ namespace aoui::emu {
 // keeps one hook per state and a second lua_sethook would silently evict the
 // first.
 struct HookState {
-    lua_State* mouseButtonThread = nullptr;
+    lua_State* inputThread = nullptr;
+    SeamOrigin inputOrigin = SeamOrigin::Other;
+    SpellInputPolicy spellPolicy = SpellInputPolicy::Compatible;
+    std::optional<SpellInputCheck> lastSpellInput{};
     Watchdog watchdog;
     Profiler* profiler = nullptr;
     Debugger* debugger = nullptr;
@@ -214,7 +222,7 @@ int guardNewIndex(lua_State* L) {
                                            : QStringLiteral("?"));
         if (ar.name != nullptr)
             out += QStringLiteral(" in %1 '%2'")
-                       .arg(QString::fromUtf8(ar.namewhat), QString::fromUtf8(ar.name));
+                       .arg(QString::fromUtf8(ar.namewhat), textFromLuaBytes(L, ar.name));
     }
     return out;
 }
@@ -228,8 +236,8 @@ int guardNewIndex(lua_State* L) {
 // here.
 int messageHandler(lua_State* L) {
     if (const HookState* const hooks = hooksOf(L); hooks != nullptr && hooks->debugger != nullptr) {
-        const char* const raised = lua_tostring(L, 1);
-        hooks->debugger->onError(L, raised != nullptr ? raised : "(non-string error)");
+        const auto raised = luaErrorText(L, 1, u"(non-string error)");
+        hooks->debugger->onError(L, raised.toStdString());
     }
     const QString trace = buildTraceback(L);
     lua_pushstring(L, trace.toUtf8().constData());
@@ -288,6 +296,26 @@ std::optional<RaisedAt> parseLocation(const QString& head) {
     if (!ok)
         return std::nullopt;
     return RaisedAt{.file = named, .line = line, .messageFrom = bestEnd};
+}
+
+// The loader names the chunk in UTF-8. LuaJIT prefixes that path and a line
+// number to messages whose own bytes belong to the script's encoding.
+QString luaErrorText(lua_State* state, int index, QStringView fallback) {
+    std::size_t length = 0;
+    const char* const text = lua_tolstring(state, index, &length);
+    if (text == nullptr)
+        return fallback.toString();
+    const QByteArrayView bytes(text, static_cast<qsizetype>(length));
+    const auto encoding = scriptEncoding(state);
+    if (encoding == io::LuaEncoding::Utf8)
+        return QString::fromUtf8(bytes);
+    // One code unit per byte keeps the location offset valid for the raw bytes.
+    const auto location = parseLocation(QString::fromLatin1(bytes).section(u'\n', 0, 0));
+    if (!location || !bytes.first(location->messageFrom + 1).isValidUtf8())
+        return io::decodeLuaBytesAs(bytes, encoding);
+    const auto start = location->messageFrom + 1;
+    return QString::fromUtf8(bytes.first(start)) +
+           io::decodeLuaBytesAs(bytes.sliced(start), encoding);
 }
 
 namespace {
@@ -409,19 +437,51 @@ void LuaVm::setProfiler(Profiler* profiler) {
 Profiler* LuaVm::profiler() const noexcept { return hooks_->profiler; }
 
 LuaInputScope::LuaInputScope(lua_State* L, SeamOrigin origin) : hooks_(hooksOf(L)) {
-    if (hooks_ != nullptr)
-        previous_ = std::exchange(hooks_->mouseButtonThread,
-                                  origin == SeamOrigin::MouseButton ? L : nullptr);
+    if (hooks_ != nullptr) {
+        previous_ = std::exchange(hooks_->inputThread, L);
+        previousOrigin_ = std::exchange(hooks_->inputOrigin, origin);
+    }
 }
 
 LuaInputScope::~LuaInputScope() {
-    if (hooks_ != nullptr)
-        hooks_->mouseButtonThread = previous_;
+    if (hooks_ != nullptr) {
+        hooks_->inputThread = previous_;
+        hooks_->inputOrigin = previousOrigin_;
+    }
+}
+
+SeamOrigin LuaInputScope::origin(lua_State* L) {
+    const auto* hooks = hooksOf(L);
+    return hooks != nullptr && hooks->inputThread == L ? hooks->inputOrigin : SeamOrigin::Other;
 }
 
 bool LuaInputScope::insideMouseButton(lua_State* L) {
-    const auto* hooks = hooksOf(L);
-    return hooks != nullptr && hooks->mouseButtonThread == L;
+    return origin(L) == SeamOrigin::MouseButton;
+}
+
+void LuaVm::setSpellInputPolicy(SpellInputPolicy policy) noexcept {
+    hooks_->spellPolicy = policy;
+}
+
+std::optional<SpellInputCheck> LuaVm::lastSpellInput() const noexcept {
+    return hooks_->lastSpellInput;
+}
+
+bool LuaInputScope::allowsSpell(lua_State* L, Activity activity) {
+    auto* hooks = hooksOf(L);
+    if (hooks == nullptr)
+        return true;
+    SpellInputCheck check{.origin = origin(L)};
+    if (hooks->spellPolicy == SpellInputPolicy::Strict) {
+        if (activity == Activity::PvP)
+            check.decision = SpellInputDecision::PvPActivity;
+        // A button activated by a bind is still a keyboard input. This
+        // conservative rule is provisional until the client probe is complete.
+        else if (check.origin != SeamOrigin::MouseButton)
+            check.decision = SpellInputDecision::RequiresMouse;
+    }
+    hooks->lastSpellInput = check;
+    return check.decision == SpellInputDecision::Allowed;
 }
 
 void LuaVm::setDebugger(Debugger* debugger) {
@@ -575,10 +635,8 @@ std::expected<void, ScriptError> LuaVm::loadChunk(std::span<const char> bytes,
     if (luaL_loadbuffer(L, bytes.data(), bytes.size(), name.c_str()) == 0)
         return {};
 
-    const char* const msg = lua_tostring(L, -1);
     ScriptError err{.chunk = chunkName, .line = 0, .message = {}, .traceback = {}};
-    splitLocation(msg != nullptr ? QString::fromUtf8(msg) : QStringLiteral("load failed"),
-                  chunkName, err, ErrorLocation::OwnChunk);
+    splitLocation(luaErrorText(L, -1, u"load failed"), chunkName, err, ErrorLocation::OwnChunk);
     if (const std::optional<std::uint8_t> flags = headerByteOf<kDumpFlagsOffset>(bytes))
         err.message +=
             QStringLiteral(" (bytecode flags 0x%1)").arg(static_cast<unsigned>(*flags), 0, 16);
@@ -717,13 +775,11 @@ std::optional<ScriptError> callWithHandler(lua_State* L, int arguments, const st
         lua_remove(L, handler);
         return std::nullopt;
     }
-    const char* const message = lua_tostring(L, -1);
+    const auto message = luaErrorText(L, -1, u"(non-string error)");
     lua_getfield(L, LUA_REGISTRYINDEX, "aoui.traceback");
     const char* const trace = lua_tostring(L, -1);
     ScriptError failed{.chunk = chunk, .line = 0, .message = {}, .traceback = {}};
-    splitLocation(message != nullptr ? QString::fromUtf8(message)
-                                     : QStringLiteral("(non-string error)"),
-                  chunk, failed, policy);
+    splitLocation(message, chunk, failed, policy);
     if (trace != nullptr)
         failed.traceback = QString::fromUtf8(trace);
     lua_pop(L, 2); // the traceback string, then the error value

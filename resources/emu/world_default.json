@@ -2283,6 +2283,21 @@
                     "valueCount": 2
                   }
                 ]
+              },
+              {
+                "sysCustomType": "OptionsBlockInterfaceEffects",
+                "name": "Эффекты",
+                "options": [
+                  {
+                    "sysCustomId": "InterfaceEnemyFxTransparency",
+                    "sysCustomType": "enemy_fx_transparency",
+                    "name": "Прозрачность эффектов противников",
+                    "data": "UI_OPTION_DATA_DISCRETE_FLOAT",
+                    "view": "UI_OPTION_VIEW_SLIDER",
+                    "defaultIndex": 9,
+                    "valueCount": 10
+                  }
+                ]
               }
             ]
           },

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WidgetForm>
+    <Name>BindCastProbe</Name>
+    <Priority>6000</Priority>
+    <Children><Item href="Probe.(WidgetPanel).xdb"/></Children>
+    <Placement>
+        <X><Align>WIDGET_ALIGN_BOTH</Align></X>
+        <Y><Align>WIDGET_ALIGN_BOTH</Align></Y>
+    </Placement>
+    <Visible>true</Visible>
+    <Enabled>true</Enabled>
+    <PickChildrenOnly>true</PickChildrenOnly>
+    <bindSections>
+        <Item>
+            <bindSection>mission_usermods</bindSection>
+            <bindedReactions><Item>usermods_01</Item></bindedReactions>
+        </Item>
+    </bindSections>
+</WidgetForm>

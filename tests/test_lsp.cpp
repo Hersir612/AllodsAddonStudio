@@ -240,8 +240,36 @@ private slots:
         QCOMPARE(symbols.at(1).container, QStringLiteral("OnEvent"));
     }
 
-    // Lifecycle: states walk Off→Starting→Ready; a killed server reports
-    // Failed and relaunches on its own (backoff), reaching Ready again.
+    void aBadPathStaysFailedUntilCorrected() {
+        LspClient client;
+        const QSignalSpy states(&client, &LspClient::stateChanged);
+        const QTemporaryDir root;
+        QVERIFY(root.isValid());
+        const auto missing = root.filePath(QStringLiteral("missing-server"));
+        client.start(missing, root.path(), {});
+        QTRY_COMPARE(client.state(), LspClient::State::FailedToStart);
+        QCOMPARE(states.last().at(1).toString(), missing);
+        QVERIFY(!client.running());
+        client.restart(fakeServer());
+        QTRY_COMPARE(client.state(), LspClient::State::Ready);
+    }
+
+    void automaticRestartsAreBounded() {
+        LspClient client;
+        const QSignalSpy states(&client, &LspClient::stateChanged);
+        client.start(fakeServer(), QDir::tempPath() + QStringLiteral("/exit-before-ready"), {});
+        QVERIFY(QTest::qWaitFor([&client] { return client.state() == LspClient::State::Exhausted; },
+                                std::chrono::seconds{25}));
+        int retries = 0;
+        for (const auto& event : states)
+            if (event.at(0).value<LspClient::State>() == LspClient::State::Retrying)
+                ++retries;
+        QCOMPARE(retries, 3);
+        QVERIFY(!client.running());
+    }
+
+    // Lifecycle: states walk Off→Starting→Ready. An unexpected exit
+    // schedules a retry with backoff, reaching Ready again.
     void restartAfterCrash() {
         LspClient client;
         QSignalSpy states(&client, &LspClient::stateChanged);
@@ -250,22 +278,18 @@ private slots:
         QTRY_VERIFY(ready.count() > 0);
         QCOMPARE(client.state(), LspClient::State::Ready);
 
-        // Kill the process behind the client's back; the automatic relaunch
-        // (2s backoff) must produce a SECOND serverReady.
+        // Make only this client's fake server exit unexpectedly.
         states.clear();
         client.openDocument(QDir::tempPath() + QStringLiteral("/r.lua"),
                             QStringLiteral("x = 1\n"));
-        QProcess::execute(QStringLiteral("pkill"),
-                          {QStringLiteral("-f"), QStringLiteral("fake_lsp.py")});
+        client.executeCommand({{QStringLiteral("command"), QStringLiteral("fake.exit")}});
         QVERIFY(QTest::qWaitFor([&ready] { return ready.count() >= 2; },
                                 std::chrono::seconds{15}));
         QCOMPARE(client.state(), LspClient::State::Ready);
-        // The crash was visible as a Failed transition on the way.
-        bool sawFailed = false;
+        bool sawRetry = false;
         for (int i = 0; i < states.count(); ++i)
-            sawFailed |= states.at(i).at(0).value<LspClient::State>() ==
-                         LspClient::State::Failed;
-        QVERIFY(sawFailed);
+            sawRetry |= states.at(i).at(0).value<LspClient::State>() == LspClient::State::Retrying;
+        QVERIFY(sawRetry);
         client.stop();
         QCOMPARE(client.state(), LspClient::State::Off);
     }

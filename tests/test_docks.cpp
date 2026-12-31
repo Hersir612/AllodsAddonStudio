@@ -14,13 +14,16 @@
 #include <array>
 #include <optional>
 
-#include <QMainWindow>
-#include <QWidget>
-#include <QtTest/QtTest>
-
 #include <DockAreaWidget.h>
 #include <DockManager.h>
 #include <DockWidget.h>
+#include <DockWidgetTab.h>
+
+#include <QAbstractButton>
+#include <QImage>
+#include <QMainWindow>
+#include <QWidget>
+#include <QtTest/QtTest>
 
 #include "ads_globals.h"
 #include "app/dock_util.h"
@@ -110,6 +113,8 @@ class DocksTest : public QObject {
 
 private slots:
     void configFlagsMakeEveryPanelClosable();
+    void dockIcons_data();
+    void dockIcons();
     void plainToggleViewStrandsThePanelInAWindow();
     void ensureDockVisibleTabsItBesideItsNeighbour();
     void ensureDockVisibleLeavesAPlacedPanelWhereItIs();
@@ -193,6 +198,70 @@ void DocksTest::configFlagsMakeEveryPanelClosable() {
     // asking the window manager for a decoration it never requested a title
     // for. Without this the floating panel comes up with no close button.
     QVERIFY(CDockManager::testConfigFlag(CDockManager::FloatingContainerForceQWidgetTitleBar));
+}
+
+// QIcon can hold an SVG path even when Qt cannot rasterize it.
+[[nodiscard]] bool hasVisibleIcon(const QAbstractButton* button) {
+    if (!button || !button->isVisible())
+        return false;
+    const QImage image = button->icon().pixmap(button->iconSize()).toImage();
+    for (int y = 0; y < image.height(); ++y)
+        for (int x = 0; x < image.width(); ++x)
+            if (image.pixelColor(x, y).alpha() != 0)
+                return true;
+    return false;
+}
+
+using Scheme = ads::CDockManager::ColorSchemeMode;
+
+void DocksTest::dockIcons_data() {
+    QTest::addColumn<Scheme>("scheme");
+    QTest::newRow("light") << Scheme::Light;
+    QTest::newRow("dark") << Scheme::Dark;
+}
+
+void DocksTest::dockIcons() {
+    QFETCH(const Scheme, scheme);
+    applyDockConfigFlags();
+    Jobs jobs;
+    auto& fx = jobs.fx;
+    fx.manager->setColorSchemeMode(scheme);
+    makeDockPermanent(*fx.home);
+    jobs.show(*jobs.first);
+    jobs.show(*jobs.second);
+    fx.window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&fx.window));
+
+    const auto closeButton = [](const ads::CDockWidget& dock) {
+        return dock.tabWidget()->findChild<QAbstractButton*>(QStringLiteral("tabCloseButton"));
+    };
+    const auto* area = fx.home->dockAreaWidget();
+    QVERIFY(area != nullptr);
+    QCOMPARE(area->currentDockWidget(), jobs.second);
+    QVERIFY(hasVisibleIcon(closeButton(*jobs.second)));
+    QVERIFY(hasVisibleIcon(closeButton(*jobs.first)));
+    QVERIFY(hasVisibleIcon(area->findChild<QAbstractButton*>(QStringLiteral("tabsMenuButton"))));
+    QVERIFY(hasVisibleIcon(area->findChild<QAbstractButton*>(QStringLiteral("detachGroupButton"))));
+    const auto* permanent = closeButton(*fx.home);
+    QVERIFY(!permanent || !permanent->isVisible());
+
+    // Close the inactive tab, then the active one. The permanent panel stays open.
+    jobs.first->setAsCurrentTab();
+    QCOMPARE(area->currentDockWidget(), jobs.first);
+    auto* const inactive = closeButton(*jobs.second);
+    QVERIFY(hasVisibleIcon(inactive));
+    QVERIFY(inactive->isEnabled());
+    QTest::mouseClick(inactive, Qt::LeftButton);
+    QVERIFY(jobs.second->isClosed());
+    QCOMPARE(area->currentDockWidget(), jobs.first);
+    QVERIFY(!jobs.first->isClosed());
+    auto* const active = closeButton(*jobs.first);
+    QVERIFY(hasVisibleIcon(active));
+    QVERIFY(active->isEnabled());
+    QTest::mouseClick(active, Qt::LeftButton);
+    QVERIFY(jobs.first->isClosed());
+    QVERIFY(!fx.home->isClosed());
+    QCOMPARE(area->currentDockWidget(), fx.home);
 }
 
 // The bug, reproduced: this is what every call site used to do.

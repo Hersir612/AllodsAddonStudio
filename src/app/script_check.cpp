@@ -17,6 +17,7 @@
 #include "base/job.h"
 #include "io/lua_analysis.h"
 #include "model/widget.h"
+#include "model/widget_types.h"
 #include "model/xdb_object.h"
 
 namespace aoui::app::script {
@@ -88,7 +89,94 @@ void skipShortString(QStringView s, qsizetype& i, int& line) {
 } // namespace
 } // namespace detail
 
-std::vector<NameUse> scanNameCalls(QStringView lua, std::initializer_list<QStringView> functions) {
+namespace {
+
+constexpr std::initializer_list<QStringView> kWidgetCalls{u"GetChildChecked", u"GetChildUnchecked",
+                                                          u"GetChildByName", u"W", u"Child"};
+
+[[nodiscard]] bool callsStockMain(const io::lua::Tokens& tokens, qsizetype start) {
+    return tokens.at(start - 1) != u"." && tokens.at(start) == u"common" &&
+           tokens.at(start + 1) == u"." && tokens.at(start + 2) == u"GetAddonMainForm" &&
+           tokens.at(start + 3) == u"(" &&
+           io::lua::Token{.text = tokens.at(start + 4)}.literal() == u"Main" &&
+           tokens.at(start + 5) == u")";
+}
+
+constexpr qsizetype kLocalWindow = 128;
+
+// A local can be shadowed even without an initializer. In a multiple
+// assignment, the receiver may precede further targets (including indexed
+// expressions). A comma in a call, e.g. log(m, value), is not a write.
+[[nodiscard]] bool mayRebind(const io::lua::Tokens& tokens, qsizetype at, qsizetype call) {
+    const auto word = [&](qsizetype i) { return tokens.at(i); };
+    if (word(at - 1) == u".")
+        return false;
+    if (word(at + 1) == u"=")
+        return true;
+    auto first = at;
+    while (first >= 2 && call - first <= kLocalWindow && word(first - 1) == u",")
+        first -= 2;
+    if (word(first - 1) == u"local")
+        return true;
+    if (word(at + 1) != u",")
+        return false;
+    int depth = 0;
+    for (auto j = at + 2; j < call; ++j) {
+        const auto token = word(j);
+        if (depth == 0 && token == u"=")
+            return true;
+        if (token == u"(" || token == u"[" || token == u"{")
+            ++depth;
+        if (token == u")" || token == u"]" || token == u"}") {
+            if (depth == 0)
+                return false;
+            --depth;
+        }
+    }
+    return false;
+}
+
+// Recognize a direct call and a nearby local, including the feature check
+// used by PowerAurasReborn. Stop at a rebinding or scope boundary rather
+// than guessing about a different local with the same spelling. Bound the
+// work per lookup even for an incomplete script in the editor.
+[[nodiscard]] bool looksUpOnStockMain(const io::lua::Tokens& tokens, qsizetype call) {
+    const auto word = [&](qsizetype i) { return tokens.at(i); };
+    if (word(call - 1) != u":")
+        return false;
+    const auto receiver = word(call - 2);
+    if (receiver == u")")
+        return callsStockMain(tokens, call - 7);
+    if (receiver.isEmpty() || !detail::identStart(receiver.front()) || word(call - 3) == u".")
+        return false;
+    for (auto i = call - 3; i >= 0 && call - i <= kLocalWindow; --i) {
+        const auto token = word(i);
+        if (token == u"function" || token == u"end" || token == u"until" || token == u"else" ||
+            token == u"elseif" || token == u"for")
+            return false;
+        if (token != receiver || !mayRebind(tokens, i, call))
+            continue;
+        if (word(i - 1) != u"local" || word(i + 1) != u"=")
+            return false;
+        auto start = i + 2;
+        if (word(start) == u"common" && word(start + 1) == u"." &&
+            word(start + 2) == u"GetAddonMainForm" && word(start + 3) == u"and")
+            start += 4;
+        if (!callsStockMain(tokens, start))
+            return false;
+        auto next = start + 6;
+        if (word(next) == u"or" && word(next + 1) == u"nil")
+            next += 2;
+        const auto after = word(next);
+        return after == u";" || (!after.isEmpty() && detail::identStart(after.front()) &&
+                                 after != u"and" && after != u"or");
+    }
+    return false;
+}
+
+[[nodiscard]] std::vector<NameUse> scanCalls(QStringView lua,
+                                             std::initializer_list<QStringView> functions,
+                                             const QSet<QString>* known) {
     std::vector<NameUse> out;
     const auto tokens = io::lua::tokenize(lua);
     const auto word = [&](qsizetype i) { return tokens.at(i); };
@@ -178,6 +266,10 @@ std::vector<NameUse> scanNameCalls(QStringView lua, std::initializer_list<QStrin
         const int trim =
             start == end ? static_cast<int>((token.text.size() - token.literal().size()) / 2) : 0;
         const auto add = [&](const QString& name) {
+            if (known && (known->contains(name) ||
+                          (name == u"MainScreenControl3D" && fn.startsWith(u"GetChild") &&
+                           looksUpOnStockMain(tokens, i))))
+                return;
             out.push_back({.line = token.line,
                            .offset = token.offset + trim,
                            .length = last.offset + static_cast<int>(last.text.size()) -
@@ -193,6 +285,20 @@ std::vector<NameUse> scanNameCalls(QStringView lua, std::initializer_list<QStrin
         }
     }
     return out;
+}
+
+} // namespace
+
+std::vector<NameUse> scanNameCalls(QStringView lua, std::initializer_list<QStringView> functions) {
+    return scanCalls(lua, functions, nullptr);
+}
+
+std::vector<NameUse> scanWidgetNameUses(QStringView lua) {
+    return scanNameCalls(lua, kWidgetCalls);
+}
+
+std::vector<NameUse> unknownWidgetNameUses(QStringView lua, const QSet<QString>& valid) {
+    return scanCalls(lua, kWidgetCalls, &valid);
 }
 
 QSet<QString> scanAssignedNames(QStringView lua) {
@@ -295,7 +401,7 @@ std::vector<bool> luaQuietMask(QStringView lua) {
     return mask;
 }
 
-QSet<QString> collectWidgetNames(model::XdbObject* root) {
+QSet<QString> collectWidgetNames(model::XdbObject* root, WidgetNames mode) {
     QSet<QString> names;
     QSet<model::XdbObject*> seen;
     const auto walk = [&](this auto&& self, model::XdbObject* obj) -> void {
@@ -304,6 +410,13 @@ QSet<QString> collectWidgetNames(model::XdbObject* root) {
         seen.insert(obj);
         if (const auto* w = dynamic_cast<const model::Widget*>(obj); w && !w->Name.empty())
             names.insert(QString::fromStdString(w->Name));
+        if (mode == WidgetNames::WithAliases) {
+            // Mirror WidgetRegistry::nameEngineChildren. An unresolved href
+            // does not supply a scrollbar, and neither does a plain panel.
+            const auto* container = dynamic_cast<const model::WidgetScrollableContainer*>(obj);
+            if (container && dynamic_cast<const model::Widget*>(container->scrollBar.target))
+                names.insert(QStringLiteral("__ScrollBar"));
+        }
         obj->collectChildren([&](const QString&, model::XdbObject* child) { self(child); });
     };
     walk(root);
@@ -334,21 +447,26 @@ std::vector<fs::path> luaFilesUnder(const fs::path& addonRoot) {
     return files;
 }
 
-std::vector<UnknownName> unknownNamesInScripts(model::XdbObject* root, const fs::path& addonRoot) {
+bool EditedScript::matches(const fs::path& candidate) const {
+    std::error_code ec;
+    return !file.empty() && (candidate == file || fs::equivalent(candidate, file, ec));
+}
+
+std::vector<UnknownName> unknownNamesInScripts(model::XdbObject* root, const fs::path& addonRoot,
+                                               const EditedScript& edited) {
     const std::vector<fs::path> files = luaFilesUnder(addonRoot);
-    QSet<QString> valid = collectWidgetNames(root);
+    QSet<QString> valid = collectWidgetNames(root, WidgetNames::WithAliases);
     std::vector<std::pair<fs::path, QString>> sources;
     sources.reserve(files.size());
     for (const fs::path& file : files) {
-        QString src = readLuaSource(file);
+        QString src = edited.matches(file) ? edited.text.toString() : readLuaSource(file);
         valid |= scanAssignedNames(src);
         sources.emplace_back(file, std::move(src));
     }
     std::vector<UnknownName> out;
     for (const auto& [file, src] : sources)
-        for (NameUse& use : scanWidgetNameUses(src))
-            if (!valid.contains(use.name))
-                out.push_back({.file = file, .use = std::move(use)});
+        for (NameUse& use : unknownWidgetNameUses(src, valid))
+            out.push_back({.file = file, .use = std::move(use)});
     return out;
 }
 

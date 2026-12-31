@@ -2,10 +2,9 @@
 // the factory layout and the way back to it, showing and going to a panel,
 // and the per-job perspectives.
 
-#include "ads_globals.h"
-#include "app/MainWindow.h"
-
+#include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -20,8 +19,10 @@
 #include <QSplitter>
 #include <QToolBar>
 
+#include "ads_globals.h"
 #include "app/EmulatorPanel.h"
 #include "app/EmulatorSession.h"
+#include "app/MainWindow.h"
 #include "app/dock_util.h"
 #include "app/perspectives.h"
 #include "emu/perf_report.h" // PerfReport: whether a finished run left numbers
@@ -203,16 +204,38 @@ void MainWindow::arrangeDocks() {
     }
     outputArea->setCurrentDockWidget(m_outputDock);
     m_dockManager->setSplitterSizes(editorArea, {kEditorHeight, kBottomStripHeight});
-    // The three columns sit in the one horizontal splitter at the top of the
-    // dock container; size it directly (the public setSplitterSizes can only
-    // reach the splitter around a dock area, and with a single area per side
-    // column it would work here -- but only until a column gains a split).
-    constexpr int kColumns = 3;
-    for (QSplitter* s : m_dockManager->findChildren<QSplitter*>())
-        if (s->orientation() == Qt::Horizontal && s->count() == kColumns) {
-            s->setSizes({kTreeColumnWidth, kEditorColumnWidth, kPropertiesColumnWidth});
-            break;
-        }
+    m_dockManager->setSplitterSizes(m_treeDock->dockAreaWidget(),
+                                    {kTreeColumnWidth, kEditorColumnWidth, kPropertiesColumnWidth});
+}
+
+// 0.50.2 saved all-zero sizes for perspectives built in the constructor.
+// Restoring such a layout yields equal side columns, a 60-pixel centre,
+// and two equal rows. Repair just these sizes in the original topology,
+// retaining open tabs, their order, and any customised layout.
+void MainWindow::repairCollapsedPerspective() {
+    const auto* const tree = m_treeDock->dockAreaWidget();
+    const auto* const editor = m_editorDock->dockAreaWidget();
+    if (tree == nullptr || editor == nullptr)
+        return;
+    auto* const columns = qobject_cast<QSplitter*>(tree->parentWidget());
+    auto* const rows = qobject_cast<QSplitter*>(editor->parentWidget());
+    if (columns == nullptr || rows == nullptr || columns->orientation() != Qt::Horizontal ||
+        columns->count() != 3 || columns->widget(0) != tree || columns->widget(1) != rows ||
+        columns->widget(2) != m_propsDock->dockAreaWidget() ||
+        rows->orientation() != Qt::Vertical || rows->count() != 2 || rows->widget(0) != editor ||
+        rows->widget(1) != m_outputDock->dockAreaWidget())
+        return;
+    // When the broken layout was saved again at 1280px or more, Qt
+    // scales its 60px centre on a larger monitor (under 5% of the width).
+    constexpr int kLegacyCollapsedWidth = 60;
+    const int collapsedLimit = std::max(kLegacyCollapsedWidth, columns->width() / 20);
+    const QList<int> widths = columns->sizes();
+    const QList<int> heights = rows->sizes();
+    if (widths.at(1) > collapsedLimit || std::abs(widths.first() - widths.last()) > 1 ||
+        std::abs(heights.first() - heights.last()) > 1)
+        return;
+    columns->setSizes({kTreeColumnWidth, kEditorColumnWidth, kPropertiesColumnWidth});
+    rows->setSizes({kEditorHeight, kBottomStripHeight});
 }
 
 // The factory arrangement, on screen and in every perspective, with nothing of
@@ -224,7 +247,8 @@ void MainWindow::applyFactoryLayout() {
     // would put the arrangement being replaced back on the next run start.
     m_dockManager->removePerspectives(m_dockManager->perspectiveNames());
     m_perspective = Perspective::Editing;
-    seedWindowPerspectives();
+    if (!m_firstShow)
+        seedWindowPerspectives();
     updatePerspectiveUi();
     QSettings settings;
     settings.remove(QStringLiteral("ui/geometry"));
@@ -295,6 +319,7 @@ void MainWindow::setPerspective(Perspective which) {
     // restoreState (dock_util.h names what that costs).
     rehomeUnassignedDocks();
     ensureTreePresent(); // a perspective stored before the Tree became permanent
+    repairCollapsedPerspective();
     // Which tab of the emulator dock the job is about. Only the two jobs that
     // are about one tab say so -- during a run the user's own choice stands.
     if (which == Perspective::Stopped)

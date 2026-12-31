@@ -10,6 +10,7 @@
 
 #include "base/narrow_number.h"
 #include "emu/addon_runtime.h"
+#include "emu/bind_key.h"
 #include "emu/client_hud.h"
 #include "emu/effects.h"
 #include "emu/host_world.h"
@@ -36,11 +37,6 @@ constexpr auto kOptionPageNames = std::to_array(
             (fixture.sysCustomType == u"OptionsPageGameplay" &&
              QLatin1StringView(kOptionPageNames.at(page)) ==
                  QLatin1StringView("OptionsPageInterface")));
-}
-
-[[nodiscard]] bool reservedKey(const QString& key) {
-    return key == u"Esc" || key == u"Return" || key == u"Enter" || key == u"Tab" ||
-           key == u"Shift+Tab" || key == u"/";
 }
 
 void optionRow(Widget& row, float height) {
@@ -485,7 +481,7 @@ bool ClientHud::captureKey(const QString& key) {
         services.cancelRebind();
         hotkeyCapture_.reset();
         rebindStatus_.clear();
-    } else if (reservedKey(key)) {
+    } else if (reservedBindKey(key)) {
         if (ownCapture)
             rebindStatus_ = caption("Choose a different key");
         updateOptions();

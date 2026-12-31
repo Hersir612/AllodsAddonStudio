@@ -1,14 +1,15 @@
 #include "emu/text_groups.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <initializer_list>
 #include <memory>
-#include <type_traits>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 
+#include <QByteArrayView>
 #include <QString>
-
 #include <lua.hpp>
 
 #include "emu/host_common.h"
@@ -19,10 +20,10 @@
 #include "emu/texture_ids.h"
 #include "emu/widget_binding.h"
 #include "emu/wstring.h"
+#include "model/textures.h"
 #include "model/ui_addon.h"
 #include "model/ui_related.h"
 #include "model/value_types.h"
-#include "model/textures.h"
 #include "model/widget.h"
 #include "render/text.h"
 
@@ -469,20 +470,33 @@ static_assert(std::is_trivially_destructible_v<StateResourceGroup>);
     return group;
 }
 
+// Lua strings may contain NUL bytes. Match the entire key, including any suffix.
+[[nodiscard]] std::string_view resourceKey(lua_State* L, int at) {
+    std::size_t length = 0;
+    const char* const data = luaL_checklstring(L, at, &length);
+    return {data, length};
+}
+
 int stateResource(lua_State* L) {
     const auto* const group = static_cast<const StateResourceGroup*>(
         luaL_checkudata(L, 1, kStateResourceMeta));
-    const std::string_view name = luaL_checkstring(L, 2);
+    const auto name = resourceKey(L, 2);
     if (!lua_isnoneornil(L, 3)) {
-        if (group->decals == nullptr || lua_type(L, 3) != LUA_TNUMBER ||
-            lua_tonumber(L, 3) != kDecalAlias)
+        if (lua_type(L, 3) != LUA_TNUMBER || lua_tonumber(L, 3) != kDecalAlias)
             return 0;
-        const auto& decals = group->decals->Items;
-        const auto found = std::ranges::find(decals, name, &model::UIDecalObjectResource::name);
-        if (found == decals.end() || found->resource.target == nullptr)
+        // Common belongs to the game state. An addon can supply its own
+        // decal, but unit.Select's TargetSelect also exists without one.
+        const model::UIDecalObjectResource* item = nullptr;
+        if (group->decals != nullptr) {
+            const auto& decals = group->decals->Items;
+            const auto found = std::ranges::find(decals, name, &model::UIDecalObjectResource::name);
+            if (found != decals.end() && found->resource.target != nullptr)
+                item = &*found;
+        }
+        if (item == nullptr && name != "TargetSelect")
             return 0;
-        const auto sysName = QString::fromStdString(found->name);
-        const auto path = QString::fromStdString(found->resource.href);
+        const auto sysName = QString::fromUtf8(QByteArrayView(name));
+        const auto path = item != nullptr ? QString::fromStdString(item->resource.href) : QString();
         pushResourceId(L, ResourceKind::Decal,
                        worldOf(L).resources().intern(ResourceKind::Decal, path.isEmpty() ? sysName : path,
                                                     ResourceInfo{.name = sysName, .sysName = sysName,
@@ -511,16 +525,12 @@ int stateResource(lua_State* L) {
 }
 
 int hostStateResourceGroup(lua_State* L) {
-    const char* const wanted = luaL_checkstring(L, 1);
+    const auto wanted = resourceKey(L, 1);
     if (!lua_isnoneornil(L, 2))
         luaL_checktype(L, 2, LUA_TBOOLEAN);
-    const auto* addon = addonOf(L);
-    const auto group = addon != nullptr && std::string_view(wanted) == kCommonGroup
-                           ? commonResources(*addon) : StateResourceGroup{};
-    if (group.texts == nullptr && group.textures == nullptr && group.sounds == nullptr &&
-        group.decals == nullptr) {
+    if (wanted != kCommonGroup) {
         if (lua_toboolean(L, 2) == 0) {
-            const auto name = QString::fromUtf8(wanted);
+            const auto name = QString::fromUtf8(QByteArrayView(wanted));
             if (firstSighting(L, QStringLiteral("state-resource-group:") + name))
                 logLine(L, LogLine{.level = LogLine::Level::Warning,
                                    .kind = LogLine::Kind::Remark,
@@ -530,7 +540,8 @@ int hostStateResourceGroup(lua_State* L) {
         return 0;
     }
     auto* const storage = static_cast<StateResourceGroup*>(lua_newuserdata(L, sizeof(StateResourceGroup)));
-    std::construct_at(storage, group);
+    const auto* addon = addonOf(L);
+    std::construct_at(storage, addon != nullptr ? commonResources(*addon) : StateResourceGroup{});
     if (luaL_newmetatable(L, kStateResourceMeta) != 0) {
         lua_pushliteral(L, "RelatedResourcesLua");
         lua_setfield(L, -2, "apitype");

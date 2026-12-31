@@ -42,6 +42,7 @@ signals:
     // The file is about to be written: the write is the editor's own, not a
     // change from outside.
     void aboutToWrite();
+    void fileSaved();
     // What happened, for the log.
     void said(const QString& message, output::Level level);
 

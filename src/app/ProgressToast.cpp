@@ -1,10 +1,15 @@
 #include "app/ProgressToast.h"
 
 #include <chrono>
+
 #include <QCoreApplication>
 #include <QEvent>
+#include <QFontMetrics>
 #include <QLabel>
 #include <QProgressBar>
+#include <QRegularExpression>
+#include <QSizePolicy>
+#include <QStringView>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -19,7 +24,23 @@ namespace aoui::app {
 namespace {
 constexpr int kMargin = 12;     // gap to the host window's corner
 constexpr int kToastWidth = 300;
+constexpr int kSideInset = 10;
+constexpr int kSpacing = 3;
 constexpr std::chrono::milliseconds kLinger{2500};    // how long the finish() summary stays
+// QLabel can wrap at path separators, but a single long component would
+// disappear under the close button. Keep its start and end visible.
+QString failureSummary(const QString& message, const QFontMetrics& metrics, int width) {
+    static const QRegularExpression component(QStringLiteral(R"([^\s/\\]+)"));
+    QString summary;
+    qsizetype start = 0;
+    for (const auto& match : component.globalMatch(message)) {
+        summary += QStringView(message).sliced(start, match.capturedStart() - start);
+        summary += metrics.elidedText(match.captured(), Qt::ElideMiddle, width);
+        start = match.capturedEnd();
+    }
+    summary += QStringView(message).sliced(start);
+    return summary;
+}
 } // namespace
 
 ProgressToast::ProgressToast(QWidget* parent)
@@ -28,8 +49,10 @@ ProgressToast::ProgressToast(QWidget* parent)
       m_hideTimer(new QTimer(this)), m_host(parent) {
     setAttribute(Qt::WA_ShowWithoutActivating);
     setWindowFlag(Qt::WindowDoesNotAcceptFocus);
-    m_detail->setTextFormat(Qt::PlainText);
     m_title->setTextFormat(Qt::PlainText);
+    m_detail->setTextFormat(Qt::PlainText);
+    // Keep the dismiss button reachable even for an unbroken file path.
+    m_title->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     setAutoFillBackground(true);
     QPalette pal = palette();
     pal.setColor(QPalette::Window, pal.color(QPalette::ToolTipBase));
@@ -37,9 +60,10 @@ ProgressToast::ProgressToast(QWidget* parent)
     setPalette(pal);
 
     auto* box = new QVBoxLayout(this);
-    box->setContentsMargins(10, 6, 10, 8);
-    box->setSpacing(3);
+    box->setContentsMargins(kSideInset, 6, kSideInset, 8);
+    box->setSpacing(kSpacing);
     auto* headRow = new QHBoxLayout;
+    headRow->setSpacing(kSpacing);
     QFont bold = m_title->font();
     bold.setBold(true);
     m_title->setFont(bold);
@@ -47,6 +71,10 @@ ProgressToast::ProgressToast(QWidget* parent)
     m_cancel->setAutoRaise(true);
     m_cancel->setToolTip(tr("Cancel"));
     connect(m_cancel, &QToolButton::clicked, this, [this] {
+        if (m_failed) {
+            dismissFailure();
+            return;
+        }
         m_canceled = true;
         emit cancelRequested();
         m_title->setText(tr("Canceling…"));
@@ -70,6 +98,10 @@ ProgressToast::ProgressToast(QWidget* parent)
 void ProgressToast::begin(const QString& title, int max, Cancelable cancelable) {
     m_hideTimer->stop();
     m_canceled = false;
+    m_failed = false;
+    m_cancel->setToolTip(tr("Cancel"));
+    m_title->setToolTip({});
+    m_title->setWordWrap(false);
     m_title->setText(title);
     m_title->setPalette(palette());
     m_detail->clear();
@@ -104,7 +136,15 @@ void ProgressToast::setProgress(int value, int maximum, const QString& detail) {
                                                          fontMetrics().horizontalAdvance(count)));
 }
 
+void ProgressToast::dismissFailure() {
+    if (m_failed)
+        finish();
+}
+
 void ProgressToast::finish(const QString& message) {
+    m_failed = false;
+    m_title->setToolTip({});
+    m_title->setPalette(palette());
     updateTaskbar(0, 0, Taskbar::Clear);
     hide();
     setWindowModality(Qt::NonModal);
@@ -130,19 +170,28 @@ void ProgressToast::fail(const QString& message) {
     QPalette pal = palette();
     pal.setColor(QPalette::WindowText, QColor(220, 60, 60));
     m_title->setPalette(pal);
-    m_title->setText(message);
-    m_cancel->setVisible(false);
+    const int available = kToastWidth - 2 * kSideInset - kSpacing - m_cancel->sizeHint().width();
+    m_title->setToolTip(message);
+    m_title->setText(failureSummary(message, m_title->fontMetrics(), available));
+    m_failed = true;
+    m_cancel->setToolTip(tr("Dismiss"));
+    m_cancel->setVisible(true);
     m_bar->setVisible(false);
-    relayout();
+    // A visible toast can be reused for a different error. Let Qt refresh
+    // the label and button geometry before measuring the wrapped height.
     show();
+    layout()->activate();
+    relayout();
     raise();
-    // Stays until the next begin()/finish() — errors shouldn't self-dismiss.
+    // A successful document operation or the close button dismisses the error.
 }
 
 void ProgressToast::relayout() {
     if (m_host == nullptr)
         return;
-    const QSize hint(kToastWidth, sizeHint().height());
+    const int height =
+        layout()->hasHeightForWidth() ? layout()->heightForWidth(kToastWidth) : sizeHint().height();
+    const QSize hint(kToastWidth, height);
     const QPoint corner = m_host->mapToGlobal(
         QPoint(m_host->width() - hint.width() - kMargin,
                m_host->height() - hint.height() - kMargin));

@@ -512,7 +512,7 @@ src/
                           sent itself, the count of pictureless textures, the cursor
                           only when it is not "default") -- what --json prints and
                           what milestones compare against
-tests/                  145 CTest suites (serialization / sound / text / inspector /
+tests/                  147 CTest suites (serialization / sound / text / inspector /
                         texture_preview / layout_pick / codeedit / lsp / locator /
                         emu_panel / docks / measure / script_check / lua_vm / emu_addon /
                         graph_snapshot / emu_widget / emu_container / emu_effects /
@@ -1283,13 +1283,27 @@ the second gate it was recorded nowhere. Both are re-recorded deliberately with
 `--write-baseline`, in a commit that says what moved and why; the machine roots of the corpus
 and of `--common` are masked to `<corpus>`/`<common>` before comparing.
 
-The client 18.0 baselines use the corpus pinned on 2026-11-22: ModernUI `ce48cd8fc4ca`,
-ModernDamageMeter `207b742e7897` (with its vendored DetailsFramework), ModernScrollingBattleText
-`1a5609e60c03`, and ModernBossMod `1770ab1d7d4f`. All four complete the plain and raid
-runs without errors. Older bytecode remains in the corpus: Universe tries to call a method
-on a numeric `UniqueId`, for example, and Analyzer enables the removed personal event
-`EVENT_HEALING_RECEIVED`. The baselines record these failures to distinguish incompatible
-addons from emulator regressions.
+The 2026-12-23 baselines cover 43 addons. The refresh adds 11 OLDodin addons
+for client 18.0 to the 2026-11-22 snapshot and updates Universe, UniverseMeter
+and StatManager. See the [OLDodin suite](../tests/oldodin/README.md) for pinned
+assets, corpus preparation and the corresponding source runs. Both reports
+matched on AAS 0.50.1 and 0.50.2 before the emulator fixes. The current
+baselines require TargetHighlighter and EffectSwitchBG to complete both runs
+without errors. A separate TargetShipInfo test checks ship health.
+The baselines include known failures such as
+AstralTargeter's missing SpellCondition.lua. The addon now sees the ship,
+gets empty buff lists and updates 12 widgets instead of 9 in the default world.
+Keep the original snapshot and use the baselines from tag v0.50.2 when
+testing the older versions.
+
+The raid fixture loads the settings from `world_default.json` with
+`"options": { "useDefaultPages": true }`. An explicit `options.pages` list
+takes precedence, even when empty. Enemy effect transparency starts at
+100% in the fixture to test the switch to 30% and back.
+
+The snapshot retains ModernUI `ce48cd8fc4ca`, ModernDamageMeter `207b742e7897`
+(including its vendored DetailsFramework), ModernScrollingBattleText `1a5609e60c03`
+and ModernBossMod `1770ab1d7d4f`.
 
 The widget-instance fix also changes both reports. ArcHUD starts with 54 widgets either
 way; after exercising its controls it now has 87 instead of 117. Its `GroupPanel` descriptor
@@ -1373,6 +1387,7 @@ overwritten, or, when that one has none (a baseline recorded to a fresh path), f
 | `contract_fires` | The C++26 contract canary: a violation MUST fire. The oracle is a grep wrapper, because SIGABRT counts as FAIL for ctest no matter what `PASS_REGULAR_EXPRESSION` says. |
 | `sanitizer_fires` | The sanitizer lane's canary (present only in a build whose `AOUI_SANITIZE` includes `undefined`): a raw `static_cast<std::int64_t>(1e300)` MUST produce a UBSan report. GCC does not include `float-cast-overflow` in `undefined`, and without it the lane was blind to exactly the UB the saturating readers at the Lua boundary exist for; `cmake/AouiOptions.cmake` adds the check itself, and the canary turns red if that addition gets lost. |
 | `gui_boot` / `gui_emulate` / `cli_emulate` / `cli_emulate_json` / `cli_emulate_scenario` | Smoke tests of the binary itself: bring up the whole window with every dock and quit; run the demo addon in the emulator from the GUI and from the CLI; read a fight scenario and play it to its end. |
+| `cli_lua_encoding` / `cli_bindcast` | Check encoding per VM, shared runs, journal replay, direct binds and button binds under both input policies. |
 | `cli_help` / `cli_unknown_option` | The mode list prints and names `--emulate`; a flag naming no mode is refused with code 2 rather than opening the editor (`--help` used to print nothing and raise a window -- the worst answer available to a headless caller). |
 | `cli_screenshot_usage` / `cli_screenshot_no_display` | `--screenshot` with no display (the test unsets `DISPLAY`, `WAYLAND_DISPLAY` and `QT_QPA_PLATFORM`) answers in words: a short command line with its usage, a full one with "no display to render on". The `QGuiApplication` used to be built before any check, and the answer to every such call was a qFatal -- an abort and a core file in the working directory. |
 | `gui_edit_guard` | Editing during a run is refused: the tree shows the run's graph, and that dies at Stop -- before the guard, Ctrl+] recorded a `ReparentCommand` against it. |

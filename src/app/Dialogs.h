@@ -53,7 +53,9 @@ public:
     // means "do not close at all", and the caller must honour the difference.
     enum class Answer : std::uint8_t { Save, Discard, Cancel };
 
-    UnsavedDialog(const std::vector<Item>& items, QWidget* parent);
+    enum class Destination : std::uint8_t { InPlace, PermanentCopy };
+    UnsavedDialog(const std::vector<Item>& items, QWidget* parent,
+                  Destination destination = Destination::InPlace);
 
     [[nodiscard]] Answer answer() const { return m_answer; }
     // The ids the person left checked -- what Save should actually write.

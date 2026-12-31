@@ -29,7 +29,7 @@ On Windows, choose **Help ▸ Check for updates…**. If the primary server is u
 the editor checks GitHub Releases. It verifies the Ed25519 signature and version of the
 `.aouiupd` package before installation. If either check fails, installation stops.
 To verify the signature manually, use your existing installation to run
-`aas.exe --verify-update AllodsAddonStudio-0.50.2-windows-x64.aouiupd`.
+`aas.exe --verify-update AllodsAddonStudio-0.51.0-windows-x64.aouiupd`.
 Use `aouieditor.exe` in version 0.48.0. This signature covers only the update package.
 The release notes list SHA-256 checksums for all five files.
 
@@ -70,7 +70,7 @@ of only scrolling past in Output. `Ctrl+K` finds any widget, file or command by 
 
 ## 2. The UI at a glance
 
-There are twenty panels. The ones ordinary work happens in are open from the start; the rest
+There are 21 built-in panels. The main panels open at startup. The remaining panels
 are closed and come forward by themselves with the action that fills them (a comparison, a
 search, F1…), or through **View ▸ Panels**, which lists them all.
 
@@ -95,6 +95,7 @@ search, F1…), or through **View ▸ Panels**, which lists them all.
 | | *Usages* | closed | Where the selected object's name occurs. |
 | | *Search* (Alt+8) | closed | Any text across every file of the addon (Ctrl+Shift+F) + replace over the checked lines. |
 | | *Corpus* | closed | A run of a whole set of addons at once. |
+| | *Dependencies* | closed | Create and validate Forge manifests and manage addon dependencies. |
 | | *API Help* | closed | The official Allods docs for the selected field/function (F1). |
 | **top** | main toolbar | | New/Open/Save, Undo/Redo, Add Widget, resolution, X-Ray, Isolate. |
 | | placement toolbar | | Quick Align / Sizing / Pos / Size / High for the selected widget. |
@@ -166,7 +167,7 @@ Tab completes the query with the selected row, Esc returns focus to where it was
 | | Generate AddonDesc… | | Rebuild `AddonDesc.(UIAddon).xdb` from the folder contents. |
 | | Open Addon… | Ctrl+O | An `AddonDesc.(UIAddon).xdb` **or an addon archive** (`.zip`/`.rar`/`.7z`/`.pak`): the archive extracts into a temp folder **named after the archive** (an archive that wraps the addon's own folder keeps that folder's name) -- the folder's name is the addon's system name `"UserAddon/<folder>"` (see "The addon's system name" in §10); keep edits with Save As. `.pak` is the game's own format for a packed addon; a client resource pak is not unpacked by this command but sent to the Game Paks dock instead. |
 | | Open Recent ▸ … | | The last 10 opened addons. |
-| | Save | Ctrl+S | Write the changed files of the addon to disk (see §3). Unsaved edits show a star in the window title; closing offers to save. |
+| | Save | Ctrl+S | Save the form and the open script. A star in the window title indicates unsaved changes. Choose a permanent folder when saving an addon from an archive. |
 | | Save As… | Ctrl+Shift+S | Write a self-contained copy into a new folder. |
 | | Exit | Ctrl+Q | Quit. |
 | **Edit** | Undo / Redo | Ctrl+Z / Ctrl+Y (Linux: Ctrl+Shift+Z) | Undo/redo any edit — including adding, pasting, duplicating and **deleting** widgets. |
@@ -351,8 +352,14 @@ It writes `AddonDesc.(UIAddon).xdb`, optionally `MainForm.(WidgetForm).xdb`, and
 
 ### What is not saved: the draft, the session and the closing question
 
-Canvas edits live in the graph and a script's text lives in the editor's buffer, and until
-Ctrl+S neither is written. Three things close that gap.
+**Ctrl+S** saves edits to the form and the current script together. **Save** in the Scripts
+panel writes only the current script. The title still shows a star if the form has unsaved
+changes. The emulator reads scripts from disk, so starting a run or replaying a journal
+prompts you to save an edited Lua script first.
+
+**Opening an archive.** The title identifies the temporary copy. On the first save, choose
+a permanent folder for the entire project. The editor switches to that copy and leaves the
+archive intact. Canceling the folder selection keeps the temporary copy and your edits open.
 
 **Autosave** (a box and an interval on **Tools ▸ Options ▸ General**, on by default, every 5
 minutes) writes a draft of the unsaved work **outside the addon** -- into its own data
@@ -390,12 +397,12 @@ caret stood at. **Reopen the last addon on start** (same page) opens the newest 
 that is still there. Dead entries in **File ▸ Open Recent** are greyed, with a **Remove
 Missing** beside them.
 
-**The closing question** lists every unsaved thing as its own checked row: what stays checked
-is what "Save Checked" writes. The row whose loss can be shown (the script) carries a **Diff**
-button with a line-by-line comparison of the buffer against the file on disk. The graph has no
-diff and cannot have one -- its "before" is a tree of files, not a text -- so it honestly
-shows the number of edits since the last save. The same Diff button appears in the "files
-changed on disk" strip whenever the editor holds an unsaved script.
+**When closing or switching addons**, the editor lists all unsaved changes.
+For a regular folder, **Save Checked** writes the selected items. Unchecked changes are
+discarded when the switch succeeds. **Cancel** keeps the document open. In a temporary
+copy **Save As…** writes the entire project. **Diff** compares the script buffer to the
+file on disk. The form row shows the number of undo steps to the saved state if it is
+still in the history.
 
 ### Forge dependencies
 
@@ -524,7 +531,8 @@ them to inspect.
 **Eye and padlock.** Every direct widget row carries two icon columns: the **eye** hides
 the widget's subtree on the canvas (editor-only — the addon itself is untouched), the
 **padlock** keeps it visible but impenetrable to the canvas: clicks, the marquee and drags
-pass through it to whatever lies beneath. Both flags cascade to descendants, persist per
+pass through it to whatever lies beneath. The padlock also blocks resize handles and
+arrow-key movement on the canvas. Both flags cascade to descendants, persist per
 addon and toggle back with another click.
 
 ---
@@ -907,7 +915,8 @@ Daily-use editor niceties:
   (across files too); **Ctrl+Tab** switches scripts in most-recently-used order
   (quick repeated presses walk deeper into the list);
 - **Split** — a button above the editor opens a second side-by-side view of the same
-  file (independent scroll and cursor, shared edits/undo/save);
+  file. Scrolling and cursors are independent. Edits, undo and saving are shared.
+  F9 and Find use the cursor and selection in the active view.
 - the validator's findings for the open script show as colored gutter bars;
 - **changed-line bars** on the inner edge of the breakpoint strip: amber while the change
   is unsaved, green once it is written out. Undoing back to the loaded text clears them;
@@ -977,6 +986,12 @@ underline, with a counter in the status line. The same check covers `W("Root")` 
 `Child(parent, "Slot" .. i)`, including module-qualified calls. It resolves literal
 concatenations and simple numeric loops such as `for i = 1, 8 do` up to 256 names.
 Unresolved expressions are skipped.
+
+The editor and validator recognize two engine names. A scrollable container
+with a resolved `scrollBar` reference supplies the `__ScrollBar` alias.
+For `MainScreenControl3D` the checker recognizes a direct lookup on
+`common.GetAddonMainForm("Main")` or a nearby local referring to that form.
+It still warns on other forms, reassigned locals and misspellings of either name.
 
 **Rule E.1** forbids global `pcall` and `xpcall` in game scripts, including aliases and
 literal lookups through `_G`. They hide widget errors and cannot catch full API errors.
@@ -1201,7 +1216,8 @@ reload. It finds:
   suggested ASCII rename;
 - **scripts**: `ScriptFileRefs` entries missing on disk; duplicated entries; `.lua` files in
   the addon folder that are *not listed* in the AddonDesc (the game will not load them); and,
-  when `luac` is on PATH, a syntax check (as warnings);
+  when `luac` is on PATH, a syntax check. The validator uses the edited buffer for a
+  listed script. Problems shows language server diagnostics separately.
 - **dead resources**: `.xdb`/`.bin` files no widget references and no script mentions;
 - **off-screen** shows one warning per subtree outside the 1920×1536 virtual canvas
   of a 1280×1024 window at the standard interface scale. XDB visibility applies.
@@ -1265,6 +1281,45 @@ The window is non-modal, so you can walk the tree without closing it.
 ---
 
 ## 10. The addon emulator
+
+### Lua encoding and spell input
+
+Choose **Lua encoding** in the **Emulator** dock before starting a run.
+The editor remembers the selection for each addon. The adjacent label shows
+the active encoding. A change takes effect on the next run.
+
+* **Automatic** checks the addon's own sources. If any file contains invalid
+  UTF-8, the emulator selects CP1251. ASCII or bytecode alone defaults to UTF-8.
+  Shared scripts and the test file do not participate. If sources appear to
+  mix encodings, the report lists the files involved.
+* **UTF-8** or **CP1251** sets one encoding for all plain strings in that VM.
+  Use an explicit selection for bytecode or ambiguous short strings. For
+  example, the bytes `D0 B8` mean “Рё” in CP1251 and “и” in UTF-8.
+
+The emulator applies this encoding to `GetString()`, `userMods.FromWString()`,
+the console and the debugger. WString remains wide text. Scripts and tests
+keep their original bytes. Save a literal in the intended encoding or use
+`string.char` to specify bytes. Ordinary text uses `?` for characters outside
+CP1251. Console code and debugger expressions report an error for those
+characters. The behaviour of `GetString()` still needs measuring in client 18.0.
+
+```sh
+aas --emulate MyAddon --lua-encoding cp1251 --ticks 60 --json
+aas --emulate MyAddon --lua-encoding utf8 --ticks 60 --json
+```
+
+The CLI accepts `--lua-encoding auto|utf8|cp1251` with `--test`, `--corpus`
+and `--together`. Each addon chooses independently in `auto`. An explicit
+CLI selection applies to every addon in the run. Check `luaEncoding.requested`,
+`luaEncoding.effective` and, when present, `luaEncoding.mixedSources` in JSON.
+
+Spell input defaults to `--spell-input-policy compatible`. The experimental
+`strict` mode allows `avatar.PrepareSpell`, `avatar.RunSpell` and
+`avatar.RunAESpell` only from a mouse click outside a PvP activity.
+A `pushingBindSections` bind invokes the button reaction and retains its
+keyboard origin. Target, cost and cooldown checks still apply separately.
+JSON reports include `spellInputPolicy`. See the [BindCastProbe instructions](../examples/BindCastProbe.md)
+for comparing the three input paths in the emulator and the game.
 
 ### Live tree
 
@@ -1471,7 +1526,7 @@ Milliseconds cannot carry that; they have a mode of their own on the command lin
 **Save…** writes the profile as JSON -- the same document the CLI prints.
 
 **Measuring does not change a run -- except for what already depended on addresses.** Over the
-whole 32-addon corpus the run report is byte-identical whether or not it was measured, with one
+earlier 32-addon corpus the run report is byte-identical whether or not it was measured, with one
 exception: ModernUI's drag-and-drop registration count reads 38 unprofiled, 34 under
 `--profile count`, 36 with `--profile-functions` and 38 again under `--profile time` (measured
 on a deterministic build under `setarch -R`). It is the same known drift, within 34..38, that
@@ -1840,8 +1895,8 @@ chosen in the World row: a journal recorded without a fixture replays in the bui
 whatever is configured now, and **Save World...** after a replay edits the journal's world.
 The window is the journal's starting window; resizes travel in it as entries, as before. The
 CoreScripts folder is the one the journal recorded, if it exists on this machine; otherwise
-the configured one, with a warning line in the log. A journal saved after a replay ("Journal:
-Save...") is the very journal that was replayed, byte for byte: it used to come out empty.
+the configured one, with a warning line in the log. Saving after replay ("Journal:
+Save...") preserves the entries and upgrades older headers to version 4.
 
 **The world ticks.** Everything the fixture gives a deadline to runs down with the run's
 virtual clock: buff rings reach zero and the buff comes off with a real
@@ -2426,7 +2481,7 @@ size can never be smaller than the reference". A 1280×1024 window over a 1920×
 is a 1920×1536 virtual screen, one pixel being two thirds of a virtual unit; a 2560×1080 window
 is a 2560×1080 virtual screen. `GetPosConverterParams` hands over all three sizes, and
 `GetRealRect` and the cursor coordinates in reactions and drag-and-drop events are real
-pixels. 29 of the corpus's 32 addons refer to this, and an addon's layout at somebody else's
+pixels. 29 of the original 32 addons refer to this, and an addon's layout at somebody else's
 resolution or aspect ratio could not be seen at all before.
 
 While a run is on the canvas, the canvas lays its graph out in the run's virtual screen rather
@@ -2882,6 +2937,7 @@ aas --emulate <AddonDesc.(UIAddon).xdb | addon folder> \
     [--ticks N] [--common <SampleCommon dir>] [--fixture <world.json|class:CLASS|purgatory>] \
     [--scenario <fight.json|purgatory>] [--exercise] [--json] \
     [--game-root <game folder>] [--screen WxH] \
+    [--lua-encoding auto|utf8|cp1251] [--spell-input-policy compatible|strict] \
     [--stock off|lenient|strict] \
     [--record <journal>] [--replay <journal>] \
     [--profile [count|time]] [--profile-out <file.json>] \
@@ -3131,10 +3187,11 @@ goes in the header. Each `scenario` entry starts that script. Starting a differe
 in the same run writes a `scenario-inline` entry with its own JSON. Replaying that entry
 leaves the header intact.
 
-The editor reads journal versions 1, 2 and 3. It writes version 3 for `scenario-inline`,
-pointer modifiers, motion or release outside the canvas, cancellation after a lost mouse
-grab (`pointer-cancel`), fixtures with `primaryTarget`, and scenarios with `unit-target`
-or a `spawn` step that sets `primaryTarget`. Other recordings use version 2.
+New version 4 journals record the requested and effective Lua encoding and
+the spell input policy. Replay restores those choices even if source files
+change. A conflicting explicit CLI override returns exit code 2. The editor
+still reads versions 1–3, which default to automatic encoding and compatible
+spell input.
 
 A manual combat change records `combat`. During a scenario, the script itself drives
 combat changes. Pressing a bind in the dock records one `bind` entry. Sending a reaction
@@ -3150,8 +3207,8 @@ it exists on this machine, otherwise the configured one, with a warning line. An
 code 2: a `--fixture` that differs from the journal's world (a replay in a different world is
 not a replay; the message says "different world"), `--scenario` together with `--replay`
 (the journal carries its fight, which used to play twice) and `--screen` together with
-`--replay` (the journal carries every resize). `--record` together with `--replay` writes the
-very journal that was replayed, byte for byte -- it used to come out empty.
+`--replay` (the journal carries every resize). Combining `--record` and `--replay` writes
+the same input events in the current journal format.
 
 **How much "the same" depends on the addon, and it is worth knowing before you keep a replay
 in an addon repository as a regression.** Within a single process a replay is always exact.
@@ -3252,8 +3309,8 @@ amber), `load errors / handler errors` and the time. At the bottom, "N passed, N
   which field of which addon moved. Only the addons **run in this pass** are compared: a
   baseline of thirty-two against a pass of three would report the other twenty-nine as
   missing, which is not what moved.
-- The context menu of a failing row has **Debug this one**: the addon opens in the editor
-  with a breakpoint armed *on the error*. Press Run and the run stops exactly where it raises.
+- **Debug this one** on a failing row opens the addon, enables debugging and arms a
+  breakpoint on errors. Press F5 to run it again.
 
 **Each addon runs in its own process** -- the editor's own binary, with the same flags the
 gate uses. The emulator runs in the GUI thread, so thirty-two in-process runs would freeze

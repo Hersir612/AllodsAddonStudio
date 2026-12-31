@@ -8,6 +8,7 @@
 #include <archive_entry.h>
 
 #include <QByteArray>
+#include <QDir>
 #include <QFile>
 #include <QRegularExpression>
 #include <QString>
@@ -1611,14 +1612,18 @@ void TestSerialization::realAddonSurvivesLoadAndSave() {
     // carries nothing), and a case-insensitive resolve replaces
     // "mage.(UITexture).xdb" with the file's real name on disk -- these addons
     // are authored on Windows, where all of these are the same reference.
-    const auto hrefsIn = [](const QByteArray& xml) {
+    // Compare paths relative to the owning XDB. UniverseMeter 3.1 uses
+    // "../CheckBoxTemp/foo" inside CheckBoxTemp, which saves as "foo".
+    const auto hrefsIn = [](const QByteArray& xml, const QDir& owner) {
         static const QRegularExpression re(QStringLiteral("href=\"([^\"]*)\""));
         QStringList found;
         auto it = re.globalMatch(QString::fromUtf8(xml));
         while (it.hasNext()) {
             QString href = it.next().captured(1).section(QLatin1Char('#'), 0, 0);
-            if (!href.isEmpty())
-                found << href.replace(QLatin1Char('\\'), QLatin1Char('/')).toLower();
+            if (!href.isEmpty()) {
+                href.replace(QLatin1Char('\\'), QLatin1Char('/'));
+                found << QDir::cleanPath(owner.filePath(href)).toLower();
+            }
         }
         found.sort();
         return found;
@@ -1672,8 +1677,9 @@ void TestSerialization::realAddonSurvivesLoadAndSave() {
         const fs::path rel = entry.path().lexically_relative(work);
         const QByteArray nowBytes = readFile(entry.path());
         const QByteArray wasBytes = readFile(source / rel);
-        const QStringList now = hrefsIn(nowBytes);
-        const QStringList was = hrefsIn(wasBytes);
+        const QDir owner{QString::fromStdString(io::pathToUtf8(rel.parent_path()))};
+        const QStringList now = hrefsIn(nowBytes, owner);
+        const QStringList was = hrefsIn(wasBytes, owner);
         if (now != was) {
             ++damaged;
             qWarning().noquote() << QString::fromStdString(io::pathToUtf8(rel)) << ":"

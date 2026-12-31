@@ -11,6 +11,9 @@
 #include <utility>
 
 #include <QString>
+#include <QStringView>
+
+#include "emu/spell_input.h"
 
 struct lua_State;
 
@@ -53,6 +56,9 @@ struct RaisedAt {
 };
 
 [[nodiscard]] std::optional<RaisedAt> parseLocation(const QString& head);
+
+// LuaJIT prefixes a script-encoded error with its UTF-8 chunk location.
+[[nodiscard]] QString luaErrorText(lua_State* state, int index, QStringView fallback);
 
 // Which file an error's location is allowed to name.
 //
@@ -116,7 +122,6 @@ struct HookState;
 // the profiler, which this header does not want to include -- it is an
 // enum with a fixed underlying type, so naming it here is enough.
 enum class SiteKind : std::uint8_t;
-enum class SeamOrigin : std::uint8_t { Other, MouseButton };
 using SeamObserver = std::function<void(SiteKind kind, std::string_view subject)>;
 
 // The current host-to-Lua entry, including debugger evaluations. Lua threads
@@ -132,10 +137,14 @@ public:
     LuaInputScope& operator=(LuaInputScope&&) = delete ("an input scope restores its caller once");
 
     [[nodiscard]] static bool insideMouseButton(lua_State* L);
+    [[nodiscard]] static SeamOrigin origin(lua_State* L);
+    enum class Activity : std::uint8_t { Ordinary, PvP };
+    [[nodiscard]] static bool allowsSpell(lua_State* L, Activity activity);
 
 private:
     HookState* hooks_ = nullptr;
     lua_State* previous_ = nullptr;
+    SeamOrigin previousOrigin_ = SeamOrigin::Other;
 };
 
 class LuaVm {
@@ -198,6 +207,8 @@ public:
                           const std::string& chunkName, ModuleEnv where = ModuleEnv::Private);
 
     void setWatchdog(Watchdog watchdog);
+    void setSpellInputPolicy(SpellInputPolicy policy) noexcept;
+    [[nodiscard]] std::optional<SpellInputCheck> lastSpellInput() const noexcept;
 
     // Measure this state's runs, or stop measuring (nullptr). The profiler is
     // borrowed: it must outlive the VM's use of it, which is why the runtime

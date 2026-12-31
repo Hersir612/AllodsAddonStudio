@@ -74,6 +74,7 @@ class ObjectTreePanel;
 class PlacementToolbar;
 class AddonDocument;
 struct PendingProject;
+struct AddonDescGenInput;
 class AddonFileWatch;
 class InlineTextOverlay;
 class OutputLog;
@@ -517,6 +518,7 @@ private slots:
 
 
 protected:
+    void showEvent(QShowEvent* event) override;
     void closeEvent(QCloseEvent* event) override; // persists window/dock layout
 
 private:
@@ -622,6 +624,7 @@ private:
     // Build the perspectives this config file has not got yet, each from the
     // factory layout with its own panels raised.
     void seedWindowPerspectives();
+    void repairCollapsedPerspective();
     // The perspective menu's checkmarks and the debugger toolbar's visibility,
     // both of which follow m_perspective and nothing else.
     void updatePerspectiveUi();
@@ -741,10 +744,17 @@ private:
     // unsaved-changes dialog: the widget graph (no diff -- its "before" is a
     // tree of files) and the script buffer (with one).
     [[nodiscard]] std::vector<UnsavedDialog::Item> unsavedItems() const;
-    // Write what the close question's rows `ids` name ("script", "graph").
-    // False when any of them was refused: the window must then stay open, or
-    // the edit goes down with it (the draft is dropped on the way out).
-    [[nodiscard]] bool writeChosen(const QStringList& ids);
+    // True means proceed now. Otherwise the user canceled or the write
+    // will call resume once the selected changes have reached disk.
+    [[nodiscard]] bool canLeave(std::function<void()> resume,
+                                const std::function<void()>& aborted = {});
+    void beginOpen(const std::filesystem::path& rootFile, std::function<void(bool)> done);
+    enum class NewForm : std::uint8_t { None, Empty };
+    void createAddon(const QString& name, const std::filesystem::path& target, NewForm form);
+    void generateAndOpen(const AddonDescGenInput& in);
+    void saveCopyAs(std::function<void()> done, std::function<void()> aborted);
+    void updateModified();
+    [[nodiscard]] bool canRunScript(std::function<void()> resume);
 
     // Autosave (app/autosave.h): the draft of what has not been saved yet.
     // The timer takes one, the open path offers the last one back, and a save
@@ -943,6 +953,7 @@ private:
 
     // The factory window/dock layout (captured before the session restore),
     // re-applied by View ▸ Reset window layout.
+    bool m_firstShow = true;
     QByteArray m_defaultWindowState;
     QByteArray m_defaultDockState;
 

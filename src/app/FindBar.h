@@ -33,6 +33,10 @@ public:
     explicit FindBar(CodeEdit* editor, QWidget* parent = nullptr);
     ~FindBar() override = default;
 
+    // Both panes share the primary editor's document. Only the caret and
+    // view-local highlights follow the pane that most recently had focus.
+    void setView(CodeEdit& editor);
+
     // A QWidget with live child pointers: copying/moving is meaningless.
     FindBar(const FindBar&) = delete("widgets are not copyable");
     FindBar& operator=(const FindBar&) = delete("widgets are not copyable");

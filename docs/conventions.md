@@ -203,7 +203,8 @@ QtMultimedia не доехала до сьют эмулятора), `aoui_render
 ## Проверка перед коммитом
 
 ```sh
-CXX=g++ cmake --build build -j14          # 0 предупреждений (-Werror); не голый -j: TU ест ~3 ГБ
+# Ограничь CMAKE_BUILD_PARALLEL_LEVEL по доступной памяти до запуска сборки.
+cmake --build build                       # 0 предупреждений (-Werror)
 QT_QPA_PLATFORM=offscreen ctest --test-dir build
 tools/run_tidy.sh                          # clean, бинарный
 # правки Win32-кода (crash_handler, updater_win, #ifdef _WIN32) → вторая полоса:
@@ -211,7 +212,7 @@ tools/run_tidy.sh                          # clean, бинарный
 #   tools/run_tidy.sh build-win --built-only
 # правки в reflect/ или model/ → обязательно test_serialization
 # правки в render/ → оффскрин-PNG против эталона: --screenshot + cmp
-#   (оффскрин на этой машине ПОБАЙТОВО детерминирован — cmp, не md5)
+#   Сравнивай при одинаковых версиях Qt, шрифтах и масштабе. Сначала проверь повторяемость.
 # правки в emu/ → корпусный прогон против эталона (см. ниже про dndRegistrations)
 ```
 
@@ -235,11 +236,11 @@ tools/run_tidy.sh                          # clean, бинарный
 и весь корпус (обычный и боевой) побайтово один и тот же.
 
 ```sh
-CXX=g++ cmake -S . -B build-det -DAOUI_DETERMINISTIC_LUA=ON && cmake --build build-det -j14
+CXX=g++ cmake -S . -B build-det -DAOUI_DETERMINISTIC_LUA=ON && cmake --build build-det
 # проверить, что флаг реально доехал до библиотеки:
 build-det/luajit/src/luajit -e 'print(jit.security("prng"))'      # обязан сказать 0
 setarch -R env QT_QPA_PLATFORM=offscreen ./build-det/aas \
-  --emulate --corpus ../emu-corpus --json > after.json
+  --emulate --corpus "${CORPUS_DIR:?Укажи каталог корпуса аддонов}" --json > after.json
 diff before.json after.json      # ожидание: пусто
 ```
 

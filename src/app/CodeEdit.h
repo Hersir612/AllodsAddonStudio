@@ -76,6 +76,7 @@ public:
 
     // Strip trailing whitespace, but only from blocks edited since
     // `baselineRevision` (QTextBlock::revision) — saves stay diff-clean.
+    [[nodiscard]] QString textForSave(int baselineRevision) const;
     void stripTrailingWhitespace(int baselineRevision);
 
     // Ctrl+Alt+V: paste from the clipboard ring; repeated presses cycle the
@@ -183,6 +184,9 @@ public:
     void setBreakpointLines(const QList<int>& lines);
     // The same, with a look per line (breakpoint_look.h).
     void setBreakpointMarks(const std::vector<BreakpointMark>& marks);
+    // Mirror marks between views of the same document without reporting
+    // an edit or a second movement to the debugger.
+    void mirrorDebuggerMarks(const CodeEdit& other);
     // Carry one dot from one 1-based line to another -- what a drag along the
     // gutter's strip does. Refused, quietly, when the line it starts on has no
     // breakpoint or the line it ends on already has one; otherwise the mark

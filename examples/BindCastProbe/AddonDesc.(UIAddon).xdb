@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<UIAddon>
+    <Name>BindCastProbe</Name>
+    <AutoStart>true</AutoStart>
+    <userAddonInfo>
+        <author>AAS</author>
+        <version>0.1.0</version>
+        <apiVersion>18000000</apiVersion>
+    </userAddonInfo>
+    <Form href="Main.(WidgetForm).xdb"/>
+    <ScriptFileRefs><Item href="Probe.lua"/></ScriptFileRefs>
+    <textsGroups>
+        <Item><groupName>Captions</groupName><texts href="Captions.(UIRelatedTexts).xdb"/></Item>
+    </textsGroups>
+</UIAddon>

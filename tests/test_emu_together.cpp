@@ -27,6 +27,7 @@
 #include "emu/world_fixture.h"
 #include "emu/world_items.h"
 #include "emu/world_queue.h"
+#include "io/lua_text.h"
 #include "model/textures.h"
 #include "model/ui_addon.h"
 #include "model/widget_layer_simple_texture.h"
@@ -55,6 +56,7 @@ private slots:
     void aloneNobodyElseHearsIt();
     void bothHearItInTheSameTick();
     void thePayloadIsACopyNotTheSameTable();
+    void previewsUseTheSendersEncodingAndPreservePayloadBytes();
     void aPayloadTheClientWouldRefuseDoesNotCross();
     void oneWorldStandsBehindThemAll();
     void mountSummonReachesBothAddons();
@@ -456,6 +458,39 @@ void TestEmuTogether::thePayloadIsACopyNotTheSameTable() {
                 .isEmpty());
     m_set->step(33);
     QCOMPARE(saidBy(1), QStringList({QStringLiteral("before")}));
+}
+
+void TestEmuTogether::previewsUseTheSendersEncodingAndPreservePayloadBytes() {
+    m_set = emu::AddonSet::create(emu::WorldFixture::builtin());
+    QVERIFY(m_set);
+    m_set->enablePreviews();
+    QVERIFY(m_set->add(makeAddon("Cyrillic"), {.luaMode = {.requested = io::LuaEncoding::Cp1251}}));
+    QVERIFY(m_set->add(makeAddon("Unicode"), {.luaMode = {.requested = io::LuaEncoding::Utf8}}));
+    m_set->seal();
+
+    // Both send D0 B8 in the same tick. The key and value must remain identical
+    // at both receivers, including the peer using a different encoding.
+    const auto source = QStringLiteral(R"lua(
+        local raw = string.char(208, 184)
+        common.RegisterEventHandler(function(p)
+            assert(p.nested[raw] == raw)
+            LogInfo("received")
+        end, "SCRIPT_TEST_PING")
+        common.SendUserModsEvent("SCRIPT_TEST_PING", {nested = {[raw] = raw}})
+    )lua");
+    for (const int at : {0, 1})
+        QCOMPARE(run(at, source), QString());
+    m_set->step(33);
+    for (const int at : {0, 1}) {
+        QVERIFY(member(at).handlerErrors().empty());
+        QCOMPARE(saidBy(at), QStringList({"received", "received"}));
+    }
+
+    QCOMPARE(m_set->crossings().size(), std::size_t{4});
+    for (const auto& crossing : m_set->crossings()) {
+        const auto text = crossing.from == u"Cyrillic" ? QStringLiteral("Рё") : QStringLiteral("и");
+        QCOMPARE(crossing.latest, QStringLiteral(R"({"nested" = {"%1" = "%1"}})").arg(text));
+    }
 }
 
 // The limits are the CLIENT's, listed on the card for common.SendEvent: no

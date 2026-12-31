@@ -21,6 +21,7 @@
 #include <QComboBox>
 #include <QCompleter>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSignalSpy>
@@ -109,6 +110,7 @@ private slots:
     void theApiFieldOffersTheDocumentedFunctions();
     void aJournalPlaysBackIntoTheSameRun();
     void theReportTabAnswersFromTheRun();
+    void luaChoicesApplyToTheNextRun();
     void watchesAndTheChosenFightAreReadableBack();
     void aJournalCarriesTheWorldItWasRunIn();
     void aReplayRunsInTheWorldTheJournalCarries();
@@ -626,6 +628,34 @@ void EmuPanelTest::debuggerCommandsLandInBothConsolePanes() {
     QVERIFY(panel.trafficPane()->plainText().contains(QStringLiteral("the run said so")));
     QVERIFY2(!panel.consoleMineText().contains(QStringLiteral("the run said so")),
              "the run's lines stay out of the person's pane");
+}
+
+void EmuPanelTest::luaChoicesApplyToTheNextRun() {
+    Probe probe;
+    EmulatorSession session;
+    EmulatorPanel panel;
+    panel.setSession(&session);
+    auto* encoding = panel.findChild<QComboBox*>(QStringLiteral("emuLuaEncoding"));
+    auto* spells = panel.findChild<QComboBox*>(QStringLiteral("emuSpellInputPolicy"));
+    const auto* active = panel.findChild<QLabel*>(QStringLiteral("emuRuntimeEncoding"));
+    QVERIFY(encoding && spells && active);
+    QCOMPARE(encoding->currentData().toString(), QStringLiteral("auto"));
+    encoding->setCurrentIndex(encoding->findData(QStringLiteral("cp1251")));
+    spells->setCurrentIndex(spells->findData(QStringLiteral("strict")));
+    QVERIFY(session.start(*probe.addon));
+    QVERIFY(active->text().contains(QStringLiteral("CP1251")));
+    const auto journal = session.journalText();
+    QVERIFY(journal.contains("spell-input-policy strict"));
+    encoding->setCurrentIndex(encoding->findData(QStringLiteral("utf8")));
+    QVERIFY(active->text().contains(QStringLiteral("CP1251")));
+    session.stop();
+    QVERIFY(active->text().isEmpty());
+    QVERIFY(session.start(*probe.addon));
+    QVERIFY(active->text().contains(QStringLiteral("UTF-8")));
+    QString why;
+    QVERIFY2(session.startReplay(*probe.addon, journal, why), qPrintable(why));
+    QVERIFY(active->text().contains(QStringLiteral("CP1251")));
+    session.stop();
 }
 
 // The report existed only on stdout: --json printed it and the dock could not
@@ -1395,6 +1425,9 @@ void EmuPanelTest::switchingPausedMembersSelectsTheirOwnStyles() {
     auto* const members = panel.findChild<QComboBox*>(QStringLiteral("emuMember"));
     auto* const console = panel.findChild<QLineEdit*>(QStringLiteral("emuConsole"));
     QVERIFY(members != nullptr && console != nullptr);
+    auto* const encoding = panel.findChild<QComboBox*>(QStringLiteral("emuLuaEncoding"));
+    QVERIFY(encoding);
+    encoding->setCurrentIndex(encoding->findData(QStringLiteral("cp1251")));
     QVERIFY(session.startTogether(*first.addon, {peer}));
     session.pause();
     const auto fontSize = [&session] {
@@ -1410,6 +1443,8 @@ void EmuPanelTest::switchingPausedMembersSelectsTheirOwnStyles() {
     QSignalSpy frames(&session, &EmulatorSession::advanced);
     const auto atPause = session.nowMs();
     members->setCurrentIndex(1);
+    QVERIFY(!encoding->isEnabled());
+    QCOMPARE(encoding->currentData().toString(), QStringLiteral("auto"));
     QCOMPARE(session.runtime()->styles().revision(), rev);
     QCOMPARE(frames.count(), 0);
     // A multiline command goes through the dock's parser and runs in the
@@ -1424,6 +1459,8 @@ void EmuPanelTest::switchingPausedMembersSelectsTheirOwnStyles() {
     QCOMPARE(frames.count(), 1); // console refresh, not a tick
     frames.clear();
     members->setCurrentIndex(0);
+    QVERIFY(encoding->isEnabled());
+    QCOMPARE(encoding->currentData().toString(), QStringLiteral("cp1251"));
     QVERIFY(aoui::emu::cursorAlias(session.runtime()->vm()).isEmpty());
     QCOMPARE(displayed, (QStringList{QStringLiteral("31"), QStringLiteral("20")}));
     QCOMPARE(session.state(), EmulatorSession::State::Paused);

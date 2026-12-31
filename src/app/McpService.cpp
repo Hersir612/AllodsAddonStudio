@@ -352,6 +352,10 @@ void McpService::registerEditorTools() {
                                         "addon (run_stop)"));
                 return;
             }
+            if (m_window->isWindowModified()) {
+                reply.no(QStringLiteral("save or discard the current edits in the editor first"));
+                return;
+            }
             const std::expected<fs::path, QString> file = descriptorAt(call.text("path"_L1));
             if (!file) {
                 reply.no(file.error());
@@ -1016,8 +1020,14 @@ void McpService::registerDocumentTools() {
                 reply.no(QStringLiteral("no addon is open"));
                 return;
             }
+            if (m_document->isTemporary()) {
+                reply.no(
+                    QStringLiteral("save a permanent copy of the archive in the editor first"));
+                return;
+            }
             m_window->saveAsync(
-                [reply] { reply.ok(QJsonObject{{"writeErrors"_L1, 0}, {"clean"_L1, true}}); }, {},
+                [reply] { reply.ok(QJsonObject{{"writeErrors"_L1, 0}, {"clean"_L1, true}}); },
+                {QStringLiteral("graph")},
                 [reply] { reply.no(QStringLiteral("save canceled or failed")); });
         }));
 }

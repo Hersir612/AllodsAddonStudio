@@ -8,6 +8,9 @@
 #include <QByteArray>
 #include <QString>
 
+#include "emu/lua_mode.h"
+#include "emu/spell_input.h"
+
 // Everything that was ever done TO a run, in order, with the virtual time it
 // happened at.
 //
@@ -132,6 +135,8 @@ public:
         QString fixtureJson{};  // inline, on purpose: see the file comment
         QString scenarioJson{}; // and the fight, for the same reason
         QString stockUiFingerprint{};
+        LuaMode luaMode{};
+        SpellInputPolicy spellInputPolicy = SpellInputPolicy::Compatible;
     };
 
     void setHeader(Header header) { header_ = std::move(header); }

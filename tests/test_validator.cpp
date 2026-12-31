@@ -6,21 +6,23 @@
 #include <vector>
 
 #include <QFile>
+#include <QStandardPaths>
+#include <QStringView>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
 
 #include "app/issue.h"
-#include "io/ascii_names.h"
 #include "app/validator.h"
+#include "io/ascii_names.h"
 #include "io/project.h"
 #include "model/ref.h"
 #include "model/text_ref.h"
 #include "model/textures.h"
 #include "model/ui_addon.h"
+#include "model/ui_related.h"
+#include "model/value_types.h"
 #include "model/widget.h"
 #include "model/widget_align.h"
-#include "model/value_types.h"
-#include "model/ui_related.h"
 #include "model/widget_layer_simple_texture.h"
 #include "model/widget_types.h"
 #include "model/xdb_object.h"
@@ -35,6 +37,11 @@ int countCategory(const std::vector<app::validate::Issue>& v, const QString& cat
     for (const auto& i : v)
         n += (i.category == cat) ? 1 : 0;
     return n;
+}
+
+bool hasLuac() {
+    return !QStandardPaths::findExecutable(QStringLiteral("luac5.1")).isEmpty() ||
+           !QStandardPaths::findExecutable(QStringLiteral("luac")).isEmpty();
 }
 
 class TestValidator : public QObject {
@@ -140,6 +147,103 @@ private slots:
 
         const auto issues = app::validate::validateAddon(addon, proj);
         QCOMPARE(countCategory(issues, QStringLiteral("Scripts")), 0);
+    }
+
+    void checksEditedScriptWithoutWritingIt() {
+        const QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        const fs::path root = tmp.path().toStdString();
+        const io::Project project{root};
+        auto* addon = keep(std::make_unique<model::UIAddon>());
+        addon->directory = root;
+        model::TextRef script;
+        script.file = "Main.lua";
+        script.directory = root;
+        addon->ScriptFileRefs.push_back(script);
+        QFile file(tmp.filePath(QStringLiteral("Main.lua")));
+        const QByteArray original("local n = 1\n");
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        QCOMPARE(file.write(original), original.size());
+        file.close();
+        const auto issues = app::validate::validateAddon(addon, project, script.fullPath(),
+                                                         QStringLiteral("local n = )"));
+        QCOMPARE(countCategory(issues, QStringLiteral("Scripts")), hasLuac() ? 1 : 0);
+        QCOMPARE(
+            countCategory(app::validate::validateAddon(addon, project), QStringLiteral("Scripts")),
+            0);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), original);
+    }
+
+    void anUnlistedBufferSuppliesNamesResourcesAndSyntax() {
+        const QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        const fs::path root = tmp.path().toStdString();
+        const io::Project project{root};
+        auto* addon = keep(std::make_unique<model::UIAddon>());
+        addon->directory = root;
+        const auto write = [&tmp](const QString& name, const QByteArray& bytes) {
+            QFile file(tmp.filePath(name));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            QCOMPARE(file.write(bytes), bytes.size());
+        };
+        write(QStringLiteral("Extra.lua"), "root:GetChildChecked('OnDisk')\n");
+        write(QStringLiteral("OnlyInBuffer.(UITexture).xdb"), "<UITexture/>");
+        const auto file = root / "Extra.lua";
+        const auto issues = app::validate::validateAddon(
+            addon, project, file,
+            QStringLiteral("root:GetChildChecked('NewName')\n"
+                           "local texture = 'OnlyInBuffer'\nlocal bad = )\n"));
+        // The unlisted warning is independent of the syntax check.
+        const bool syntax = hasLuac();
+        QCOMPARE(countCategory(issues, QStringLiteral("Scripts")), syntax ? 2 : 1);
+        QCOMPARE(countCategory(issues, QStringLiteral("Script widget names")), 1);
+        QCOMPARE(countCategory(issues, QStringLiteral("Unused resource")), 0);
+        bool located = false;
+        for (const auto& issue : issues) {
+            if (issue.category == QStringLiteral("Script widget names"))
+                QVERIFY(issue.message.contains(QStringLiteral("NewName")));
+            if (issue.category == QStringLiteral("Scripts") && issue.line == 3)
+                located = issue.message.contains(QStringLiteral("Extra.lua:3:")) &&
+                          issue.target == tmp.filePath(QStringLiteral("Extra.lua"));
+        }
+        QCOMPARE(located, syntax);
+
+        const auto empty = app::validate::validateAddon(addon, project, file, QStringView{});
+        QCOMPARE(countCategory(empty, QStringLiteral("Script widget names")), 0);
+        QCOMPARE(countCategory(empty, QStringLiteral("Unused resource")), 1);
+        QCOMPARE(countCategory(empty, QStringLiteral("Scripts")), 1);
+    }
+
+    void engineNamesFollowTheEditedScript() {
+        const QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        const fs::path root = tmp.path().toStdString();
+        const io::Project project{root};
+        auto* addon = keep(std::make_unique<model::UIAddon>());
+        addon->directory = root;
+        auto* form = keep(std::make_unique<model::WidgetForm>());
+        addon->Form.target = form;
+        auto* list = keep(std::make_unique<model::WidgetScrollableContainer>());
+        form->Children.push_back(model::Ref<model::Widget>{.target = list, .href = {}});
+        auto* bar = keep(std::make_unique<model::WidgetGlideScrollBar>());
+        bar->Name = "VisBar";
+        list->scrollBar.target = bar;
+        const QByteArray original("local m = common.GetAddonMainForm('Main')\n"
+                                  "m:GetChildUnchecked('MainScreenControl3D')\n"
+                                  "c:GetChildUnchecked('__ScrollBar')\n");
+        QFile file(tmp.filePath(QStringLiteral("Main.lua")));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        QCOMPARE(file.write(original), original.size());
+        file.close();
+        const auto category = QStringLiteral("Script widget names");
+        QCOMPARE(countCategory(app::validate::validateAddon(addon, project), category), 0);
+        const auto edited = QStringLiteral("local m = common.GetAddonMainForm('Other')\n"
+                                           "m:GetChildUnchecked('MainScreenControl3D')\n"
+                                           "c:GetChildUnchecked('__ScrollBra')\n");
+        const auto issues = app::validate::validateAddon(addon, project, root / "Main.lua", edited);
+        QCOMPARE(countCategory(issues, category), 2);
+        QCOMPARE(countCategory(app::validate::validateAddon(addon, project), category), 0);
     }
 
     void reportsNonEnglishResourceName() {

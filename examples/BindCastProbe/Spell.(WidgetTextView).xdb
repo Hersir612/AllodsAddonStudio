@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WidgetTextView>
+    <Name>Spell</Name>
+    <Placement>
+        <X><Align>WIDGET_ALIGN_LOW</Align><Pos>130</Pos><Size>476</Size></X>
+        <Y><Align>WIDGET_ALIGN_LOW</Align><Pos>54</Pos><Size>42</Size></Y>
+    </Placement>
+    <Visible>true</Visible>
+    <TransparentInput>true</TransparentInput>
+    <FormatFileRef href="Spell.txt"/>
+    <TextStyle><Align>ALIGNY_MIDDLE</Align><multiline>true</multiline></TextStyle>
+</WidgetTextView>

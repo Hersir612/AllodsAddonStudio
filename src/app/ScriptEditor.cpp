@@ -95,7 +95,7 @@ ScriptEditor::ScriptEditor(QWidget* parent)
     wireLspSession();
     wireLspSignatureHelp();
     wireLspRename();
-    wireFileActions();
+    wireFileActions(m_edit);
     wireLspCodeActions();
     wireLspFormatting();
     wireLspSemanticHighlighting();
@@ -122,6 +122,7 @@ void ScriptEditor::buildToolbarAndViews() {
                             "needs the Lua language server"));
     m_format->setEnabled(false);
     m_splitBtn = new QPushButton(tr("Split"), this);
+    m_splitBtn->setObjectName(QStringLiteral("splitScript"));
     m_splitBtn->setCheckable(true);
     m_splitBtn->setToolTip(tr("Show the script in two side-by-side views"));
     auto* row = new QHBoxLayout;
@@ -149,6 +150,7 @@ void ScriptEditor::buildToolbarAndViews() {
 }
 
 void ScriptEditor::wireSplitView() {
+    wireView(m_edit);
     // The split: a second view over the SAME document — independent scroll
     // and cursor, shared undo/save/LSP (they are document-level).
     connect(m_splitBtn, &QPushButton::toggled, this, [this](bool on) {
@@ -157,11 +159,17 @@ void ScriptEditor::wireSplitView() {
             m_edit2->setDocument(m_edit->document());
             m_edit2->setFoldingSource(m_highlighter);
             m_edit2->setEnabled(m_edit->isEnabled());
+            m_edit2->setReadOnly(m_edit->isReadOnly());
+            m_edit2->mirrorDebuggerMarks(*m_edit);
+            wireView(m_edit2);
+            wireFileActions(m_edit2);
+            connect(m_edit2, &CodeEdit::formatRequested, m_format, &QPushButton::click);
             connect(m_edit2, &CodeEdit::fontDeltaChanged, this, &ScriptEditor::rememberZoom);
             m_split->addWidget(m_edit2);
             m_split->setSizes({m_split->width() / 2, m_split->width() / 2});
             applyEditorSettings(); // the new view starts where the old one is
         } else if (!on && m_edit2 != nullptr) {
+            activateView(m_edit);
             // Gone now, not next turn (см. docs/guideline-exceptions.md#3).
             delete std::exchange(m_edit2, nullptr);
         }
@@ -182,28 +190,8 @@ void ScriptEditor::wireBufferAndFileList() {
     });
     connect(m_edit, &QPlainTextEdit::modificationChanged, this, [this](bool dirty) {
         m_save->setEnabled(dirty && m_files->currentIndex() >= 0);
+        emit modificationChanged();
     });
-    connect(m_edit, &CodeEdit::helpKey, this, [this](const QString& symbol) {
-        if (!symbol.isEmpty())
-            emit helpRequested(symbol);
-    });
-    // The buffer is shared between every file in the combo, so a click in the
-    // gutter is only half an address: the window is told which file it landed in.
-    connect(m_edit, &CodeEdit::breakpointToggled, this, [this](int line) {
-        if (const QString path = currentFilePath(); !path.isEmpty())
-            emit breakpointToggled(path, line);
-    });
-    connect(m_edit, &CodeEdit::breakpointMenuRequested, this,
-            [this](int line, const QPoint& globalPos) {
-                if (const QString path = currentFilePath(); !path.isEmpty())
-                    emit breakpointMenuRequested(path, line, globalPos);
-            });
-    // The same half-address, for the marks that moved by themselves.
-    connect(m_edit, &CodeEdit::breakpointsMoved, this,
-            [this](const QList<int>& was, const QList<int>& now) {
-                if (const QString path = currentFilePath(); !path.isEmpty())
-                    emit breakpointsMoved(path, was, now);
-            });
     connect(m_files, &QComboBox::currentIndexChanged, this, &ScriptEditor::loadCurrent);
     connect(m_encoding, &QComboBox::activated, this, [this](int i) {
         // activated (not currentIndexChanged) fires only on user choice, never on
@@ -215,11 +203,43 @@ void ScriptEditor::wireBufferAndFileList() {
     connect(m_save, &QPushButton::clicked, this, [this] { saveAsync(); });
 }
 
-void ScriptEditor::wireFileActions() {
+void ScriptEditor::wireView(CodeEdit* view) {
+    view->installEventFilter(this);
+    connect(view, &CodeEdit::escapePressed, this, [this] {
+        hideSignatureTip();
+        if (m_findBar->isVisible())
+            m_findBar->dismiss();
+    });
+    connect(view, &CodeEdit::helpKey, this, [this](const QString& symbol) {
+        if (!symbol.isEmpty())
+            emit helpRequested(symbol);
+    });
+    // The buffer is shared between every file in the combo, so a click in the
+    // gutter is only half an address: the window is told which file it landed in.
+    connect(view, &CodeEdit::breakpointToggled, this, [this](int line) {
+        if (const QString path = currentFilePath(); !path.isEmpty())
+            emit breakpointToggled(path, line);
+    });
+    connect(view, &CodeEdit::breakpointMenuRequested, this,
+            [this](int line, const QPoint& globalPos) {
+                if (const QString path = currentFilePath(); !path.isEmpty())
+                    emit breakpointMenuRequested(path, line, globalPos);
+            });
+    // The same half-address, for the marks that moved by themselves.
+    connect(view, &CodeEdit::breakpointsMoved, this,
+            [this, view](const QList<int>& was, const QList<int>& now) {
+                if (m_edit2 != nullptr)
+                    (view == m_edit ? m_edit2 : m_edit)->mirrorDebuggerMarks(*view);
+                if (const QString path = currentFilePath(); !path.isEmpty())
+                    emit breakpointsMoved(path, was, now);
+            });
+}
+
+void ScriptEditor::wireFileActions(CodeEdit* view) {
     // The file itself, from the editor's context menu: its path for a bug
     // report, its path with the line for a teammate, its folder for whatever
     // this editor is not.
-    connect(m_edit, &CodeEdit::contextMenuBuilding, this,
+    connect(view, &CodeEdit::contextMenuBuilding, this,
             [this](QMenu* menu, int line, int character) {
                 const QString path = currentFilePath();
                 if (path.isEmpty())
@@ -325,10 +345,15 @@ void ScriptEditor::rememberZoom(int delta) {
             view->setFontDelta(delta); // a no-op on the one that just changed
 }
 
-CodeEdit* ScriptEditor::activeEdit() const {
-    if (m_edit2 != nullptr && m_edit2->hasFocus())
-        return m_edit2;
-    return m_edit;
+void ScriptEditor::activateView(CodeEdit* view) {
+    m_activeEdit = view;
+    m_findBar->setView(*view);
+}
+
+bool ScriptEditor::eventFilter(QObject* watched, QEvent* event) {
+    if (event->type() == QEvent::FocusIn && (watched == m_edit || watched == m_edit2))
+        activateView(watched == m_edit ? m_edit : m_edit2);
+    return QWidget::eventFilter(watched, event);
 }
 
 // Edit ▸ Script. Every entry works on the view that has the keyboard, and only
@@ -344,7 +369,7 @@ void ScriptEditor::buildScriptMenu() {
         if (!keys.isEmpty())
             action->setShortcut(keys);
         action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
-        connect(action, &QAction::triggered, this, [this, run] { run(*activeEdit()); });
+        connect(action, &QAction::triggered, this, [this, run] { run(*m_activeEdit); });
         addAction(action); // the context above is measured against THIS widget
         return action;
     };
@@ -612,6 +637,11 @@ void ScriptEditor::applyWorkspaceEdit(LspClient::WorkspaceEdit edit,
         reject();
         return;
     }
+    if (m_temporary && !edit.isEmpty()) {
+        m_info->setText(tr("Use Save As to keep changes outside the archive."));
+        reject();
+        return;
+    }
     sortEditsDescending(local);
     for (const auto& op : local) {
         if (!m_edit->document()->findBlockByNumber(op.startLine).isValid() ||
@@ -814,6 +844,8 @@ void ScriptEditor::layoutPins() {
 
 void ScriptEditor::setBreakpointMarks(const std::vector<BreakpointMark>& marks) {
     m_edit->setBreakpointMarks(marks);
+    if (m_edit2 != nullptr)
+        m_edit2->mirrorDebuggerMarks(*m_edit);
 }
 
 void ScriptEditor::setDebugHoverSource(DebugHoverSource source) {
@@ -982,7 +1014,7 @@ void ScriptEditor::recordNavSpot() {
         return;
     constexpr std::size_t kMaxHistory = 50;
     const NavSpot spot{.fileIndex = m_currentIndex,
-                       .line = m_edit->textCursor().blockNumber()};
+                       .line = m_activeEdit->textCursor().blockNumber()};
     if (!m_navBack.empty() && m_navBack.back().fileIndex == spot.fileIndex &&
         m_navBack.back().line == spot.line)
         return; // the caret has not really moved
@@ -1002,10 +1034,10 @@ bool ScriptEditor::goToSpot(const NavSpot& spot) {
     }
     const QTextBlock block = m_edit->document()->findBlockByNumber(spot.line);
     if (block.isValid()) {
-        m_edit->setTextCursor(QTextCursor(block));
-        m_edit->centerCursor();
+        m_activeEdit->setTextCursor(QTextCursor(block));
+        m_activeEdit->centerCursor();
     }
-    m_edit->setFocus();
+    m_activeEdit->setFocus();
     m_navigating = false;
     return true;
 }
@@ -1037,7 +1069,8 @@ void ScriptEditor::switchToMruFile() {
 void ScriptEditor::navigateBack() {
     if (m_navBack.empty() || m_currentIndex < 0)
         return;
-    const NavSpot here{.fileIndex = m_currentIndex, .line = m_edit->textCursor().blockNumber()};
+    const NavSpot here{.fileIndex = m_currentIndex,
+                       .line = m_activeEdit->textCursor().blockNumber()};
     const NavSpot spot = m_navBack.back();
     if (!goToSpot(spot))
         return;
@@ -1048,7 +1081,8 @@ void ScriptEditor::navigateBack() {
 void ScriptEditor::navigateForward() {
     if (m_navForward.empty() || m_currentIndex < 0)
         return;
-    const NavSpot here{.fileIndex = m_currentIndex, .line = m_edit->textCursor().blockNumber()};
+    const NavSpot here{.fileIndex = m_currentIndex,
+                       .line = m_activeEdit->textCursor().blockNumber()};
     const NavSpot spot = m_navForward.back();
     if (!goToSpot(spot))
         return;
@@ -1069,8 +1103,8 @@ ScriptEditor::OpenOutcome ScriptEditor::openFile(const fs::path& file, int line,
                 const QTextBlock block =
                     m_edit->document()->findBlockByNumber(line - 1);
                 if (block.isValid()) {
-                    m_edit->setTextCursor(QTextCursor(block));
-                    m_edit->centerCursor();
+                    m_activeEdit->setTextCursor(QTextCursor(block));
+                    m_activeEdit->centerCursor();
                 }
             }
             return OpenOutcome::Shown;
@@ -1085,9 +1119,9 @@ void ScriptEditor::goToLine(int line) {
     const QTextBlock block = m_edit->document()->findBlockByNumber(line - 1);
     if (block.isValid()) {
         recordNavSpot(); // Alt+Left returns to where the jump started
-        m_edit->setTextCursor(QTextCursor(block));
-        m_edit->centerCursor();
-        m_edit->setFocus();
+        m_activeEdit->setTextCursor(QTextCursor(block));
+        m_activeEdit->centerCursor();
+        m_activeEdit->setFocus();
     }
 }
 
@@ -1112,17 +1146,19 @@ QString ScriptEditor::currentFilePath() const {
 int ScriptEditor::currentLine() const {
     if (m_edit == nullptr || !m_edit->isEnabled())
         return 0;
-    return m_edit->textCursor().blockNumber() + 1;
+    return m_activeEdit->textCursor().blockNumber() + 1;
 }
 
 void ScriptEditor::setBreakpointLines(const QList<int>& lines) {
-    if (m_edit != nullptr)
-        m_edit->setBreakpointLines(lines);
+    m_edit->setBreakpointLines(lines);
+    if (m_edit2 != nullptr)
+        m_edit2->mirrorDebuggerMarks(*m_edit);
 }
 
 void ScriptEditor::setExecutionLine(int line) {
-    if (m_edit != nullptr)
-        m_edit->setExecutionLine(line);
+    m_edit->setExecutionLine(line);
+    if (m_edit2 != nullptr)
+        m_edit2->setExecutionLine(line);
 }
 
 std::optional<QString> ScriptEditor::unsavedTextOf(const fs::path& file) const {
@@ -1131,7 +1167,8 @@ std::optional<QString> ScriptEditor::unsavedTextOf(const fs::path& file) const {
     if (!m_edit->document()->isModified())
         return std::nullopt; // the disk copy IS what the user sees
     std::error_code ec;
-    if (!fs::equivalent(pathAt(static_cast<std::size_t>(m_currentIndex)), file, ec))
+    const auto& current = pathAt(static_cast<std::size_t>(m_currentIndex));
+    if (current != file && !fs::equivalent(current, file, ec))
         return std::nullopt;
     return m_edit->toPlainText();
 }
@@ -1159,7 +1196,7 @@ QString ScriptEditor::selectedText() const {
     // QTextCursor reports a paragraph break as U+2029; a multi-line selection
     // is not a search term, so it seeds nothing.
     constexpr char16_t kParagraphSeparator = 0x2029;
-    const QString selected = m_edit->textCursor().selectedText();
+    const QString selected = m_activeEdit->textCursor().selectedText();
     return selected.contains(QChar(kParagraphSeparator)) ? QString() : selected;
 }
 
@@ -1227,7 +1264,11 @@ ScriptEditor::OpenOutcome ScriptEditor::selectFile(int index, EditedBuffer edite
     if (leaving && m_edit->document()->isModified()) {
         if (edited == EditedBuffer::Ask)
             edited = askAboutEditedBuffer();
-        if (edited == EditedBuffer::Save && Tasks::current()) {
+        if (edited == EditedBuffer::Cancel) {
+            showInList(m_currentIndex);
+            return OpenOutcome::EditKept;
+        }
+        if (edited == EditedBuffer::Save && (Tasks::current() || m_temporary)) {
             showInList(m_currentIndex);
             saveAsync([this, index] { static_cast<void>(selectFile(index, EditedBuffer::Ask)); });
             return OpenOutcome::EditKept;
@@ -1244,11 +1285,13 @@ ScriptEditor::OpenOutcome ScriptEditor::selectFile(int index, EditedBuffer edite
 }
 
 ScriptEditor::EditedBuffer ScriptEditor::askAboutEditedBuffer() {
-    const auto answer =
-        QMessageBox::question(this, tr("Unsaved script changes"),
-                              tr("%1 has unsaved changes. Save them before switching?")
-                                  .arg(m_files->itemText(m_currentIndex)),
-                              QMessageBox::Save | QMessageBox::Discard, QMessageBox::Save);
+    const auto answer = QMessageBox::question(
+        this, tr("Unsaved script changes"),
+        tr("%1 has unsaved changes. Save them before switching?")
+            .arg(m_files->itemText(m_currentIndex)),
+        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+    if (answer == QMessageBox::Cancel)
+        return EditedBuffer::Cancel;
     return answer == QMessageBox::Save ? EditedBuffer::Save : EditedBuffer::Discard;
 }
 
@@ -1299,7 +1342,7 @@ bool ScriptEditor::loadFile(int i) {
     // buffer is shared, and cursors that survived the swap would report drift
     // on somebody else's text. The window re-arms them right after
     // currentFileChanged below.
-    m_edit->setBreakpointLines({});
+    setBreakpointLines({});
     m_edit->setPlainText(text);
     m_loading = false;
     m_currentIndex = i;
@@ -1372,47 +1415,67 @@ QString ScriptEditor::encodingLabel() const {
     return m_enc == io::LuaEncoding::Utf8 ? QStringLiteral("UTF-8") : QStringLiteral("Windows-1251");
 }
 
-std::optional<QByteArray> ScriptEditor::encodedBuffer() const {
-    return io::encodeLuaText(m_edit->toPlainText(), m_enc,
-                             m_endings == io::LineEndings::Crlf ? io::EndingConversion::ToCrlf
-                                                                : io::EndingConversion::Verbatim,
-                             m_bom);
+std::optional<ScriptEditor::BufferWrite> ScriptEditor::prepareWrite() {
+    if (m_currentIndex < 0 || std::cmp_greater_equal(m_currentIndex, m_paths.size()))
+        return std::nullopt;
+    // Keep the tab button, Ctrl+S and the close dialog on the same codec and
+    // whitespace rules. Only lines edited this session are trimmed.
+    // Do not change the live buffer until the write has succeeded.
+    const auto path = io::toPath(currentFilePath());
+    auto bytes =
+        io::encodeLuaText(m_edit->textForSave(m_loadRevision), m_enc,
+                          m_endings == io::LineEndings::Crlf ? io::EndingConversion::ToCrlf
+                                                             : io::EndingConversion::Verbatim,
+                          m_bom);
+    if (!bytes) {
+        m_info->setText(
+            tr("%1 — has characters with no Windows-1251 byte; not saved. Switch to UTF-8.")
+                .arg(io::toQString(path)));
+        return std::nullopt;
+    }
+    return BufferWrite{
+        .path = path, .bytes = std::move(*bytes), .revision = m_edit->document()->revision()};
+}
+
+bool ScriptEditor::matchesBuffer(const BufferWrite& pending) const {
+    return io::toPath(currentFilePath()) == pending.path &&
+           m_edit->document()->revision() == pending.revision;
+}
+
+bool ScriptEditor::finishWrite(const BufferWrite& pending) {
+    if (!matchesBuffer(pending))
+        return false;
+    m_edit->stripTrailingWhitespace(m_loadRevision);
+    m_rawBytes = pending.bytes;
+    markSaved(pending.path);
+    return true;
 }
 
 std::expected<void, QString> ScriptEditor::saveFile(int index) {
     if (index < 0 || std::cmp_greater_equal(index, m_paths.size()))
-        return {}; // no file in the buffer: nothing to write, nothing lost
-    const fs::path& path = pathAt(static_cast<std::size_t>(index));
-    // Only lines edited this session lose their trailing whitespace — the
-    // untouched rest of the file keeps its bytes (diff-clean saves).
-    m_edit->stripTrailingWhitespace(m_loadRevision);
-    // toPlainText maps block boundaries to '\n' reliably; its one lossy edge
-    // (U+00A0 becomes a plain space) is acceptable for Lua sources.
-    const QString text = m_edit->toPlainText();
-    // The buffer came through QPlainTextEdit, which normalized the file's line
-    // endings to '\n' — so a CRLF file needs them converted back.
-    const std::optional<QByteArray> out =
-        io::encodeLuaText(text, m_enc,
-                          m_endings == io::LineEndings::Crlf ? io::EndingConversion::ToCrlf
-                                                             : io::EndingConversion::Verbatim,
-                          m_bom);
-    if (!out) {
-        const QString why =
-            tr("%1 — has characters with no Windows-1251 byte; not saved. Switch to UTF-8.")
-                .arg(io::toQString(path));
+        return {};
+    if (m_temporary)
+        return std::unexpected(tr("Use Save As to keep changes outside the archive."));
+    const auto pending = prepareWrite();
+    if (!pending)
+        return std::unexpected(m_info->text());
+    if (!io::writeLuaBytes(pending->path, pending->bytes)) {
+        const QString why = tr("%1 — cannot write.").arg(io::toQString(pending->path));
         m_info->setText(why);
         return std::unexpected(why);
     }
-    if (!io::writeLuaBytes(path, *out)) { // keep the dirty flag: nothing reached the disk
-        const QString why = tr("%1 — cannot write.").arg(io::toQString(path));
-        m_info->setText(why);
-        return std::unexpected(why);
-    }
-    markSaved(path);
+    if (!finishWrite(*pending))
+        return std::unexpected(tr("The script changed during the save."));
     return {};
 }
 
 void ScriptEditor::saveAsync(std::function<void()> done) {
+    if (m_temporary) {
+        // The new copy has its own file index. Do not resume a callback
+        // capturing paths, row numbers or widget pointers from the archive.
+        emit permanentCopyRequested();
+        return;
+    }
     if (!Tasks::current()) {
         if (saveCurrentFile() && done)
             done();
@@ -1420,36 +1483,25 @@ void ScriptEditor::saveAsync(std::function<void()> done) {
     }
     if (m_currentIndex < 0 || Tasks::writing())
         return;
-    m_edit->stripTrailingWhitespace(m_loadRevision);
-    const auto path = io::toPath(currentFilePath());
-    const auto bytes = encodedBuffer();
-    if (!bytes) {
-        m_info->setText(
-            tr("%1 — has characters with no Windows-1251 byte; not saved. Switch to UTF-8.")
-                .arg(io::toQString(path)));
+    const auto pending = prepareWrite();
+    if (!pending)
         return;
-    }
-    schedule(this,
-             {.title = tr("Save"),
-              .work =
-                  [path, bytes](base::Job& job) {
-                      FileBatch batch(job);
-                      if (auto result = batch.write(path, *bytes); !result) {
-                          job.error() = result.error();
-                          return;
-                      }
-                      batch.commit();
-                  },
-              .ready =
-                  [this, path, done = std::move(done), revision = m_edit->document()->revision()] {
-                      if (io::toPath(currentFilePath()) != path ||
-                          m_edit->document()->revision() != revision)
-                          return;
-                      markSaved(path);
-                      if (done)
-                          done();
-                  },
-              .access = Access::Document});
+    schedule(this, {.title = tr("Save"),
+                    .work =
+                        [pending](base::Job& job) {
+                            FileBatch batch(job);
+                            if (auto result = batch.write(pending->path, pending->bytes); !result) {
+                                job.error() = result.error();
+                                return;
+                            }
+                            batch.commit();
+                        },
+                    .ready =
+                        [this, pending, done = std::move(done)] {
+                            if (finishWrite(*pending) && done)
+                                done();
+                        },
+                    .access = Access::Document});
 }
 
 void ScriptEditor::markSaved(const fs::path& path) {
@@ -1472,7 +1524,7 @@ void ScriptEditor::recheckNames() {
         return;
     }
     const QString text = m_edit->toPlainText();
-    QSet<QString> valid = script::collectWidgetNames(m_root);
+    QSet<QString> valid = script::collectWidgetNames(m_root, script::WidgetNames::WithAliases);
     valid |= m_diskAssignedNames;
     valid |= script::scanAssignedNames(text);
 
@@ -1480,9 +1532,7 @@ void ScriptEditor::recheckNames() {
     QHash<int, QString> annotations; // grey EOL note: the first unknown per line
     std::vector<int> markLines;
     int unknown = 0;
-    for (const script::NameUse& use : script::scanWidgetNameUses(text)) {
-        if (valid.contains(use.name))
-            continue;
+    for (const script::NameUse& use : script::unknownWidgetNameUses(text, valid)) {
         ++unknown;
         const QTextBlock block = m_edit->document()->findBlock(use.offset);
         if (block.isValid()) {

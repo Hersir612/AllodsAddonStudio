@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <initializer_list>
 #include <optional>
 #include <ranges>
@@ -21,6 +22,7 @@
 #include "emu/host_common.h"
 #include "emu/host_items.h"
 #include "emu/host_sheet.h"
+#include "emu/host_ships.h"
 #include "emu/host_spells.h"
 #include "emu/host_world.h"
 #include "emu/host_world_parts.h"
@@ -171,40 +173,35 @@ void pushBuffInfo(lua_State* L, const FixtureBuff& buff, BuffResource resource) 
     lua_setfield(L, -2, "stackCount");
 }
 
-int objectGetBuffs(lua_State* L) {
+// Ships have a buff manager, but the ship fixture carries no buffs.
+// Return an empty list for a valid ship and no result for an invalid id.
+int pushBuffIds(lua_State* L, std::function_ref<bool(const FixtureBuff&)> matches) {
     const WorldRoster::UnitSlot* const slot = slotAt(L, 1);
-    if (slot == nullptr)
+    if (slot == nullptr && shipAt(L, 1) == nullptr)
         return 0;
     lua_newtable(L);
+    if (slot == nullptr)
+        return 1;
     int at = 0;
     for (const WorldRoster::BuffSlot& buff : slot->buffs) {
+        if (!matches(buff.buff))
+            continue;
         pushObjectId(L, slot->id, buff.id);
         lua_rawseti(L, -2, ++at);
     }
     return 1;
 }
 
-// object.GetBuffsWithProperties( objectId, isPositive, isNeedVisualize ) -- the
-// same list as GetBuffs, narrowed to the two flags a frame actually draws on.
-// Real rather than empty because the fixture HAS buffs: an addon that asks only
-// for visible debuffs must get the visible debuffs, not nothing.
+int objectGetBuffs(lua_State* L) {
+    return pushBuffIds(L, [](const FixtureBuff&) { return true; });
+}
+
 int objectGetBuffsWithProperties(lua_State* L) {
-    const WorldRoster::UnitSlot* const slot = slotAt(L, 1);
-    if (slot == nullptr)
-        return 0;
-    // Both arguments read before anything is pushed, as everywhere on this
-    // boundary.
     const bool wantPositive = lua_toboolean(L, 2) != 0;
     const bool wantVisible = lua_toboolean(L, 3) != 0;
-    lua_newtable(L);
-    int at = 0;
-    for (const WorldRoster::BuffSlot& buff : slot->buffs) {
-        if (buff.buff.positive != wantPositive || buff.buff.needVisualize != wantVisible)
-            continue;
-        pushObjectId(L, slot->id, buff.id);
-        lua_rawseti(L, -2, ++at);
-    }
-    return 1;
+    return pushBuffIds(L, [=](const FixtureBuff& buff) {
+        return buff.positive == wantPositive && buff.needVisualize == wantVisible;
+    });
 }
 
 // remort.CanGetRemortsList() -- "true, если можно получить список". Nothing in
@@ -602,7 +599,9 @@ int objectGetBuffsInfo(lua_State* L) {
 }
 
 int objectIsExist(lua_State* L) {
-    lua_pushboolean(L, (unitAt(L, 1) != nullptr || shipDeviceAt(L, 1) != nullptr) ? 1 : 0);
+    const bool exists =
+        unitAt(L, 1) != nullptr || shipDeviceAt(L, 1) != nullptr || shipAt(L, 1) != nullptr;
+    lua_pushboolean(L, exists ? 1 : 0);
     return 1;
 }
 
@@ -612,6 +611,8 @@ int objectGetName(lua_State* L) {
         pushWString(L, unit->name);
     else if (const auto* device = shipDeviceAt(L, 1))
         pushWString(L, device->name);
+    else if (const auto* ship = shipAt(L, 1))
+        pushWString(L, ship->name);
     else
         return 0;
     return 1;
@@ -636,7 +637,7 @@ int objectIsDead(lua_State* L) {
 }
 
 // object.GetHealthInfo / GetManaInfo -- the same table shape, over different
-// members. All current creatures and devices can take damage.
+// members. Creatures, ships and mounted devices can take damage.
 template <int FixtureUnit::* Value, int FixtureUnit::* Limit>
 int objectPoolInfo(lua_State* L) {
     const FixtureUnit* const unit = unitAt(L, 1);
@@ -652,6 +653,12 @@ int objectPoolInfo(lua_State* L) {
             value = device->health;
             limit = device->maxHealth;
         }
+    } else if constexpr (Value == &FixtureUnit::health) {
+        const auto* ship = shipAt(L, 1);
+        if (ship == nullptr)
+            return 0;
+        value = ship->health;
+        limit = ship->healthMaximum;
     } else {
         return 0;
     }

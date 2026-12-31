@@ -27,12 +27,14 @@
 #include "emu/host_common.h"
 #include "emu/host_world.h"
 #include "emu/input_journal.h"
+#include "emu/lua_string.h"
 #include "emu/lua_vm.h"
 #include "emu/reaction_bus.h"
 #include "emu/widget_registry.h"
 #include "emu/world_fixture.h"
 #include "emu/wstring.h"
 #include "io/cp1251.h"
+#include "io/lua_text.h"
 #include "io/project.h"
 #include "model/ref.h"
 #include "model/text_ref.h"
@@ -116,6 +118,7 @@ private slots:
     void reportsAMissingScript();
     void aHandlerErrorNamesItsChunkInFull();
     void runsACompiledScriptDeclaredAsSource();
+    void sourceEncodingIsChosenOncePerVm();
     void runsTheHelloWorldSample();
     void loadsTheClientCommonScripts();
     void commonScriptsFollowTheDescriptorsFlag();
@@ -447,6 +450,43 @@ void TestEmuAddon::aHandlerErrorNamesItsChunkInFull() {
     QCOMPARE(errors.front().chunk, full);
 }
 
+void TestEmuAddon::sourceEncodingIsChosenOncePerVm() {
+    const QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    const auto root = io::toPath(tmp.path());
+    model::UIAddon addon;
+    addon.directory = root;
+    writeFile(root / "ascii.lua", "-- ASCII only\n");
+    declareScript(addon, root, "ascii.lua");
+
+    using io::LuaEncoding;
+    const auto check = [&](std::optional<LuaEncoding> requested, LuaEncoding expected,
+                           const QStringList& mixed) {
+        const auto runtime = AddonRuntime::create({});
+        QVERIFY(runtime);
+        const auto report = (*runtime)->loadAddon(addon, {.luaMode = {.requested = requested}});
+        QVERIFY(report.ok());
+        QCOMPARE(emu::scriptEncoding((*runtime)->vm().state()), expected);
+        QCOMPARE(report.mixedEncodingFiles, mixed);
+        const auto& header = (*runtime)->journal().header();
+        QCOMPARE(header.luaMode.requested, requested);
+        QCOMPARE(header.luaMode.effective, std::optional{expected});
+    };
+    check(std::nullopt, LuaEncoding::Utf8, {});
+    check(LuaEncoding::Cp1251, LuaEncoding::Cp1251, {});
+    const auto cp = io::encodeCp1251(QStringLiteral("-- Привет\n"));
+    QVERIFY(cp);
+    writeFile(root / "ru.lua", *cp);
+    declareScript(addon, root, "ru.lua");
+    check(std::nullopt, LuaEncoding::Cp1251, {});
+    check(LuaEncoding::Utf8, LuaEncoding::Utf8, {});
+    writeFile(root / "utf.lua", QStringLiteral("-- Ёжик\n").toUtf8());
+    declareScript(addon, root, "utf.lua");
+    const QStringList mixed{QStringLiteral("utf8: utf.lua"), QStringLiteral("cp1251: ru.lua")};
+    check(std::nullopt, LuaEncoding::Cp1251, mixed);
+    check(LuaEncoding::Utf8, LuaEncoding::Utf8, mixed);
+}
+
 void TestEmuAddon::runsACompiledScriptDeclaredAsSource() {
     const QTemporaryDir tmp;
     QVERIFY(tmp.isValid());
@@ -479,6 +519,11 @@ void TestEmuAddon::runsACompiledScriptDeclaredAsSource() {
     const auto report = (*runtime)->loadAddon(addon);
     QVERIFY2(report.ok(), report.errors.empty() ? "" : qPrintable(report.errors.at(0).message));
     QCOMPARE(textsOf((*runtime)->transcript()), QStringList({QStringLiteral("from bytecode")}));
+    QCOMPARE(emu::scriptEncoding((*runtime)->vm().state()), io::LuaEncoding::Utf8);
+    const auto forced = AddonRuntime::create({});
+    QVERIFY(forced);
+    QVERIFY((*forced)->loadAddon(addon, {.luaMode = {.requested = io::LuaEncoding::Cp1251}}).ok());
+    QCOMPARE(emu::scriptEncoding((*forced)->vm().state()), io::LuaEncoding::Cp1251);
 }
 
 // Opt-in: point AOUI_EMU_SAMPLES at the client's SampleAddons folder. The

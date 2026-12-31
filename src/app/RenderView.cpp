@@ -425,7 +425,7 @@ void RenderView::arrangeSelection(render::ArrangeOp op) {
     int anchor = -1;
     auto* primary = dynamic_cast<model::Widget*>(m_selected);
     const auto consider = [&](model::Widget* w) {
-        if (w == nullptr || std::ranges::find(widgets, w) != widgets.end())
+        if (!canTransform(w) || std::ranges::find(widgets, w) != widgets.end())
             return;
         const render::Rect* r = rectOf(w);
         if (r == nullptr)
@@ -464,7 +464,7 @@ void RenderView::arrangeSelection(render::ArrangeOp op) {
     }
     if (before.empty())
         return;
-    emit placementsChanged(before); // one undo step (MainWindow wraps a macro)
+    emit placementsChanged(before); // one undo step for the whole selection
     update();
 }
 
@@ -542,9 +542,31 @@ void RenderView::setGuidesVisible(bool on) {
 
 void RenderView::setEditorFlags(QSet<const model::Widget*> hidden,
                                 QSet<const model::Widget*> locked) {
+    // Arrow keys and resize handles work on the selection directly, even
+    // between frames or when drilling into a subtree below a locked parent.
+    // Resolve the inherited locks once per change, including prototypes.
+    std::vector<const model::Widget*> pending(locked.cbegin(), locked.cend());
+    while (!pending.empty()) {
+        const auto* parent = pending.back();
+        pending.pop_back();
+        for (const auto& child : render::effectiveChildren(*parent))
+            if (!locked.contains(child.widget)) {
+                locked.insert(child.widget);
+                pending.push_back(child.widget);
+            }
+    }
+    if (m_editorHidden != hidden || m_editorLocked != locked) {
+        m_picks.clear(); // the next frame will pick with the new flags
+        m_selectedRect.reset();
+    }
     m_editorHidden = std::move(hidden);
     m_editorLocked = std::move(locked);
     update();
+}
+
+bool RenderView::canTransform(const model::Widget* widget) const {
+    return m_inputMode == InputMode::Edit && widget != nullptr && !widget->isIngame &&
+           !m_editorLocked.contains(widget);
 }
 
 void RenderView::fitAll() {
@@ -647,7 +669,7 @@ void RenderView::updateSelectionPill(const render::Layout& lay) {
     // hidden rather than skipped -- and during a run it must be, for the same
     // reason as the rest of the chrome: it names a widget of the DOCUMENT, and
     // its two arrows reorder that widget. A run's canvas shows neither.
-    if (m_inputMode == InputMode::Play || w == nullptr || !lay.selected.has_value()) {
+    if (!canTransform(w) || !lay.selected.has_value()) {
         if (m_pill->isVisible())
             QMetaObject::invokeMethod(m_pill, &QWidget::hide, Qt::QueuedConnection);
         return;
@@ -1222,6 +1244,7 @@ void RenderView::layOutFrame(FrameBuild& fb) {
 
     if (m_root != nullptr)
         fb.lay = render::layoutWidget(*m_root, fb.vw, fb.vh, fb.layoutOpt);
+    m_selectedRect = fb.lay.selected;
     m_picks = fb.lay.picks; // keep the widget bounds for canvas hit-testing (before ghosts)
     updateSelectionPill(fb.lay);
 }
@@ -1378,15 +1401,15 @@ void RenderView::appendSelectionChrome(FrameBuild& fb) {
     // itself is selected -- its "parent" is the canvas).
     if (chrome && lay.selectedParent && m_selected != static_cast<model::XdbObject*>(m_root))
         appendOutline(verts, *lay.selectedParent, 2.0f / m_zoom, QColor(255, 140, 0));
-    m_selectedRect = lay.selected;
     // Anchor ties: why the selection landed where it did (render/overlay_geometry.h).
     if (chrome && lay.selected && lay.selectedParent &&
         m_selected != static_cast<model::XdbObject*>(m_root))
         if (const auto* w = dynamic_cast<const model::Widget*>(m_selected))
             render::appendAnchorTies(verts, *lay.selected, *lay.selectedParent,
                                      render::effectivePlacement(*w), m_zoom);
-    if (chrome && lay.selected) {
+    if (chrome && lay.selected)
         appendOutline(verts, *lay.selected, 2.5f / m_zoom, QColor(80, 220, 80));
+    if (chrome && lay.selected && canTransform(dynamic_cast<const model::Widget*>(m_selected))) {
         // Resize handles: small white squares at the eight bound positions.
         const float hv = 4.0f / m_zoom; // ~8 device px regardless of zoom
         for (const Handle& h : handlesFor(*lay.selected))
@@ -1781,7 +1804,7 @@ void RenderView::mousePressEvent(QMouseEvent* event) {
 
     // A resize handle of the selected widget takes priority over picking.
     if (auto* sel = dynamic_cast<model::Widget*>(m_selected);
-        sel != nullptr && m_selectedRect && !Tasks::writing()) {
+        canTransform(sel) && m_selectedRect && !Tasks::writing()) {
         constexpr float tol = 7.0f;
         for (const Handle& h : handlesFor(*m_selectedRect)) {
             const float sx = m_panX + h.vx * m_zoom;
@@ -1826,7 +1849,7 @@ void RenderView::mousePressEvent(QMouseEvent* event) {
         if (mw != primary && !isExtraSelected(mw))
             m_extraSelected.clear();
         emit objectPicked(mw);
-        if (Tasks::writing())
+        if (Tasks::writing() || !canTransform(mw))
             return;
         m_dragWidget = mw;
         m_dragStart = mw->Placement;
@@ -1836,7 +1859,7 @@ void RenderView::mousePressEvent(QMouseEvent* event) {
         m_dragItems.clear();
         m_dragItems.push_back({.widget = mw, .start = mw->Placement});
         for (model::Widget* e : m_extraSelected)
-            if (e != mw)
+            if (e != mw && canTransform(e))
                 m_dragItems.push_back({.widget = e, .start = e->Placement});
         // Snapping must ignore the dragged widgets and their subtrees.
         m_dragExclude.clear();
@@ -2256,17 +2279,22 @@ void RenderView::keyPressEvent(QKeyEvent* event) {
             return;
     }
     std::vector<std::pair<model::Widget*, model::WidgetPlacementXY>> before;
-    if (auto* primary = dynamic_cast<model::Widget*>(m_selected))
-        before.emplace_back(primary, primary->Placement);
+    const auto include = [&](model::Widget* w) {
+        if (canTransform(w))
+            before.emplace_back(w, w->Placement);
+    };
+    include(dynamic_cast<model::Widget*>(m_selected));
     for (model::Widget* e : m_extraSelected)
-        before.emplace_back(e, e->Placement);
+        include(e);
     if (before.empty()) {
         QRhiWidget::keyPressEvent(event);
         return;
     }
     for (auto& [w, _] : before) {
-        render::moveAxis(w->Placement.X, dx);
-        render::moveAxis(w->Placement.Y, dy);
+        if (dx != 0.0F)
+            render::moveAxis(w->Placement.X, dx);
+        if (dy != 0.0F)
+            render::moveAxis(w->Placement.Y, dy);
     }
     emit placementsChanged(before);
     update();

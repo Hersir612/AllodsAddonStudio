@@ -27,6 +27,7 @@
 #include "emu/lua_vm.h"
 #include "emu/reaction_bus.h"
 #include "emu/reaction_map.h"
+#include "emu/spell_input.h"
 #include "emu/world_account.h"
 #include "emu/world_chargen.h"
 #include "emu/world_fixture.h"
@@ -84,6 +85,7 @@ private slots:
     void theDiceBoardStartsOnlyWhenItIsFull();
     void workshopDiceUsesActualStacksAndRejectsDuplicateFinishes();
     void theSettingsTreeIsWalkedTheWayTheClientsOwnAddonsWalkIt();
+    void fixturesCanReuseClientOptions();
     void everyOptionWriterMovesADifferentValue();
     void anActionIsACommandAndApplyIsAnOptionalBoolean();
     void aDisabledGroupLocksOnlyItsOwnSubtree();
@@ -937,6 +939,33 @@ void TestEmuWorldSocial::theDiceBoardStartsOnlyWhenItIsFull() {
         if (line.kind == emu::LogLine::Kind::Unimplemented)
             gaps << line.subject;
     QCOMPARE(gaps.join(QLatin1Char(',')), QString());
+}
+
+void TestEmuWorldSocial::fixturesCanReuseClientOptions() {
+    const auto empty = WorldFixture::fromJson(R"({"options":{"useDefaultPages":true,"pages":[]}})");
+    QVERIFY(empty && empty->optionPages.empty());
+    const auto fixture = WorldFixture::fromJson(R"({"options":{"useDefaultPages":true}})");
+    QVERIFY(fixture);
+    const auto runtime = start(QStringLiteral(R"lua(
+        local page = options.GetPageIds()[4]
+        local found = false
+        for _, group in ipairs(options.GetGroupIds(page)) do
+            for _, block in ipairs(options.GetBlockIds(group)) do
+                for _, id in ipairs(options.GetOptionIds(block)) do
+                    local info = options.GetOptionInfo(id)
+                    if info.sysCustomType == "enemy_fx_transparency" then
+                        assert(not found and info.valueCount == 10 and info.currentIndex == 9)
+                        options.SetOptionIndex(id, 2, true)
+                        assert(options.GetOptionIndex(id) == 2)
+                        found = true
+                    end
+                end
+            end
+        end
+        assert(found)
+    )lua"),
+                               *fixture);
+    QVERIFY2(m_error.isEmpty(), qPrintable(m_error));
 }
 
 // Two addons of the corpus walk the settings tree, and they walk it differently:

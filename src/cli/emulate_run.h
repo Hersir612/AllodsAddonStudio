@@ -17,12 +17,14 @@
 #include "emu/debug_report.h"
 #include "emu/debugger.h"
 #include "emu/input_journal.h"
+#include "emu/lua_mode.h"
 #include "emu/perf_report.h"
 #include "emu/profiler.h"
 #include "emu/run_report.h"
+#include "emu/spell_input.h"
 #include "emu/stock_interface.h"
-#include "io/client_interface.h"
 #include "emu/world_fixture.h"
+#include "io/client_interface.h"
 
 // One run of --emulate, apart from the command line that asked for it: how a
 // run is set up, what it answers with, and the two ways of running -- one addon
@@ -54,6 +56,8 @@ struct EmulateSettings {
     aoui::emu::stock::Policy stockPolicy = aoui::emu::stock::Policy::Lenient;
     aoui::io::StockUiSource stockUi = aoui::io::StockUiSource::Auto;
     QString expectedStockUi;
+    emu::LuaMode luaMode{};
+    emu::SpellInputPolicy spellInputPolicy = emu::SpellInputPolicy::Compatible;
     int ticks = 60; // two virtual seconds: the client's AceAddon layer only
                     // enables an addon on the first EVENT_SECOND_TIMER
     enum class Exercise : std::uint8_t { No, Yes } exercise = Exercise::No;

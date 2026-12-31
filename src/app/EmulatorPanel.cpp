@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <memory>
+#include <optional>
 #include <ranges>
 #include <span>
 #include <string>
@@ -15,6 +16,7 @@
 #include <QComboBox>
 #include <QCursor>
 #include <QDoubleSpinBox>
+#include <QFile>
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -25,6 +27,7 @@
 #include <QPushButton>
 #include <QSaveFile>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QTabWidget>
 #include <QTextDocument>
 #include <QToolBar>
@@ -41,10 +44,15 @@
 #include "emu/addon_runtime.h"
 #include "emu/combat_director.h"
 #include "emu/combat_script.h"
+#include "emu/lua_mode.h"
 #include "emu/lua_vm.h"
 #include "emu/reaction_bus.h"
 #include "emu/reaction_map.h"
 #include "emu/run_report.h"
+#include "emu/spell_input.h"
+#include "emu/widget_binding.h"
+#include "emu/widget_registry.h"
+#include "io/lua_text.h"
 #include "model/widget.h"
 
 namespace aoui::app {
@@ -70,6 +78,45 @@ namespace {
     return {};
 }
 
+[[nodiscard]] QString inputLabel(const emu::DeclaredReaction& reaction) {
+    if (reaction.trigger != emu::ReactionTrigger::Bind)
+        return triggerLabel(reaction.trigger);
+    const auto kind = reaction.delivery == emu::BindDelivery::PushButton
+                          ? EmulatorPanel::tr("button bind")
+                          : triggerLabel(reaction.trigger);
+    return QStringLiteral("%1 · %2 / %3")
+        .arg(kind, QString::fromStdString(reaction.section),
+             QString::fromStdString(reaction.bindName));
+}
+
+[[nodiscard]] QString spellCheckLabel(emu::SpellInputCheck check) {
+    QString source;
+    switch (check.origin) {
+    case emu::SeamOrigin::MouseButton:
+        source = EmulatorPanel::tr("mouse button");
+        break;
+    case emu::SeamOrigin::KeyboardBind:
+        source = EmulatorPanel::tr("key bind");
+        break;
+    case emu::SeamOrigin::PushingBind:
+        source = EmulatorPanel::tr("button bind");
+        break;
+    case emu::SeamOrigin::Other:
+        source = EmulatorPanel::tr("other input");
+        break;
+    }
+    switch (check.decision) {
+    case emu::SpellInputDecision::Allowed:
+        return EmulatorPanel::tr("Spell input (%1) passed the input check.").arg(source);
+    case emu::SpellInputDecision::RequiresMouse:
+        return EmulatorPanel::tr("Spell input (%1) refused. A mouse click is required.")
+            .arg(source);
+    case emu::SpellInputDecision::PvPActivity:
+        return EmulatorPanel::tr("Spell input (%1) refused during a PvP activity.").arg(source);
+    }
+    return {};
+}
+
 // A quarter of real time per click of the spin box: enough to slow an
 // animation down to look at it, or to run a timer-driven addon forward.
 constexpr double kSpeedStep = 0.25;
@@ -79,6 +126,7 @@ constexpr double kSpeedStep = 0.25;
 // The rows' backing data: what the running graph declared, in list order.
 struct EmulatorPanel::Rows {
     std::vector<emu::DeclaredReaction> declared;
+    QLabel* spellCheck = nullptr; // owned by the reactions tab
 };
 
 EmulatorPanel::~EmulatorPanel() = default;
@@ -159,6 +207,41 @@ void EmulatorPanel::buildTransportRow(QVBoxLayout& column) {
     status->addWidget(m_speed);
     column.addLayout(status);
 
+    auto* modes = new QHBoxLayout;
+    modes->addWidget(new QLabel(tr("Lua encoding"), this));
+    m_luaEncoding = new QComboBox(this);
+    m_luaEncoding->setObjectName(QStringLiteral("emuLuaEncoding"));
+    m_luaEncoding->addItem(tr("Automatic"), QStringLiteral("auto"));
+    m_luaEncoding->addItem(QStringLiteral("UTF-8"), QStringLiteral("utf8"));
+    m_luaEncoding->addItem(QStringLiteral("CP1251"), QStringLiteral("cp1251"));
+    m_luaEncoding->setToolTip(
+        tr("Lua strings for this addon on the next run. Script files stay unchanged."));
+    connect(m_luaEncoding, &QComboBox::currentIndexChanged, this, [this] {
+        if (m_session != nullptr)
+            m_session->setLuaEncoding(
+                emu::explicitEncoding(m_luaEncoding->currentData().toString()));
+    });
+    modes->addWidget(m_luaEncoding);
+    m_runtimeMode = new QLabel(this);
+    m_runtimeMode->setObjectName(QStringLiteral("emuRuntimeEncoding"));
+    modes->addWidget(m_runtimeMode);
+    modes->addStretch();
+    modes->addWidget(new QLabel(tr("Spell input"), this));
+    m_spellInput = new QComboBox(this);
+    m_spellInput->setObjectName(QStringLiteral("emuSpellInputPolicy"));
+    m_spellInput->addItem(tr("Compatible"), QStringLiteral("compatible"));
+    m_spellInput->addItem(tr("Strict"), QStringLiteral("strict"));
+    m_spellInput->setToolTip(
+        tr("Strict mode requires mouse input outside PvP. Applies on the next run."));
+    connect(m_spellInput, &QComboBox::currentIndexChanged, this, [this] {
+        if (m_session != nullptr)
+            m_session->setSpellInputPolicy(
+                emu::spellPolicyFromName(m_spellInput->currentData().toString())
+                    .value_or(emu::SpellInputPolicy::Compatible));
+    });
+    modes->addWidget(m_spellInput);
+    column.addLayout(modes);
+
     auto* stock = new QHBoxLayout;
     stock->addWidget(new QLabel(tr("Stock UI"), this));
     auto* source = new QComboBox(this);
@@ -213,6 +296,10 @@ QTabWidget* EmulatorPanel::buildTabsWithReactions(QVBoxLayout& column) {
     auto* reactionsColumn = new QVBoxLayout(reactionsTab);
     reactionsColumn->setContentsMargins(0, 0, 0, 0);
     reactionsColumn->addWidget(m_reactions, 1);
+    m_rows->spellCheck = new QLabel(reactionsTab);
+    m_rows->spellCheck->setWordWrap(true);
+    m_rows->spellCheck->hide();
+    reactionsColumn->addWidget(m_rows->spellCheck);
 
     auto* invokeRow = new QHBoxLayout;
     auto* invoke = new QPushButton(tr("Send Reaction"), this);
@@ -414,6 +501,12 @@ void EmulatorPanel::refreshReport() {
         }
         return head;
     };
+    row(tr("Lua encoding"), tr("%1 (requested %2)")
+                                .arg(emu::encodingName(report.luaMode.effective),
+                                     emu::encodingName(report.luaMode.requested)));
+    row(tr("Spell input"), emu::spellPolicyName(report.spellInputPolicy));
+    if (!report.mixedEncodingFiles.isEmpty())
+        row(tr("Possible mixed encodings"), report.mixedEncodingFiles.join(QStringLiteral(", ")));
     row(tr("Scripts run"), QString::number(report.scriptsRun));
     if (report.scriptsMissing > 0)
         row(tr("Scripts declared but missing"), QString::number(report.scriptsMissing));
@@ -502,8 +595,17 @@ void EmulatorPanel::setSession(EmulatorSession* session) {
     refreshProfile();
     refreshBreakpoints();
     connect(m_session, &EmulatorSession::stateChanged, this, [this] {
-        const auto* run = m_session->inputRuntime();
+        const auto* run = m_session->active() ? m_session->inputRuntime() : nullptr;
         emit stockWindowsAvailable(run != nullptr && run->hasClientHud());
+        refreshRuntimeModes();
+        if (!m_session->active()) {
+            m_report->clear();
+            m_reportSummary->clear();
+        }
+    });
+    connect(m_session, &EmulatorSession::shownMemberChanged, this, [this] {
+        m_report->clear();
+        m_reportSummary->clear();
     });
     connect(m_session, &EmulatorSession::stoppedAt, this, &EmulatorPanel::showStop);
     connect(m_session, &EmulatorSession::resumedRun, this, &EmulatorPanel::clearStop);
@@ -529,9 +631,34 @@ void EmulatorPanel::setSession(EmulatorSession* session) {
 // again after the window has restored what an earlier session left -- which is
 // the only moment the two can disagree, because every other change comes FROM
 // one of these widgets.
+void EmulatorPanel::refreshRuntimeModes() {
+    // Stop is announced before the session releases its last runtime. The
+    // selected peer has its own settings, editable in its own project.
+    const auto* shown = m_session->active() ? m_session->runtime() : nullptr;
+    const bool peer = shown != nullptr && m_session->shownMember() != 0;
+    const auto selected =
+        peer ? shown->journal().header().luaMode.requested : m_session->luaEncoding();
+    const QSignalBlocker encodingGuard(m_luaEncoding);
+    const QSignalBlocker policyGuard(m_spellInput);
+    m_luaEncoding->setEnabled(!peer);
+    m_luaEncoding->setCurrentIndex(m_luaEncoding->findData(emu::encodingName(selected)));
+    m_spellInput->setCurrentIndex(
+        m_spellInput->findData(emu::spellPolicyName(m_session->spellInputPolicy())));
+    if (shown == nullptr || !shown->journal().header().luaMode.effective) {
+        m_runtimeMode->clear();
+        return;
+    }
+    const auto& mode = shown->journal().header().luaMode;
+    const QString label = mode.effective == io::LuaEncoding::Cp1251 ? QStringLiteral("CP1251")
+                                                                    : QStringLiteral("UTF-8");
+    m_runtimeMode->setText(mode.requested ? tr("%1 (manual)").arg(label)
+                                          : tr("%1 (auto)").arg(label));
+}
+
 void EmulatorPanel::refreshSettings() {
     if (m_session == nullptr)
         return;
+    refreshRuntimeModes();
     const bool wasUpdating = m_updatingWorld;
     m_updatingWorld = true; // these are answers, not new choices
     m_speed->setValue(m_session->speed());
@@ -571,7 +698,7 @@ void EmulatorPanel::refreshReactions() {
                                   ? QString::fromStdString(reaction.widget->Name)
                                   : tr("(unnamed)");
         item->setText(0, owner);
-        item->setText(1, triggerLabel(reaction.trigger));
+        item->setText(1, inputLabel(reaction));
         item->setText(2, QString::fromStdString(reaction.name));
         item->setData(0, kReactionIndexRole, static_cast<int>(i));
         // Rows are live only while something can receive them: with no run, or
@@ -598,14 +725,20 @@ void EmulatorPanel::invokeSelectedReaction() {
     const QTreeWidgetItem* const item = m_reactions->currentItem();
     emu::AddonRuntime* const runtime =
         m_session != nullptr && m_session->active() ? m_session->inputRuntime() : nullptr;
-    if (item == nullptr || runtime == nullptr)
+    if (item == nullptr || item->isDisabled() || runtime == nullptr)
         return;
     const int index = item->data(0, kReactionIndexRole).toInt();
     if (index < 0 || std::cmp_greater_equal(index, m_rows->declared.size()))
         return;
-    // `index` was just range-checked against the same list.
-    const emu::DeclaredReaction& reaction =
-        std::span{m_rows->declared}.subspan(static_cast<std::size_t>(index)).front();
+    // A debugger stop inside the handler rebuilds the list on stateChanged.
+    // Keep the command and reaction names alive across that nested event loop.
+    const emu::DeclaredReaction reaction = m_rows->declared.at(static_cast<std::size_t>(index));
+    if (reaction.trigger == emu::ReactionTrigger::Bind) {
+        // The journal needs the command, not the derived button reaction.
+        if (runtime->pressBind(reaction.bindName))
+            emit m_session->advanced(m_session->nowMs());
+        return;
+    }
     // A hover is a pair, so the list holds it rather than sending half of one:
     // the first ask puts the cursor "on" the widget and the tooltip appears,
     // the next takes it off again. Everything else is a single notification.
@@ -615,11 +748,16 @@ void EmulatorPanel::invokeSelectedReaction() {
         return;
     }
     runtime->sendReaction(reaction, emu::ReactionParams{});
+    refreshReactionHolds();
 }
 
 void EmulatorPanel::refreshReactionHolds() {
-    const emu::AddonRuntime* const runtime =
+    emu::AddonRuntime* const runtime =
         m_session != nullptr && m_session->active() ? m_session->runtime() : nullptr;
+    const auto check = runtime != nullptr ? runtime->vm().lastSpellInput() : std::nullopt;
+    if (check)
+        m_rows->spellCheck->setText(spellCheckLabel(*check));
+    m_rows->spellCheck->setVisible(check.has_value());
     for (int i = 0; i < m_reactions->topLevelItemCount(); ++i) {
         QTreeWidgetItem* const item = m_reactions->topLevelItem(i);
         const int index = item->data(0, kReactionIndexRole).toInt();
@@ -628,6 +766,19 @@ void EmulatorPanel::refreshReactionHolds() {
         // `index` was just range-checked against the same list.
         const emu::DeclaredReaction& reaction =
             std::span{m_rows->declared}.subspan(static_cast<std::size_t>(index)).front();
+        if (reaction.delivery == emu::BindDelivery::PushButton && runtime != nullptr &&
+            reaction.widget != nullptr) {
+            const auto& registry = runtime->binding().registry();
+            const auto& widget = *reaction.widget;
+            const std::string name{
+                emu::reactionFor(widget, emu::ReactionTrigger::Click, registry.variantOf(widget))};
+            const bool available =
+                registry.alive(widget) && !name.empty() && runtime->hasReactionHandlers(name);
+            item->setText(2, QString::fromStdString(name));
+            item->setDisabled(!available);
+            item->setToolTip(2, available ? QString() : tr("No active button reaction"));
+            continue;
+        }
         if (reaction.trigger != emu::ReactionTrigger::Pointing)
             continue;
         // Read back from the run rather than remembering here: the cursor can

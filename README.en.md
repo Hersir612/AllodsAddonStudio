@@ -10,9 +10,14 @@ The original is C# / WinForms / MonoGame. This port targets a portable native st
 property inspector from a single set of annotated aggregate structs — replacing C# runtime
 reflection and the `TypeDescriptor` / `PropertyGrid` machinery.
 
-**[Download v0.50.2](https://github.com/Hersir612/AllodsAddonStudio/releases/v0.50.2)** ·
+**[Download v0.51.0](https://github.com/Hersir612/AllodsAddonStudio/releases/v0.51.0)** ·
 Windows x64 (installer, portable ZIP, signed automatic updates) ·
 Linux x64 (tar.gz, glibc 2.44 or later).
+
+**v0.51.0** adds [UTF-8 and CP1251 selection](docs/USER_GUIDE.en.md#lua-encoding-and-spell-input)
+to the emulator and CLI. The console, debugger and `GetString()` use the addon's encoding.
+Use [BindCastProbe](examples/BindCastProbe.md) to compare key binds and clicks.
+This release also improves saving, draft recovery and widget name checks.
 
 **v0.50.2** catches two Lua errors in the emulator. Calling `SetBackgroundColor`
 requires a background layer. Check `HasTexture` before requesting an optional
@@ -194,6 +199,12 @@ cmake --build build -j14   # not a bare -j: one translation unit takes up to ~3 
 QT_QPA_PLATFORM=offscreen AOUI_SELFTEST=1 ./build/aas
 ```
 
+Tab and panel icons require Qt SVG matching the Qt version in the bundle.
+On Arch Linux, install `qt6-svg` for Linux and `mingw-w64-qt6-svg` for the Windows cross-build.
+The deployment scripts bundle the Qt SVG library and the `qsvgicon` and `qsvg` plugins.
+Before signing, `scripts/package-studio.sh` extracts both archives and checks the icons
+in light and dark themes. The Windows check requires `unzip`, `x86_64-w64-mingw32-pkg-config` and Wine.
+
 Checking and previewing WebP images requires the `qwebp` plugin from Qt Image Formats.
 Both `scripts/deploy-*.sh` scripts look in the target Qt installation's `imageformats`
 directory. For a separate build, set `AOUI_QWEBP` to the path to `libqwebp.so` or `qwebp.dll`.
@@ -216,7 +227,7 @@ cmake --build build-win -j12
 
 Prebuilt packages (Windows installer/zip, Linux tar.gz) are attached to every
 [release](https://github.com/Hersir612/AllodsAddonStudio/releases) —
-[latest is **v0.50.2**](https://github.com/Hersir612/AllodsAddonStudio/releases/v0.50.2).
+[latest is **v0.51.0**](https://github.com/Hersir612/AllodsAddonStudio/releases/v0.51.0).
 
 ## Layout
 
@@ -357,7 +368,7 @@ the original (the parity audit is closed).
   both `ipairs` and taking the table's size for the container's), `itemLib.*` in full, two
   stacks of one thing sharing one `ItemId` resource, a swap through `EquipItemByIdToSlot` that
   sends the client's event or refuses out loud with `EVENT_EQUIP_FAILED`, and the two-step
-  talent write (mark, then apply) as the game has it. The **32-addon** corpus runs both with
+  talent write (mark, then apply) as the game has it. The [**43-addon** corpus](tests/oldodin/README.md) runs both with
   and without a raid encounter; its baselines record older addons' calls to removed APIs.
 - **Client 18.0 Lua API coverage.** `python3 scripts/run-api-conformance.py --json` reports checks and open
   questions for each reference card. One check distinguishes implementations from stubs.
@@ -435,7 +446,7 @@ the original (the parity audit is closed).
   furniture (grid, guides, X-Ray, selection outline) is not drawn, the addon's tooltip and the
   cursor it asked for (`common.SetCursor`) are, and editing the run's graph is refused rather
   than recorded as an undo command against an arena that dies at Stop.
-- **The corpus as a gate**: `--write-baseline` records what all thirty-two addons answer, and
+- **The corpus as a gate**: `--write-baseline` records what all 43 addons answer, and
   `--baseline` compares a run against it and names the field that moved. Under that flag the
   exit code answers "did anything change", not "did anything raise".
 - **Profiling a run**: the client gives an addon no profiler, and the emulator owns every entry
@@ -445,7 +456,7 @@ the original (the parity audit is closed).
   tab in the dock and `--profile` on the command line. **Two modes, because there are two honest
   answers:** work in VM ticks -- a function of the inputs, so it can be diffed between versions
   and kept in CI -- and real milliseconds, for which the debug hook is removed entirely (or
-  LuaJIT would never leave its interpreter). The run report does not move: over the whole
+  LuaJIT would never leave its interpreter). The run report does not move: over the earlier
   32-addon corpus it is byte-identical whether or not the run was measured, with one measured
   exception written down in the guide (ModernUI's DnD registration count follows addresses,
   and a profiler moves them).
@@ -495,7 +506,7 @@ the original (the parity audit is closed).
 - The acceptance corpus: the official samples plus four real addons (ModernUI, ModernBossMod,
   ModernScrollingBattleText, ModernDamageMeter). Defects it found were fixed in the addons.
 
-Verified by **145 CTest suites**, headless render screenshots and loading **real addons**
+Verified by **147 CTest suites**, headless render screenshots and loading **real addons**
 (ModernUI, UniverseMeter, Universe, official samples).
 
 ### Headless hooks (testing / screenshots)

@@ -1,0 +1,19 @@
+{
+  "avatar": {"name": "Tester", "player": true, "mana": 100, "maxMana": 100},
+  "spells": [
+    {"sysName": "ProbeLight", "name": "Свет", "enabled": true, "manaCost": 10,
+     "prepareDurationMs": 500, "cooldownMs": 3000, "needsTarget": false},
+    {"sysName": "ProbeSpark", "name": "Искра", "enabled": true, "cooldownMs": 1000}
+  ],
+  "globalCooldownMs": 1200,
+  "bindings": [
+    {"sysName": "mission_usermods", "name": "Пользовательские", "binds": [
+      {"sysName": "usermods_01", "name": "Пользовательский 1", "keys": ["Ctrl+F7"]},
+      {"sysName": "usermods_02", "name": "Пользовательский 2", "keys": ["Ctrl+F8"]},
+      {"sysName": "usermods_03"}, {"sysName": "usermods_04"},
+      {"sysName": "usermods_05"}, {"sysName": "usermods_06"},
+      {"sysName": "usermods_07"}, {"sysName": "usermods_08"},
+      {"sysName": "usermods_09"}, {"sysName": "usermods_10"}
+    ]}
+  ]
+}

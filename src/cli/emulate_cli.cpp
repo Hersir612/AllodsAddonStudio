@@ -1,5 +1,3 @@
-#include "cli/modes.h"
-
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -18,10 +16,10 @@
 #include <QByteArray>
 #include <QFile>
 #include <QFileInfo>
-#include <QSet>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSet>
 #include <QSizeF>
 #include <QString>
 #include <QStringList>
@@ -32,16 +30,18 @@
 #include "base/fs_util.h"
 #include "cli/common.h"
 #include "cli/emulate_run.h"
+#include "cli/modes.h"
 #include "emu/addon_runtime.h"
-#include "emu/class_action_presets.h"
 #include "emu/api_coverage.h"
 #include "emu/api_stubs.h"
+#include "emu/class_action_presets.h"
 #include "emu/combat_script.h"
 #include "emu/corpus_baseline.h"
 #include "emu/debug_report.h"
 #include "emu/debugger.h"
 #include "emu/input_journal.h"
 #include "emu/journal_setup.h"
+#include "emu/lua_mode.h"
 #include "emu/perf_report.h"
 #include "emu/profiler.h"
 #include "emu/run_report.h"
@@ -50,7 +50,6 @@
 #include "emu/world_fixture.h"
 #include "io/archive_extract.h"
 #include "io/client_interface.h"
-#include "io/texture_source.h"
 
 namespace aoui::cli {
 
@@ -90,6 +89,8 @@ constexpr std::array kEmulateFlags{
     FlagSpec{.name = QLatin1StringView("--game-root"), .value = FlagValue::Required},
     FlagSpec{.name = QLatin1StringView("--screen"), .value = FlagValue::Required},
     FlagSpec{.name = QLatin1StringView("--stock"), .value = FlagValue::Required},
+    FlagSpec{.name = QLatin1StringView("--lua-encoding"), .value = FlagValue::Required},
+    FlagSpec{.name = QLatin1StringView("--spell-input-policy"), .value = FlagValue::Required},
     FlagSpec{.name = QLatin1StringView("--stock-ui"), .value = FlagValue::Required},
     FlagSpec{.name = QLatin1StringView("--exercise")},
     FlagSpec{.name = QLatin1StringView("--check-layout")},
@@ -132,6 +133,7 @@ constexpr std::string_view kEmulateUsage =
     "and is resized to it)\n"
     "        [--stock off|lenient|strict]  (how strictly the client's own interface "
     "is held to the map of it)\n"
+    "        [--lua-encoding auto|utf8|cp1251] [--spell-input-policy compatible|strict]\n"
     "        [--stock-ui auto|client|map]  (load the installed client UI or use its widget map)\n"
     "        [--record <journal>] [--replay <journal>]\n"
     "        [--profile [count|time]] [--profile-out <file.json>] "
@@ -172,6 +174,8 @@ namespace {
         return false;
     }
     const QSet<QString> allowed{QStringLiteral("--failure-screenshot"),
+                                QStringLiteral("--lua-encoding"),
+                                QStringLiteral("--spell-input-policy"),
                                 QStringLiteral("--config-in"),
                                 QStringLiteral("--config-out"),
                                 QStringLiteral("--previous-addon"),
@@ -232,6 +236,33 @@ namespace {
 // groups are called -- which is the order a line with two mistakes is answered
 // in. Like readBreakpoints, each returns an exit code only when the line is bad
 // input; nullopt means it was read.
+
+[[nodiscard]] std::optional<int> readRuntimeModes(const QStringList& args,
+                                                  EmulateSettings& settings, QTextStream& out) {
+    const auto encodingFlag = QStringLiteral("--lua-encoding");
+    const auto policyFlag = QStringLiteral("--spell-input-policy");
+    if (args.count(encodingFlag) > 1 || args.count(policyFlag) > 1) {
+        out << "specify each Lua encoding and spell input policy only once\n";
+        return kBadInputExit;
+    }
+    if (args.contains(encodingFlag)) {
+        const auto value = option(args, encodingFlag);
+        settings.luaMode.requested = emu::explicitEncoding(value);
+        if (!settings.luaMode.requested && value != u"auto") {
+            out << "--lua-encoding wants auto, utf8 or cp1251\n";
+            return kBadInputExit;
+        }
+    }
+    if (args.contains(policyFlag)) {
+        const auto policy = emu::spellPolicyFromName(option(args, policyFlag));
+        if (!policy) {
+            out << "--spell-input-policy wants compatible or strict\n";
+            return kBadInputExit;
+        }
+        settings.spellInputPolicy = *policy;
+    }
+    return std::nullopt;
+}
 
 // Where the run happens and how it is reported: --common, --fixture,
 // --scenario, --ticks, --stock, --exercise, --record, --screen, --json.
@@ -432,6 +463,17 @@ namespace {
         settings.commonScriptsDir = setup.commonScriptsDir;
         settings.world = std::move(setup.world);
         settings.fixtureJson = setup.fixtureJson;
+        if (setup.luaMode.effective) {
+            if ((settings.luaMode.requested &&
+                 settings.luaMode.requested != setup.luaMode.effective) ||
+                (args.contains(QStringLiteral("--spell-input-policy")) &&
+                 settings.spellInputPolicy != setup.spellInputPolicy)) {
+                out << "Lua encoding or spell input policy conflicts with the journal\n";
+                return kBadInputExit;
+            }
+            settings.luaMode = setup.luaMode;
+            settings.spellInputPolicy = setup.spellInputPolicy;
+        }
         settings.stockUi = setup.stockUi;
         settings.expectedStockUi = setup.expectedStockUi;
         settings.startScreen =
@@ -832,6 +874,8 @@ int emulateAddonCli(const QStringList& args) {
     EmulateSettings settings;
     if (!readTestFlags(args, settings, out))
         return 2;
+    if (const std::optional<int> bad = readRuntimeModes(args, settings, out))
+        return *bad;
     if (const std::optional<int> bad = readWorldFlags(args, settings, out))
         return *bad;
     if (const std::optional<int> bad = readReplayFlag(args, settings, out))

@@ -28,6 +28,7 @@ public:
     // Sync the controls from `w` (null disables the bar). Also used to refresh
     // after an external change so the inherited-value tints stay correct.
     void setWidget(model::Widget* w);
+    void refresh() { setWidget(m_widget); }
 
 signals:
     // The user edited a field: `before` is the widget's placement prior to this
@@ -36,21 +37,18 @@ signals:
                             model::WidgetPlacementXY after);
 
 private:
-    void commit(); // read the controls into `after` and emit placementCommitted
-
     model::Widget* m_widget = nullptr; // the widget the toolbar edits
     bool m_syncing = false;            // guard while populating from a widget
 
-    QComboBox* m_alignX = nullptr;
-    QComboBox* m_alignY = nullptr;
-    QComboBox* m_sizingX = nullptr; // WidgetSizing (Default / Children / Internal)
-    QComboBox* m_sizingY = nullptr;
-    QDoubleSpinBox* m_posX = nullptr;
-    QDoubleSpinBox* m_sizeX = nullptr;
-    QDoubleSpinBox* m_highX = nullptr;
-    QDoubleSpinBox* m_posY = nullptr;
-    QDoubleSpinBox* m_sizeY = nullptr;
-    QDoubleSpinBox* m_highY = nullptr;
+    struct Controls {
+        QComboBox* align = nullptr;
+        QComboBox* sizing = nullptr;
+        QDoubleSpinBox* pos = nullptr;
+        QDoubleSpinBox* size = nullptr;
+        QDoubleSpinBox* high = nullptr;
+    };
+    Controls m_x;
+    Controls m_y;
 };
 
 } // namespace aoui::app

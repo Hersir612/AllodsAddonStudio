@@ -233,6 +233,57 @@
             "widgetsWritten": 0
         },
         {
+            "addon": "AstralTargeter",
+            "dndRegistrations": 2,
+            "exercise": {
+                "declared": 224,
+                "delivered": 95,
+                "errors": 0,
+                "inert": 129,
+                "inertNames": [
+                    "executeRightClick",
+                    "OnConfigTargeterChange",
+                    "OnPointing",
+                    "OnWheelUp",
+                    "OnWheelDown",
+                    "DropDownBtnOnPointing"
+                ],
+                "offScreen": 222,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 1,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+                {
+                    "chunk": "Scripts/SpellCondition.lua",
+                    "count": 1,
+                    "line": 0,
+                    "message": "script not found on disk"
+                }
+            ],
+            "path": "<corpus>/AstralTargeter/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scriptsMissing": 1,
+            "scriptsRun": 17,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+                "EVENT_UNIT_HEALTH_CHANGED"
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 20,
+            "virtualMs": 11352,
+            "widgetsInGraph": 2623,
+            "widgetsShown": 2,
+            "widgetsWritten": 12
+        },
+        {
             "addon": "AucSwipe",
             "dndRegistrations": 2,
             "exercise": {
@@ -330,6 +381,56 @@
             "widgetsInGraph": 130,
             "widgetsShown": 2,
             "widgetsWritten": 23
+        },
+        {
+            "addon": "BuffEncyclopedia",
+            "dndRegistrations": 2,
+            "exercise": {
+                "declared": 27,
+                "delivered": 0,
+                "errors": 0,
+                "inert": 27,
+                "inertNames": [
+                    "PanelWndClick",
+                    "EditLineEsc",
+                    "EditLineChanged",
+                    "execute",
+                    "executeRightClick",
+                    "CheckBoxChangedOn"
+                ],
+                "offScreen": 25,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 1,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+                {
+                    "chunk": "<corpus>/BuffEncyclopedia/Scripts/mainscript.luac",
+                    "count": 1,
+                    "line": 0,
+                    "message": "attempt to index field 'producer' (a nil value)"
+                }
+            ],
+            "path": "<corpus>/BuffEncyclopedia/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 1,
+            "scriptsMissing": 0,
+            "scriptsRun": 12,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 1,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 42,
+            "virtualMs": 4851,
+            "widgetsInGraph": 32,
+            "widgetsShown": 2,
+            "widgetsWritten": 22
         },
         {
             "addon": "Build Manager Ex",
@@ -652,6 +753,123 @@
             "widgetsWritten": 11
         },
         {
+            "addon": "EffectSwitchBG",
+            "dndRegistrations": 2,
+            "exercise": {
+                "declared": 2,
+                "delivered": 1,
+                "errors": 0,
+                "inert": 1,
+                "inertNames": [
+                    "executeRightClick"
+                ],
+                "offScreen": 0,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/EffectSwitchBG/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scriptsMissing": 0,
+            "scriptsRun": 8,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 61,
+            "virtualMs": 4026,
+            "widgetsInGraph": 54,
+            "widgetsShown": 44,
+            "widgetsWritten": 36
+        },
+        {
+            "addon": "EquipInBagPercents",
+            "dndRegistrations": 0,
+            "exercise": {
+                "declared": 0,
+                "delivered": 0,
+                "errors": 0,
+                "inert": 0,
+                "inertNames": [
+                ],
+                "offScreen": 0,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/EquipInBagPercents/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scriptsMissing": 0,
+            "scriptsRun": 3,
+            "standIns": [
+            ],
+            "stockForms": [
+                "ContextBag",
+                "ContextDepositeBox"
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 0,
+            "virtualMs": 3960,
+            "widgetsInGraph": 2,
+            "widgetsShown": 1,
+            "widgetsWritten": 0
+        },
+        {
+            "addon": "FPSIncrease",
+            "dndRegistrations": 1,
+            "exercise": {
+                "declared": 2,
+                "delivered": 2,
+                "errors": 0,
+                "inert": 0,
+                "inertNames": [
+                ],
+                "offScreen": 0,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/FpsIncrease/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scriptsMissing": 0,
+            "scriptsRun": 9,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 2,
+            "virtualMs": 4026,
+            "widgetsInGraph": 12,
+            "widgetsShown": 6,
+            "widgetsWritten": 1
+        },
+        {
             "addon": "Healer",
             "dndRegistrations": 10,
             "exercise": {
@@ -786,6 +1004,82 @@
             "widgetsWritten": 0
         },
         {
+            "addon": "InspectEquipRating2",
+            "dndRegistrations": 1,
+            "exercise": {
+                "declared": 0,
+                "delivered": 0,
+                "errors": 0,
+                "inert": 0,
+                "inertNames": [
+                ],
+                "offScreen": 0,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/InspectEquipRating2/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scriptsMissing": 0,
+            "scriptsRun": 5,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 2,
+            "virtualMs": 3960,
+            "widgetsInGraph": 5,
+            "widgetsShown": 0,
+            "widgetsWritten": 1
+        },
+        {
+            "addon": "InspectEquipRating3",
+            "dndRegistrations": 1,
+            "exercise": {
+                "declared": 0,
+                "delivered": 0,
+                "errors": 0,
+                "inert": 0,
+                "inertNames": [
+                ],
+                "offScreen": 0,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/InspectEquipRating3/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scriptsMissing": 0,
+            "scriptsRun": 5,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 5,
+            "virtualMs": 3960,
+            "widgetsInGraph": 7,
+            "widgetsShown": 0,
+            "widgetsWritten": 4
+        },
+        {
             "addon": "InspectWidgets",
             "dndRegistrations": 0,
             "exercise": {
@@ -906,6 +1200,45 @@
             "widgetsInGraph": 2,
             "widgetsShown": 0,
             "widgetsWritten": 1
+        },
+        {
+            "addon": "MBRStatHelper",
+            "dndRegistrations": 2,
+            "exercise": {
+                "declared": 2,
+                "delivered": 1,
+                "errors": 0,
+                "inert": 1,
+                "inertNames": [
+                    "executeRightClick"
+                ],
+                "offScreen": 0,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/MBRStatHelper/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scriptsMissing": 0,
+            "scriptsRun": 7,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 33,
+            "virtualMs": 4026,
+            "widgetsInGraph": 26,
+            "widgetsShown": 26,
+            "widgetsWritten": 23
         },
         {
             "addon": "ModernBossMod",
@@ -1455,7 +1788,7 @@
             ],
             "loadErrors": [
             ],
-            "path": "<corpus>/StatManager/Mods/Addons/StatManager/AddonDesc.(UIAddon).xdb",
+            "path": "<corpus>/StatManager/AddonDesc.(UIAddon).xdb",
             "personalClaims": 0,
             "scriptsMissing": 0,
             "scriptsRun": 6,
@@ -1473,6 +1806,45 @@
             "widgetsInGraph": 2,
             "widgetsShown": 2,
             "widgetsWritten": 1
+        },
+        {
+            "addon": "TargetHighlighter",
+            "dndRegistrations": 2,
+            "exercise": {
+                "declared": 2,
+                "delivered": 1,
+                "errors": 0,
+                "inert": 1,
+                "inertNames": [
+                    "executeRightClick"
+                ],
+                "offScreen": 0,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/TargetHighlighter/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scriptsMissing": 0,
+            "scriptsRun": 9,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 31,
+            "virtualMs": 4026,
+            "widgetsInGraph": 57,
+            "widgetsShown": 55,
+            "widgetsWritten": 25
         },
         {
             "addon": "TargetMountHP",
@@ -1520,12 +1892,51 @@
             "widgetsWritten": 0
         },
         {
+            "addon": "TargetShipInfo",
+            "dndRegistrations": 2,
+            "exercise": {
+                "declared": 17,
+                "delivered": 15,
+                "errors": 0,
+                "inert": 2,
+                "inertNames": [
+                    "executeRightClick"
+                ],
+                "offScreen": 12,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/TargetShipInfo/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scriptsMissing": 0,
+            "scriptsRun": 9,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 6,
+            "virtualMs": 4521,
+            "widgetsInGraph": 108,
+            "widgetsShown": 5,
+            "widgetsWritten": 4
+        },
+        {
             "addon": "Universe",
             "dndRegistrations": 57,
             "exercise": {
                 "declared": 282,
                 "delivered": 71,
-                "errors": 2,
+                "errors": 0,
                 "inert": 25,
                 "inertNames": [
                     "OnPointing",
@@ -1538,20 +1949,8 @@
                 "offScreenErrors": 0,
                 "skipped": 186
             },
-            "exitCode": 1,
+            "exitCode": 0,
             "handlerErrors": [
-                {
-                    "chunk": "<corpus>/Universe/Scripts/Forms/TargeterSettings.luac",
-                    "count": 1,
-                    "line": 0,
-                    "message": "attempt to index a nil value"
-                },
-                {
-                    "chunk": "<corpus>/Universe/Scripts/Forms/GUIPanels.luac",
-                    "count": 1,
-                    "line": 0,
-                    "message": "attempt to call method 'SetMultiline' (a nil value)"
-                }
             ],
             "loadErrors": [
             ],
@@ -1571,30 +1970,68 @@
             ],
             "texturesWithoutPicture": 4,
             "undocumentedEvents": [
-                "EVENT_UNIT_MANA_PERCENTAGE_CHANGED"
             ],
             "unimplemented": [
             ],
-            "valuesWritten": 4349,
+            "valuesWritten": 4432,
             "virtualMs": 7128,
             "widgetsInGraph": 6686,
             "widgetsShown": 590,
-            "widgetsWritten": 4207
+            "widgetsWritten": 4254
+        },
+        {
+            "addon": "UniverseHighlighter",
+            "dndRegistrations": 4,
+            "exercise": {
+                "declared": 25,
+                "delivered": 15,
+                "errors": 0,
+                "inert": 10,
+                "inertNames": [
+                    "executeRightClick"
+                ],
+                "offScreen": 16,
+                "offScreenErrors": 0,
+                "skipped": 0
+            },
+            "exitCode": 0,
+            "handlerErrors": [
+            ],
+            "loadErrors": [
+            ],
+            "path": "<corpus>/UniverseHighlighter/AddonDesc.(UIAddon).xdb",
+            "personalClaims": 0,
+            "scriptsMissing": 0,
+            "scriptsRun": 14,
+            "standIns": [
+            ],
+            "stockForms": [
+            ],
+            "texturesWithoutPicture": 0,
+            "undocumentedEvents": [
+            ],
+            "unimplemented": [
+            ],
+            "valuesWritten": 63,
+            "virtualMs": 4785,
+            "widgetsInGraph": 74,
+            "widgetsShown": 37,
+            "widgetsWritten": 40
         },
         {
             "addon": "UniverseMeter",
             "dndRegistrations": 3,
             "exercise": {
-                "declared": 116,
-                "delivered": 86,
+                "declared": 348,
+                "delivered": 128,
                 "errors": 6,
                 "inert": 30,
                 "inertNames": [
                     "PlayerPanelOnPointing"
                 ],
-                "offScreen": 110,
+                "offScreen": 152,
                 "offScreenErrors": 6,
-                "skipped": 0
+                "skipped": 190
             },
             "exitCode": 1,
             "handlerErrors": [
@@ -1608,7 +2045,7 @@
             "loadErrors": [
             ],
             "path": "<corpus>/UniverseMeter/AddonDesc.(UIAddon).xdb",
-            "personalClaims": 25,
+            "personalClaims": 29,
             "scriptsMissing": 0,
             "scriptsRun": 20,
             "standIns": [
@@ -1617,15 +2054,14 @@
             ],
             "texturesWithoutPicture": 4,
             "undocumentedEvents": [
-                "EVENT_HEALING_RECEIVED"
             ],
             "unimplemented": [
             ],
-            "valuesWritten": 128,
-            "virtualMs": 7788,
-            "widgetsInGraph": 1204,
+            "valuesWritten": 175,
+            "virtualMs": 9174,
+            "widgetsInGraph": 1232,
             "widgetsShown": 37,
-            "widgetsWritten": 117
+            "widgetsWritten": 164
         }
     ]
 }

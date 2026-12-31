@@ -169,6 +169,8 @@ public:
     bool setData(const QModelIndex& index, const QVariant& value, int role) override;
 
 private:
+    [[nodiscard]] bool editableObject() const;
+    [[nodiscard]] bool editableCollection() const;
     [[nodiscard]] PropertyNode* nodeFor(const QModelIndex& index) const;
     // switchObject + retargeted() — the command path onto another object.
     void retargetTo(model::XdbObject* object);

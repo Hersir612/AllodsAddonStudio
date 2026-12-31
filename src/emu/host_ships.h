@@ -1,8 +1,13 @@
 #pragma once
 
+struct lua_State;
+
 namespace aoui::emu {
 
 class LuaVm;
+struct FixtureShip;
+
+[[nodiscard]] const FixtureShip* shipAt(lua_State* L, int at);
 
 // hangar.* / transport.* / device.* / astral.* -- four views of one ship.
 //

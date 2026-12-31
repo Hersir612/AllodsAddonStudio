@@ -25,6 +25,7 @@
 #include <QVBoxLayout>
 
 #include "app/TreeIcons.h"
+#include "base/fs_util.h"
 #include "model/ref.h"
 #include "model/widget.h"
 #include "model/xdb_object.h"
@@ -55,6 +56,10 @@ namespace {
 QString typeName(const model::XdbObject& obj) {
     const auto sv = obj.xdbType();
     return QString::fromUtf8(sv.data(), static_cast<qsizetype>(sv.size()));
+}
+
+[[nodiscard]] QString widgetName(const model::Widget& widget) {
+    return widget.Name.empty() ? typeName(widget) : QString::fromStdString(widget.Name);
 }
 
 // Does this object derive from a prototype (has a Prototype link)?
@@ -199,6 +204,7 @@ void ObjectTreePanel::rebuild(model::XdbObject* root) {
     m_itemObjects.clear();
     m_objectItems.clear();
     m_parentOf.clear();
+    m_flagSuffixes.clear();
     m_typesPresent.clear();
     m_tree->clear();
     if (root == nullptr) {
@@ -260,17 +266,34 @@ void ObjectTreePanel::rebuild(model::XdbObject* root) {
         if (const auto* widget = dynamic_cast<model::Widget*>(obj)) {
             // Effective children: own + sub-objects + inherited-from-prototype,
             // in Priority order (mirrors the C# Item tree).
-            for (const render::EffectiveChild& ch : render::effectiveChildren(*widget)) {
+            const auto children = render::effectiveChildren(*widget);
+            QHash<QString, int> counts;
+            for (const auto& child : children)
+                ++counts[widgetName(*child.widget)];
+            int position = 0;
+            for (const render::EffectiveChild& ch : children) {
+                ++position;
                 // const_cast: the resolver is const-in, but these children belong
                 // to the mutable graph rooted at root; the tree stores/edits
                 // them as non-const. Safe -- the objects are not actually const
                 // (см. docs/guideline-exceptions.md#5).
                 // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
                 auto* cw = const_cast<model::Widget*>(ch.widget);
-                if (!m_parentOf.contains(cw))
+                const QString name = widgetName(*cw);
+                if (!m_parentOf.contains(cw)) {
                     m_parentOf.insert(cw, obj);
-                const QString name =
-                    cw->Name.empty() ? typeName(*cw) : QString::fromStdString(cw->Name);
+                    // Keep the familiar name paths for unique siblings. For
+                    // collisions use the XDB path so a reorder keeps the flag.
+                    if (counts.value(name) > 1) {
+                        const auto relative = cw->fullPath().lexically_relative(widget->directory);
+                        const QString id =
+                            cw->file.empty()
+                                ? QString::number(position)
+                                : io::toQString(relative.empty() ? cw->fullPath() : relative);
+                        m_flagSuffixes.insert(
+                            cw, u'#' + QString::fromLatin1(id.toUtf8().toPercentEncoding()));
+                    }
+                }
                 self(item, cw, name, ch.direct, ch.prototypeChild);
             }
             // Non-widget object refs (layers, masks, sounds): kept as inspectable
@@ -333,15 +356,12 @@ void ObjectTreePanel::select(model::XdbObject* obj) {
     m_tree->scrollToItem(item);
 }
 
-// NB: siblings sharing one Name (the validator flags those) also share one
-// flag key — a persisted eye/padlock then applies to both after a reload.
-// Positional suffixes would break across reorders, so the collision stands.
 QString ObjectTreePanel::flagPath(model::XdbObject* obj) const {
     QStringList parts;
-    for (const model::XdbObject* cur = obj; cur != nullptr; cur = m_parentOf.value(cur, nullptr)) {
+    for (const model::XdbObject* cur = obj; cur != nullptr && parts.size() <= m_parentOf.size();
+         cur = m_parentOf.value(cur, nullptr)) {
         const auto* w = dynamic_cast<const model::Widget*>(cur);
-        parts.prepend(w != nullptr && !w->Name.empty() ? QString::fromStdString(w->Name)
-                                                       : typeName(*cur));
+        parts.prepend(w != nullptr ? widgetName(*w) + m_flagSuffixes.value(cur) : typeName(*cur));
     }
     return parts.join(u'/');
 }
@@ -387,9 +407,11 @@ void ObjectTreePanel::applyFlagIcons(QTreeWidgetItem* item, model::XdbObject* ob
     item->setToolTip(kEyeColumn,
                      hidden ? tr("Hidden on the canvas (editor only) — click to show")
                             : tr("Click to hide on the canvas (editor only)"));
-    item->setToolTip(kLockColumn,
-                     locked ? tr("Locked on the canvas — click to unlock")
-                            : tr("Click to lock on the canvas (not selectable there)"));
+    item->setToolTip(
+        kLockColumn,
+        locked ? tr("Locked on the canvas, including resize and arrow keys — click to unlock")
+               : tr("Lock selection, movement and resizing on the canvas for this widget and its "
+                    "children"));
 }
 
 QSet<const model::Widget*> ObjectTreePanel::hiddenWidgets() const {

@@ -422,7 +422,8 @@ DiffTextDialog::DiffTextDialog(const QString& title, const QString& unified, QWi
     box->addWidget(buttons);
 }
 
-UnsavedDialog::UnsavedDialog(const std::vector<Item>& items, QWidget* parent)
+UnsavedDialog::UnsavedDialog(const std::vector<Item>& items, QWidget* parent,
+                             Destination destination)
     : QDialog(parent), m_tree(new QTreeWidget(this)), m_items(items) {
     setWindowTitle(tr("Unsaved changes"));
     constexpr int kWidth = 560;
@@ -437,7 +438,11 @@ UnsavedDialog::UnsavedDialog(const std::vector<Item>& items, QWidget* parent)
         auto* row = new QTreeWidgetItem(m_tree);
         row->setText(0, item.title);
         row->setText(1, item.detail);
+        row->setToolTip(0, item.title);
+        row->setToolTip(1, item.detail);
         row->setCheckState(0, Qt::Checked);
+        if (destination == Destination::PermanentCopy)
+            row->setFlags(row->flags() & ~Qt::ItemIsUserCheckable);
         row->setData(0, Qt::UserRole, item.id);
         if (item.diff.isEmpty())
             continue;
@@ -448,11 +453,19 @@ UnsavedDialog::UnsavedDialog(const std::vector<Item>& items, QWidget* parent)
                 [this, title, text] { DiffTextDialog(title, text, this).exec(); });
         m_tree->setItemWidget(row, 2, diff);
     }
+    auto* const header = m_tree->header();
+    header->setStretchLastSection(false);
+    header->setSectionResizeMode(1, QHeaderView::Stretch);
+    header->setSectionResizeMode(2, QHeaderView::ResizeToContents);
     m_tree->resizeColumnToContents(0);
+    m_tree->setColumnWidth(0, std::min(kWidth / 2, m_tree->columnWidth(0)));
 
     auto* buttons = new QDialogButtonBox(
         QDialogButtonBox::Save | QDialogButtonBox::Discard | QDialogButtonBox::Cancel, this);
-    buttons->button(QDialogButtonBox::Save)->setText(tr("Save Checked"));
+    auto* const save = buttons->button(QDialogButtonBox::Save);
+    save->setText(destination == Destination::PermanentCopy ? tr("Save As…") : tr("Save Checked"));
+    connect(m_tree, &QTreeWidget::itemChanged, this,
+            [this, save] { save->setEnabled(!checkedIds().isEmpty()); });
     buttons->button(QDialogButtonBox::Discard)->setText(tr("Discard All"));
     connect(buttons, &QDialogButtonBox::accepted, this, [this] {
         m_answer = Answer::Save;
@@ -468,7 +481,13 @@ UnsavedDialog::UnsavedDialog(const std::vector<Item>& items, QWidget* parent)
     });
 
     auto* box = new QVBoxLayout(this);
-    box->addWidget(new QLabel(tr("These changes are not written yet:"), this));
+    auto* const prompt = new QLabel(destination == Destination::PermanentCopy
+                                        ? tr("This archive is open in a temporary folder. Save a "
+                                             "permanent copy to keep all changes.")
+                                        : tr("These changes are not written yet:"),
+                                    this);
+    prompt->setWordWrap(true);
+    box->addWidget(prompt);
     box->addWidget(m_tree, 1);
     box->addWidget(buttons);
 }

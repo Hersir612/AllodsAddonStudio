@@ -142,6 +142,13 @@ void TestInspector::aReadOnlyModelRefusesEveryEdit() {
     QVERIFY(!(m.flags(again) & Qt::ItemIsEditable));
     QVERIFY(!m.setData(again, QStringLiteral("Cancel"), Qt::EditRole));
     QCOMPARE(QString::fromStdString(btn.Name), QStringLiteral("OK"));
+    // Collection context actions bypass setData. They must not leave
+    // commands referring to storage owned by the temporary run either.
+    const QModelIndex children = groupIndex(m, {}, QStringLiteral("Children"));
+    QVERIFY(children.isValid());
+    QVERIFY(!m.canAddItem(children));
+    m.addVectorItem(children);
+    QVERIFY(btn.Children.empty());
     QCOMPARE(m.undoStack()->count(), 0); // and nothing was recorded to undo
 
     // ...and it comes back, because Stop hands the document's own graph back.
@@ -641,6 +648,7 @@ void TestInspector::multiSelectionLeavesRefsAndVectorsAlone() {
     // The plain scalar stays editable; the collection stops being so.
     QVERIFY(m.flags(valueIndex(m, {}, QStringLiteral("Name"))) & Qt::ItemIsEditable);
     QVERIFY(!(m.flags(valueIndex(m, {}, QStringLiteral("Children"))) & Qt::ItemIsEditable));
+    QVERIFY(!m.canAddItem(groupIndex(m, {}, QStringLiteral("Children"))));
 }
 
 } // namespace

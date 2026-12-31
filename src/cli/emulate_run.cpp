@@ -14,6 +14,7 @@
 #include <utility>
 #include <vector>
 
+#include <QByteArrayView>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -43,6 +44,7 @@
 #include "emu/host_common.h"
 #include "emu/input_journal.h"
 #include "emu/load_report.h"
+#include "emu/lua_mode.h"
 #include "emu/lua_vm.h"
 #include "emu/perf_report.h"
 #include "emu/profiler.h"
@@ -122,6 +124,10 @@ private:
             std::string typed;
             if (!std::getline(std::cin, typed))
                 return aoui::emu::DebugCommand::Continue; // input ended: let it run
+            if (!QByteArrayView(typed).isValidUtf8()) {
+                *out_ << "  Invalid UTF-8 in debugger command\n";
+                continue;
+            }
             const QString line = QString::fromStdString(typed).trimmed();
             if (line == QLatin1String("c") || line == QLatin1String("continue"))
                 return aoui::emu::DebugCommand::Continue;
@@ -259,6 +265,8 @@ void printScriptError(QTextStream& out, EmulateSettings::Output output, const ch
         options.screenWidth = static_cast<float>(settings.startScreen->width());
         options.screenHeight = static_cast<float>(settings.startScreen->height());
     }
+    options.luaMode = settings.luaMode;
+    options.spellInputPolicy = settings.spellInputPolicy;
     options.stockPolicy = settings.stockPolicy;
     options.stockUi = settings.stockUi;
     options.expectedStockUi = settings.expectedStockUi;
@@ -497,8 +505,18 @@ void writeJournal(const aoui::emu::AddonRuntime& runtime, const EmulateSettings&
 }
 
 // What a person watching the run is told when it ends.
+void printLuaMode(QTextStream& out, const emu::RunReport& report) {
+    out << report.addon << ": Lua " << emu::encodingName(report.luaMode.effective) << " (requested "
+        << emu::encodingName(report.luaMode.requested) << "), spell input "
+        << emu::spellPolicyName(report.spellInputPolicy) << "\n";
+    if (!report.mixedEncodingFiles.isEmpty())
+        out << "warning: possible mixed Lua source encodings: "
+            << report.mixedEncodingFiles.join(QStringLiteral(", ")) << "\n";
+}
+
 void printHumanSummary(QTextStream& out, const aoui::emu::RunReport& report,
                        const aoui::emu::AddonRuntime::ExerciseReport& exercised) {
+    printLuaMode(out, report);
     if (report.exercised) {
         out << "exercised " << exercised.declared
             << " declared reaction(s): " << exercised.delivered << " delivered, " << exercised.inert
@@ -846,6 +864,8 @@ std::optional<RunOutcome> emulateOne(const fs::path& rootFile, const EmulateSett
     options.world = settings.world;
     options.commonScriptsDir = settings.commonScriptsDir;
     options.fixtureJson = settings.fixtureJson;
+    options.luaMode = settings.luaMode;
+    options.spellInputPolicy = settings.spellInputPolicy;
     options.stockPolicy = settings.stockPolicy;
     options.stockUi = settings.stockUi;
     options.expectedStockUi = settings.expectedStockUi;
@@ -948,6 +968,8 @@ std::optional<RunOutcome> emulateOne(const fs::path& rootFile, const EmulateSett
             out << member.name << " failed (" << report.scriptsMissing << " missing scripts, "
                 << report.loadErrors.size() << " load errors, " << report.handlerErrors.size()
                 << " handler errors)\n";
+        if (settings.output == EmulateSettings::Output::Human)
+            printLuaMode(out, report);
         auto json = report.toJson();
         json.insert(QStringLiteral("exitCode"), status);
         reports.append(json);

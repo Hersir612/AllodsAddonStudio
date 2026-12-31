@@ -380,7 +380,7 @@ void TestEmuDnd::outsideMotionAndDropHaveNoTargetAndReplay() {
     QCOMPARE(logOf(*recorded), expected);
 
     const QByteArray text = recorded->journal().toText();
-    QVERIFY(text.startsWith("# aoui-emu-journal 3\n"));
+    QVERIFY(text.startsWith("# aoui-emu-journal 4\n"));
     QVERIFY(text.contains(" cursor 420 130 1 " + QByteArray::number(heldModifiers) + '\n'));
     QVERIFY(text.contains(" cursor-off 1\n"));
     QVERIFY(text.contains(" cursor 420 130\n"));

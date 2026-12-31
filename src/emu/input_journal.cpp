@@ -17,6 +17,9 @@
 #include <QStringList>
 
 #include "emu/combat_script.h"
+#include "emu/lua_mode.h"
+#include "io/cp1251.h"
+#include "io/lua_text.h"
 #include "reflect/enum_count.h"
 
 namespace aoui::emu {
@@ -146,6 +149,8 @@ static_assert(reflect::namesCoverEnum<InputEntry::Verb>(kVerbNames));
 
 // Version 2 added scenarios. Version 3 identifies pointer input and scenario
 // steps that older readers would lose.
+// Version 4 fixes the Lua byte encoding and input policy for reproducible replay.
+constexpr const char* kMagicV4 = "# aoui-emu-journal 4";
 constexpr const char* kMagicV3 = "# aoui-emu-journal 3";
 constexpr const char* kMagicV2 = "# aoui-emu-journal 2";
 constexpr const char* kMagicV1 = "# aoui-emu-journal 1";
@@ -165,7 +170,16 @@ QByteArray InputJournal::toText() const {
                           usesPrimaryTargets(header_.fixtureJson) ||
                           std::ranges::any_of(entries_, needsVersion3);
     QString out;
-    out += QString::fromUtf8(extended ? kMagicV3 : kMagicV2) + u'\n';
+    if (header_.luaMode.effective) {
+        out += QString::fromUtf8(kMagicV4) + u'\n';
+        out += QStringLiteral("lua-encoding %1 %2\n")
+                   .arg(encodingName(header_.luaMode.requested),
+                        encodingName(header_.luaMode.effective));
+        out += QStringLiteral("spell-input-policy %1\n")
+                   .arg(spellPolicyName(header_.spellInputPolicy));
+    } else {
+        out += QString::fromUtf8(extended ? kMagicV3 : kMagicV2) + u'\n';
+    }
     out += QStringLiteral("screen") +
            coordinates(static_cast<double>(header_.screenWidth),
                        static_cast<double>(header_.screenHeight)) +
@@ -245,16 +259,21 @@ QByteArray InputJournal::toText() const {
 }
 
 std::expected<InputJournal, QString> InputJournal::fromText(const QByteArray& text) {
-    const QString all = QString::fromUtf8(text);
+    if (!text.isValidUtf8())
+        return std::unexpected(QStringLiteral("journal contains invalid UTF-8"));
+    QString all = QString::fromUtf8(text);
+    all.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
     const QStringList lines = all.split(u'\n');
     const QString magic = lines.value(0).trimmed();
-    const bool version3 = magic == QLatin1StringView(kMagicV3);
+    const bool version4 = magic == QLatin1StringView(kMagicV4);
+    const bool version3 = version4 || magic == QLatin1StringView(kMagicV3);
     if (magic != QLatin1StringView(kMagicV1) && magic != QLatin1StringView(kMagicV2) &&
         !version3)
         return std::unexpected(QStringLiteral("not an emulator journal (bad first line)"));
 
     InputJournal journal;
     Header header;
+    bool policySeen = false;
     for (qsizetype lineNumber = 1; lineNumber < lines.size(); ++lineNumber) {
         const QString& line = lines.at(lineNumber);
         if (line.trimmed().isEmpty() || line.startsWith(u'#'))
@@ -263,14 +282,35 @@ std::expected<InputJournal, QString> InputJournal::fromText(const QByteArray& te
         const QString head = firstSpace < 0 ? line : line.left(firstSpace);
         const QString rest = firstSpace < 0 ? QString() : line.mid(firstSpace + 1);
 
+        if (version4 && head == u"lua-encoding") {
+            const QStringList parts = rest.split(u' ', Qt::SkipEmptyParts);
+            const auto requested = explicitEncoding(parts.value(0));
+            const auto actual = explicitEncoding(parts.value(1));
+            if (header.luaMode.effective || parts.size() != 2 || !actual ||
+                (!requested && parts.front() != u"auto") || (requested && requested != actual))
+                return std::unexpected(QStringLiteral("invalid Lua encoding in journal"));
+            header.luaMode = {.requested = requested, .effective = actual};
+            continue;
+        }
+        if (version4 && head == u"spell-input-policy") {
+            const auto policy = spellPolicyFromName(rest);
+            if (!policy || policySeen)
+                return std::unexpected(QStringLiteral("invalid spell input policy in journal"));
+            header.spellInputPolicy = *policy;
+            policySeen = true;
+            continue;
+        }
         if (head == QLatin1StringView("screen")) {
             const QStringList parts = rest.split(u' ', Qt::SkipEmptyParts);
             if (parts.size() != 2)
                 return std::unexpected(
                     QStringLiteral("line %1: screen wants a width and a height").arg(lineNumber + 1));
-            header.screenWidth = parts.at(0).toFloat();
-            header.screenHeight = parts.at(1).toFloat();
-            if (!std::isfinite(header.screenWidth) || !std::isfinite(header.screenHeight))
+            bool widthOk = false;
+            bool heightOk = false;
+            header.screenWidth = parts.at(0).toFloat(&widthOk);
+            header.screenHeight = parts.at(1).toFloat(&heightOk);
+            if (!widthOk || !heightOk || !std::isfinite(header.screenWidth) ||
+                !std::isfinite(header.screenHeight))
                 return std::unexpected(
                     QStringLiteral("line %1: screen wants two finite numbers").arg(lineNumber + 1));
             continue;
@@ -458,6 +498,16 @@ std::expected<InputJournal, QString> InputJournal::fromText(const QByteArray& te
                                        .arg(entry.a)
                                        .arg(kMaxJournalStepMs));
         journal.record(entry);
+    }
+    if (version4 && (!header.luaMode.effective || !policySeen))
+        return std::unexpected(
+            QStringLiteral("missing Lua encoding or spell input policy in journal"));
+    if (header.luaMode.effective == io::LuaEncoding::Cp1251) {
+        for (const InputEntry& entry : journal.entries()) {
+            if (entry.verb == InputEntry::Verb::Eval && !io::encodeCp1251(entry.text))
+                return std::unexpected(
+                    QStringLiteral("journal eval contains characters outside Windows-1251"));
+        }
     }
     journal.setHeader(std::move(header));
     return journal;

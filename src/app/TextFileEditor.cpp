@@ -152,6 +152,7 @@ void TextFileEditor::saveCurrent() {
                         },
                     .ready =
                         [this, e, request = m_request] {
+                            emit fileSaved();
                             if (request != m_request)
                                 return;
                             m_edit->document()->setModified(false);

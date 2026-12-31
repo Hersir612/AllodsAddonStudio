@@ -24,13 +24,15 @@
 #include "emu/input_journal.h"
 #include "emu/journal_setup.h"
 #include "emu/sandbox_layout.h"
+#include "emu/spell_input.h"
 #include "emu/world_fixture.h"
 #include "emu/world_roster.h"
+#include "io/lua_text.h"
 #include "model/ref.h"
 #include "model/ui_addon.h"
-#include "model/widget_align.h"
 #include "model/value_types.h"
 #include "model/widget.h"
+#include "model/widget_align.h"
 #include "model/widget_types.h"
 #include "model/xdb_object.h"
 #include "support/addon_rig.h"
@@ -52,6 +54,7 @@ private slots:
     void aRunWritesDownWhatWasDoneToIt();
     void aLineWithANumberNoClockCanHoldIsRefused();
     void oldJournalsKeepPointerInputInside();
+    void replayKeepsEncodingAndSpellPolicy();
     void pointerCoordinatesRoundTripAtDragThreshold();
     void aReplayReproducesTheReport();
     void oneStepBackIsAReplayMinusOne();
@@ -162,7 +165,7 @@ void TestEmuJournal::aLineWithANumberNoClockCanHoldIsRefused() {
     const auto recorded = start();
     recorded->step(40);
     const QByteArray good = recorded->journal().toText();
-    QVERIFY(good.startsWith("# aoui-emu-journal 2\n"));
+    QVERIFY(good.startsWith("# aoui-emu-journal 4\n"));
     QVERIFY2(InputJournal::fromText(good).has_value(), "the control: an honest journal reads");
 
     const auto refusedWith = [&good](const QByteArray& line) -> QString {
@@ -194,7 +197,7 @@ void TestEmuJournal::aLineWithANumberNoClockCanHoldIsRefused() {
     // A release can be the first outside event, for example during a mouse grab.
     recorded->release(10.0F, 20.0F, AddonRuntime::MouseButton::Left, 0, emu::CursorOutside::Yes);
     const QByteArray outside = recorded->journal().toText();
-    QVERIFY(outside.startsWith("# aoui-emu-journal 3\n"));
+    QVERIFY(outside.startsWith("# aoui-emu-journal 4\n"));
     const auto reread = InputJournal::fromText(outside);
     QVERIFY(reread);
     QCOMPARE(reread->toText(), outside);
@@ -202,6 +205,42 @@ void TestEmuJournal::aLineWithANumberNoClockCanHoldIsRefused() {
         const auto invalid = InputJournal::fromText(outside + line + '\n');
         QVERIFY(!invalid);
         QVERIFY(invalid.error().contains(QStringLiteral("outside flag")));
+    }
+}
+
+void TestEmuJournal::replayKeepsEncodingAndSpellPolicy() {
+    const auto recorded = start({.luaMode = {.requested = io::LuaEncoding::Cp1251},
+                                 .spellInputPolicy = emu::SpellInputPolicy::Strict});
+    const auto bytes = recorded->journal().toText();
+    QVERIFY(bytes.contains("lua-encoding cp1251 cp1251\n"));
+    QVERIFY(bytes.contains("spell-input-policy strict\n"));
+    const auto journal = InputJournal::fromText(bytes);
+    QVERIFY(journal);
+    RunOptions options;
+    QVERIFY(emu::applyJournalHeader(journal->header(), options));
+    QCOMPARE(options.luaMode.requested, std::optional{io::LuaEncoding::Cp1251});
+    QCOMPARE(options.luaMode.effective, options.luaMode.requested);
+    QCOMPARE(options.spellInputPolicy, emu::SpellInputPolicy::Strict);
+    const auto replayed = start(options);
+    QCOMPARE(replayed->journal().toText(), bytes);
+    const auto windows = InputJournal::fromText(QByteArray(bytes).replace("\n", "\r\n"));
+    QVERIFY(windows);
+    QCOMPARE(windows->toText(), bytes);
+    QVERIFY(!InputJournal::fromText(bytes + "0 eval '\xff'\n"));
+    QVERIFY(!InputJournal::fromText(bytes + "0 eval '漢'\n"));
+    QVERIFY(!InputJournal::fromText(bytes + "screen xyz 100\n"));
+    QVERIFY(!InputJournal::fromText(bytes + "lua-encoding auto cp1251\n"));
+    QVERIFY(!InputJournal::fromText(bytes + "spell-input-policy strict\n"));
+    QVERIFY(!InputJournal::fromText(QByteArray(bytes).replace("cp1251 cp1251", "utf8 cp1251")));
+    QVERIFY(!InputJournal::fromText(QByteArray(bytes).replace("strict", "unknown")));
+    QVERIFY(!InputJournal::fromText("# aoui-emu-journal 4\n"));
+    for (const char version : {'1', '2', '3'}) {
+        const auto legacy =
+            InputJournal::fromText(QByteArray("# aoui-emu-journal ") + version + '\n');
+        QVERIFY(legacy);
+        QVERIFY(emu::applyJournalHeader(legacy->header(), options));
+        QVERIFY(!options.luaMode.requested && !options.luaMode.effective);
+        QCOMPARE(options.spellInputPolicy, emu::SpellInputPolicy::Compatible);
     }
 }
 
@@ -382,7 +421,7 @@ void TestEmuJournal::combatChangesAreRecordedOnlyForManualInput() {
     QVERIFY(run->playScenario(*script));
     run->step(33);
     const auto text = run->journal().toText();
-    QVERIFY(text.startsWith("# aoui-emu-journal 2\n"));
+    QVERIFY(text.startsWith("# aoui-emu-journal 4\n"));
     QVERIFY(!text.contains(" combat "));
     const auto journal = InputJournal::fromText(text);
     QVERIFY(journal);
@@ -420,7 +459,7 @@ void TestEmuJournal::successiveScenariosKeepTheirOwnSource() {
         run->step(33);
     }
     const auto text = run->journal().toText();
-    QVERIFY(text.startsWith("# aoui-emu-journal 3\n"));
+    QVERIFY(text.startsWith("# aoui-emu-journal 4\n"));
     QCOMPARE(text.count(" scenario-inline "), 1);
     const auto journal = InputJournal::fromText(text);
     QVERIFY(journal);
@@ -437,11 +476,11 @@ void TestEmuJournal::successiveScenariosKeepTheirOwnSource() {
     QVERIFY(replay->handlerErrors().empty());
 
     const auto prefix = journal->prefix(3);
-    QVERIFY(prefix.toText().startsWith("# aoui-emu-journal 2\n"));
+    QVERIFY(prefix.toText().startsWith("# aoui-emu-journal 4\n"));
     const auto earlier = start();
     earlier->replay(prefix);
     QCOMPARE(testsupport::saidByTheAddon(*earlier), QStringList{hits.front()});
-    QVERIFY(!InputJournal::fromText(prefix.toText() + "33 scenario-inline {}\n"));
+    QVERIFY(!InputJournal::fromText("# aoui-emu-journal 2\n33 scenario-inline {}\n"));
     const auto invalid = InputJournal::fromText(text + "99 scenario-inline {\"steps\":[{\"do\":\"oops\"}]}\n");
     QVERIFY(!invalid);
     QVERIFY(invalid.error().contains(QStringLiteral("oops")));
@@ -471,7 +510,7 @@ void TestEmuJournal::aTargetChangeCausedByAScenarioIsReplayedOnce() {
     QVERIFY(recorded->playScenario(*scenario, QString::fromUtf8(fight)));
     recorded->step(33);
     const auto text = recorded->journal().toText();
-    QVERIFY(text.startsWith("# aoui-emu-journal 3\n"));
+    QVERIFY(text.startsWith("# aoui-emu-journal 4\n"));
     QVERIFY(!text.contains(" target "));
     const QStringList expected{QStringLiteral("self"), QStringLiteral("cleared")};
     QCOMPARE(testsupport::saidByTheAddon(*recorded), expected);

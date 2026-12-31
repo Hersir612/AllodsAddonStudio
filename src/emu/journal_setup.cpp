@@ -33,6 +33,8 @@ applyJournalHeader(const InputJournal::Header& header, RunOptions& options, Repl
     options.stockUi = header.stockUiFingerprint.isEmpty() ? io::StockUiSource::Map
                                                           : io::StockUiSource::Auto;
     options.expectedStockUi = header.stockUiFingerprint;
+    options.luaMode = header.luaMode;
+    options.spellInputPolicy = header.spellInputPolicy;
 
     // The world. An empty fixture in the header is not "unknown": the recorded
     // run stood in the shipped world, which is what a run without a fixture

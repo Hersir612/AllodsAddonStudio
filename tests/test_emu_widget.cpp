@@ -25,10 +25,13 @@
 #include "emu/host_common.h"
 #include "emu/input_journal.h"
 #include "emu/layer_colors.h"
+#include "emu/lua_vm.h"
 #include "emu/reaction_map.h"
 #include "emu/run_report.h"
 #include "emu/widget_binding.h"
 #include "emu/widget_registry.h"
+#include "emu/wstring.h"
+#include "io/lua_text.h"
 #include "io/text_file.h"
 #include "model/blend_effect.h"
 #include "model/ref.h"
@@ -97,6 +100,7 @@ private slots:
     void dndIdArithmeticRoundTrips();
     void everyWidgetHasItsOwnNumericId();
     void anEditLineHandsBackItsTextAsAPlainString();
+    void editLinePlainTextUsesTheVmEncoding();
     void aPasswordFieldHandsBackAsterisks();
     void aTextViewReadsBackWhatIsDrawn();
     void valuedTextKeepsInheritedDefaultsAndIndependentTags();
@@ -1145,6 +1149,35 @@ void TestEmuWidget::anEditLineHandsBackItsTextAsAPlainString() {
     QCOMPARE(log, QStringList({QStringLiteral("string"),
                                QString::fromUtf8("Тестировщик"),
                                QString::fromUtf8("Тестировщик")}));
+}
+
+void TestEmuWidget::editLinePlainTextUsesTheVmEncoding() {
+    addTextWidgets();
+    for (const auto encoding : {io::LuaEncoding::Cp1251, io::LuaEncoding::Utf8}) {
+        emu::RunOptions options;
+        options.luaMode.requested = encoding;
+        auto runtime = testsupport::startAddon(*m_addon, options, {}, m_lastError);
+        QVERIFY2(m_lastError.isEmpty(), qPrintable(m_lastError));
+        runtime->vm().declareGlobal(
+            "VALUE", [](lua_State* state) { emu::pushWString(state, QStringLiteral("Ри✓")); });
+        const QByteArray script =
+            "local field = mainForm:GetChildChecked('Field', true)\n"
+            "field:SetText(VALUE)\n"
+            "assert(field:GetText() == VALUE)\n"
+            "local plain = field:GetString()\n"
+            "assert(type(plain) == 'string' and plain == userMods.FromWString(VALUE))\n"
+            "LogInfo(plain)\n"
+            "LogInfo(#plain)\n"
+            "local secret = mainForm:GetChildChecked('Secret', true)\n"
+            "secret:SetText(VALUE)\n"
+            "assert(secret:GetString() == '***')\n";
+        const auto ran = runtime->vm().run(std::span<const char>(script), "edit");
+        QVERIFY2(ran.has_value(), qPrintable(ran ? QString() : ran.error().message));
+        const QStringList expected = encoding == io::LuaEncoding::Cp1251
+                                         ? QStringList{QStringLiteral("Ри?"), QStringLiteral("3")}
+                                         : QStringList{QStringLiteral("Ри✓"), QStringLiteral("7")};
+        QCOMPARE(logOf(*runtime), expected);
+    }
 }
 
 // "Если строка ввода содержит пароль, то возвращается визуальный текст

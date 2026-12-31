@@ -130,6 +130,28 @@ private slots:
         QCOMPARE(child->Name, std::string("PanelOne"));
     }
 
+    void archiveLifetimeTracksTheExtractionTree() {
+        app::AddonDocument doc;
+        auto extraction = std::make_unique<QTemporaryDir>();
+        QVERIFY(extraction->isValid());
+        const fs::path tmp = extraction->path().toStdString();
+        const QTemporaryDir target;
+        QVERIFY(target.isValid());
+        const fs::path destination = target.path().toStdString();
+        doc.adoptArchive(std::move(extraction));
+        QVERIFY(doc.isTemporary());
+        QVERIFY(doc.inExtractionDir(tmp));
+        QVERIFY(doc.inExtractionDir(tmp / "Addon" / "Scripts"));
+        QVERIFY(!doc.inExtractionDir(destination));
+        doc.adoptProject(std::make_unique<io::Project>(tmp / "Addon"), nullptr);
+        QVERIFY(doc.isTemporary());
+        QVERIFY(fs::exists(tmp));
+        doc.adoptProject(std::make_unique<io::Project>(destination), nullptr);
+        QVERIFY(!doc.isTemporary());
+        QVERIFY(!fs::exists(tmp));
+        QVERIFY(fs::exists(destination));
+    }
+
     void stagedSaveAsLeavesSourceAlone() {
         const QTemporaryDir tmp;
         QVERIFY(tmp.isValid());

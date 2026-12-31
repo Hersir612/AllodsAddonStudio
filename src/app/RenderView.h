@@ -552,6 +552,7 @@ private:
     // runs. Sets are small (a person's selection), so the linear membership
     // test below costs nothing next to a layout pass.
     std::vector<model::Widget*> m_extraSelected;
+    [[nodiscard]] bool canTransform(const model::Widget* widget) const;
     [[nodiscard]] bool isExtraSelected(const model::Widget* w) const {
         return std::ranges::find(m_extraSelected, w) != m_extraSelected.end();
     }

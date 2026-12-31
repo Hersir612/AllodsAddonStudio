@@ -35,7 +35,6 @@
 #include <QFileInfo>
 #include <QFileSystemWatcher>
 #include <QFont>
-#include <QGuiApplication>
 #include <QHeaderView>
 #include <QInputDialog>
 #include <QKeyEvent>
@@ -178,6 +177,8 @@ MainWindow::MainWindow(QWidget* parent)
     if (qEnvironmentVariableIsSet("AOUI_ASYNC_TEST") ||
         (!qEnvironmentVariableIsSet("AOUI_SELFTEST") && !qEnvironmentVariableIsSet("AOUI_SHOT"))) {
         Tasks::install(this, m_progress);
+        connect(m_progress, &ProgressToast::operationFailed, this,
+                [this](const QString& message) { log(message, LogLevel::Error); });
         for (auto* panel : std::initializer_list<QWidget*>{
                  m_treePanel, m_inspector, m_render, m_issuesPanel, m_apiHelp, m_pakBrowser,
                  m_texturePreview, m_usagesView, m_diffView})
@@ -194,25 +195,17 @@ MainWindow::MainWindow(QWidget* parent)
     buildStatusBar();
     captureFactoryLayout();
     restoreStoredLayout();
-    restorePerspective();
     sayReady();
 }
 
 void MainWindow::sizeStartWindow() {
     // Window size; AOUI_WINSIZE=WxH overrides (e.g. for high-resolution captures).
-    // Three columns want width: as much of 1600×900 as nine tenths of the
-    // screen allow, and never less than the 1280×800 the two-column layout
-    // opened on. Only the first launch sees this -- afterwards the stored
-    // geometry wins.
-    constexpr QSize kMinimumStart(1280, 800);
+    // Keep room for the window manager even at high DPI. A lower bound
+    // larger than the available work area used to hide the status bar.
     constexpr QSize kPreferredStart(1600, 900);
     QSize win = kPreferredStart;
-    if (const QScreen* const screen = QGuiApplication::primaryScreen(); screen != nullptr) {
-        constexpr int kScreenShareTenths = 9;
-        constexpr int kTenths = 10;
-        win = win.boundedTo(screen->availableGeometry().size() * kScreenShareTenths / kTenths);
-    }
-    win = win.expandedTo(kMinimumStart);
+    if (const QScreen* const monitor = screen(); monitor != nullptr)
+        win = win.boundedTo(monitor->availableGeometry().size() * 0.9);
     if (const QByteArray ws = qgetenv("AOUI_WINSIZE"); ws.contains('x')) {
         const qsizetype sep = ws.indexOf('x');
         const int w = ws.left(sep).toInt();
@@ -336,6 +329,12 @@ void MainWindow::buildStatusBar() {
     lspStatus->setMenu(lspMenu);
     lspMenu->addAction(tr("Restart the language server"), this,
                        [this] { m_scriptEditor->restartLspServer(); });
+    lspMenu->addAction(tr("Configure the Lua language server…"), this, [this] {
+        const QString before = LspClient::findServer();
+        openOptionsAt(SettingsDialog::tr("General"));
+        if (before != LspClient::findServer())
+            m_scriptEditor->restartLspServer();
+    });
     connect(m_scriptEditor, &ScriptEditor::lspStateChanged, this,
             [this, lspStatus](LspClient::State state, const QString& detail) {
                 switch (state) {
@@ -351,11 +350,26 @@ void MainWindow::buildStatusBar() {
                     lspStatus->setText(QStringLiteral("LSP ✓"));
                     lspStatus->setToolTip(tr("Lua language server: %1").arg(detail));
                     break;
-                case LspClient::State::Failed:
+                case LspClient::State::FailedToStart:
                     lspStatus->setText(QStringLiteral("LSP ✗"));
-                    lspStatus->setToolTip(tr("Lua language server crashed (%1); "
-                                             "restarting…").arg(detail));
-                    log(tr("Lua language server exited unexpectedly."), LogLevel::Warning);
+                    lspStatus->setToolTip(tr("Cannot start the Lua language server (%1). "
+                                             "Click LSP to check its path and try again.")
+                                              .arg(detail));
+                    log(lspStatus->toolTip(), LogLevel::Warning);
+                    break;
+                case LspClient::State::Retrying:
+                    lspStatus->setText(QStringLiteral("LSP …"));
+                    lspStatus->setToolTip(tr("Lua language server exited (%1). "
+                                             "A restart is scheduled.")
+                                              .arg(detail));
+                    log(lspStatus->toolTip(), LogLevel::Warning);
+                    break;
+                case LspClient::State::Exhausted:
+                    lspStatus->setText(QStringLiteral("LSP ✗"));
+                    lspStatus->setToolTip(tr("Lua language server stopped (%1). "
+                                             "No more automatic restarts. Click LSP to retry.")
+                                              .arg(detail));
+                    log(lspStatus->toolTip(), LogLevel::Warning);
                     break;
                 }
             });
@@ -373,23 +387,40 @@ void MainWindow::captureFactoryLayout() {
     m_defaultWindowState = saveState();
     m_defaultDockState = m_dockManager->saveState();
 
-    // The per-job layouts: the ones this config file already holds are the
-    // user's own and are loaded as they were; the rest are built now, from the
-    // factory layout that was just captured.
-    {
-        QSettings stored;
-        stored.beginGroup(QStringLiteral("ui"));
-        m_dockManager->loadPerspectives(stored);
-    }
+    QSettings stored;
+    stored.beginGroup(QStringLiteral("ui"));
+    m_dockManager->loadPerspectives(stored);
+}
+
+void MainWindow::showEvent(QShowEvent* event) {
+    QMainWindow::showEvent(event);
+    if (!m_firstShow)
+        return;
+    m_firstShow = false;
+    // ADS replaces the splitters when restoring a layout. While the window
+    // is hidden the new splitters report all zero sizes. Saving them then
+    // shrinks the editor to its minimum on the first run. At the first
+    // show the children have real geometry, also under Qt offscreen.
+    repairCollapsedPerspective();
     seedWindowPerspectives();
+    restorePerspective();
 }
 
 void MainWindow::restoreStoredLayout() {
     // Restore the previous session's window/dock layout (saved in closeEvent).
     // AOUI_WINSIZE (screenshot hooks) overrides the remembered geometry.
     const QSettings settings;
-    if (qgetenv("AOUI_WINSIZE").isEmpty())
-        restoreGeometry(settings.value(QStringLiteral("ui/geometry")).toByteArray());
+    if (qgetenv("AOUI_WINSIZE").isEmpty() &&
+        restoreGeometry(settings.value(QStringLiteral("ui/geometry")).toByteArray()) &&
+        !isMaximized() && !isFullScreen()) {
+        // A saved window may be from a larger display. At this point the
+        // platform has not necessarily reported its frame margins yet.
+        if (const QScreen* const monitor = screen(); monitor != nullptr) {
+            const QSize area = monitor->availableGeometry().size();
+            if (width() >= area.width() || height() >= area.height())
+                resize(size().boundedTo(area * 0.9));
+        }
+    }
     restoreState(settings.value(QStringLiteral("ui/windowState")).toByteArray());
     const QByteArray dockState = settings.value(QStringLiteral("ui/dockState")).toByteArray();
     if (!dockState.isEmpty())
@@ -602,13 +633,20 @@ void MainWindow::buildMenu() {
 }
 
 bool MainWindow::reopenLastAddon() {
-    const QStringList recent = RecentFiles::files();
+    const QStringList recent =
+        QSettings().value(QStringLiteral("files/reopenLastAddon"), true).toBool()
+            ? RecentFiles::files()
+            : QStringList{};
     for (const QString& f : recent) {
         if (!QFileInfo::exists(f))
             continue; // the next one down, rather than a failure dialog at startup
         openPath(io::toPath(f));
         return documentBusy() || m_doc->isOpen();
     }
+    // A previous session may have ended with Scripts or Textures on top.
+    // With no addon to restore, bring the start page and its actions back.
+    if (!m_doc->isOpen() && !documentBusy())
+        showDock(m_editorDock);
     return false;
 }
 
@@ -620,11 +658,13 @@ std::vector<UnsavedDialog::Item> MainWindow::unsavedItems() const {
         // No diff for the graph: its "before" is a tree of files, not a text,
         // and the honest count of what changed is the undo stack's own.
         const QUndoStack* stack = m_propModel->undoStack();
-        items.push_back({.id = QStringLiteral("graph"),
-                         .title = tr("Widgets and properties"),
-                         .detail = tr("%n edit(s) since the last save", "",
-                                      std::max(0, stack->index() - stack->cleanIndex())),
-                         .diff = {}});
+        items.push_back(
+            {.id = QStringLiteral("graph"),
+             .title = m_doc->isTemporary() ? tr("Addon files") : tr("Widgets and properties"),
+             .detail = stack->cleanIndex() < 0 ? tr("Unsaved changes")
+                                               : tr("%n edit(s) since the last save", "",
+                                                    std::abs(stack->index() - stack->cleanIndex())),
+             .diff = {}});
     }
     if (m_scriptEditor != nullptr && m_scriptEditor->hasUnsavedChanges()) {
         const QString path = m_scriptEditor->currentFilePath();
@@ -649,22 +689,48 @@ std::vector<UnsavedDialog::Item> MainWindow::unsavedItems() const {
     return items;
 }
 
-bool MainWindow::writeChosen(const QStringList& ids) {
-    // Both are attempted: one refusal is no reason to leave the other unsaved.
-    bool written = true;
-    if (ids.contains(QStringLiteral("script")) && m_scriptEditor != nullptr) {
-        if (const std::expected<void, QString> script = m_scriptEditor->saveCurrentFile();
-            !script) {
-            log(tr("The script was not saved — %1").arg(script.error()), LogLevel::Error);
-            written = false;
-        }
+void MainWindow::updateModified() {
+    setWindowModified(!m_propModel->undoStack()->isClean() ||
+                      (m_scriptEditor != nullptr && m_scriptEditor->hasUnsavedChanges()));
+}
+
+bool MainWindow::canLeave(std::function<void()> resume, const std::function<void()>& aborted) {
+    if (documentBusy()) {
+        if (aborted)
+            aborted();
+        return false;
     }
-    if (ids.contains(QStringLiteral("graph"))) {
-        saveAddon();
-        if (!m_propModel->undoStack()->isClean()) // the save failed; it already said so
-            written = false;
-    }
-    return written;
+    const auto items = unsavedItems();
+    if (items.empty())
+        return true;
+    const auto destination = m_doc->isTemporary() ? UnsavedDialog::Destination::PermanentCopy
+                                                  : UnsavedDialog::Destination::InPlace;
+    UnsavedDialog dialog(items, this, destination);
+    dialog.exec();
+    if (dialog.answer() == UnsavedDialog::Answer::Discard)
+        return true;
+    const auto selected = dialog.checkedIds();
+    if (dialog.answer() == UnsavedDialog::Answer::Save && !selected.isEmpty()) {
+        // A save hook can make another edit before the continuation. Only
+        // discard rows the user actually left unchecked, never a new edit.
+        const bool keepGraph =
+            selected.contains(QStringLiteral("graph")) || m_propModel->undoStack()->isClean();
+        const bool keepScript =
+            selected.contains(QStringLiteral("script")) || !m_scriptEditor->hasUnsavedChanges();
+        saveAsync(
+            [this, keepGraph, keepScript, resume = std::move(resume), aborted] {
+                if ((keepGraph && !m_propModel->undoStack()->isClean()) ||
+                    (keepScript && m_scriptEditor->hasUnsavedChanges())) {
+                    if (aborted)
+                        aborted();
+                    return;
+                }
+                resume();
+            },
+            selected, aborted);
+    } else if (aborted)
+        aborted();
+    return false;
 }
 
 bool MainWindow::documentBusy() const {
@@ -677,32 +743,21 @@ void MainWindow::closeEvent(QCloseEvent* event) {
         Tasks::current()->closeWhenIdle();
         return;
     }
-    // Everything that lives only in memory until Ctrl+S, itemized. The old
-    // question asked about the widget graph alone, so a script typed into and
-    // not saved went over the side without a word.
-    if (const auto unsaved = unsavedItems();
-        !std::exchange(m_closeSaved, false) && !unsaved.empty()) {
-        UnsavedDialog dialog(unsaved, this);
-        dialog.exec();
-        if (dialog.answer() == UnsavedDialog::Answer::Cancel) {
-            event->ignore();
-            return;
-        }
-        if (dialog.answer() == UnsavedDialog::Answer::Save && Tasks::current() &&
-            !dialog.checkedIds().isEmpty()) {
-            event->ignore();
-            saveAsync(
-                [this] {
-                    m_closeSaved = true;
-                    QTimer::singleShot(0, this, &QWidget::close);
-                },
-                dialog.checkedIds());
-            return;
-        }
-        if (dialog.answer() == UnsavedDialog::Answer::Save && !writeChosen(dialog.checkedIds())) {
-            event->ignore(); // write errors: stay open, with everything still in memory
-            return;
-        }
+    if (!std::exchange(m_closeSaved, false) && !canLeave([this] {
+            // The async scheduler has released the document. Close now, so
+            // queued input cannot slip between a successful save and close.
+            const auto finish = [this] {
+                m_closeSaved = true;
+                close();
+                m_closeSaved = false;
+            };
+            if (Tasks::current())
+                finish();
+            else
+                QTimer::singleShot(0, this, finish);
+        })) {
+        event->ignore();
+        return;
     }
     // Getting here is an answer, whichever button gave it: everything unsaved
     // was either written or knowingly dropped (and with nothing unsaved there
@@ -902,6 +957,15 @@ void MainWindow::loadProject(const fs::path& location, const fs::path& rootFile)
 }
 
 void MainWindow::openProjectAsync(const fs::path& rootFile, std::function<void(bool)> done) {
+    if (canLeave([this, rootFile, done] { beginOpen(rootFile, done); },
+                 [done] {
+                     if (done)
+                         done(false);
+                 }))
+        beginOpen(rootFile, std::move(done));
+}
+
+void MainWindow::beginOpen(const fs::path& rootFile, std::function<void(bool)> done) {
     const auto result = std::make_shared<PendingProject>(rootFile);
     const bool archive = io::isAddonArchive(rootFile);
     m_render->cancelGesture();
@@ -954,10 +1018,15 @@ void MainWindow::openProjectAsync(const fs::path& rootFile, std::function<void(b
                                   .arg(io::toQString(rootFile))
                                   .arg(result->project->errorCount()),
                               LogLevel::Error);
+                          if (!m_doc->isOpen())
+                              showDock(m_editorDock);
                           if (done)
                               done(false);
                           return;
                       }
+                      // Discard only after the new graph is known to be usable.
+                      if (isWindowModified())
+                          dropDraft();
                       installPrepared(*result);
                       if (archive) {
                           m_recent->remember(io::toQString(rootFile));
@@ -972,6 +1041,8 @@ void MainWindow::openProjectAsync(const fs::path& rootFile, std::function<void(b
               .aborted =
                   [this, rootFile, done = std::move(done)] {
                       log(tr("Could not open %1").arg(io::toQString(rootFile)), LogLevel::Warning);
+                      if (!m_doc->isOpen())
+                          showDock(m_editorDock);
                       if (done)
                           done(false);
                   }});
@@ -1009,6 +1080,8 @@ void MainWindow::installPrepared(PendingProject& pending) {
         m_doc->adoptArchive(std::move(pending.archive));
     m_scriptEditor->prepareIndex(std::move(pending.scripts));
     installLoaded(pending.descriptor);
+    if (pending.afterWrite && m_doc->isTemporary())
+        m_propModel->undoStack()->resetClean();
     if (buffer && !m_scriptEditor->restoreDraftText(script, *buffer))
         log(tr("Could not open %1").arg(io::toQString(script)), LogLevel::Error);
 }
@@ -1146,16 +1219,19 @@ void MainWindow::attachViewsToLoadedAddon(const fs::path& rootFile) {
         addonSettingsKey(m_doc->project(), QLatin1StringView("suppressions")));
     if (m_formatPainter != nullptr)
         m_formatPainter->setChecked(false); // the brush source no longer exists
+    m_scriptEditor->setTemporary(m_doc->isTemporary());
     m_scriptEditor->setAddon(m_doc->root(), m_doc->project()->location());
+    updateModified();
     m_localeMatrix->setAddon(dynamic_cast<model::UIAddon*>(m_doc->root()));
     // The pak browser derives the client's Packs folder from where the addon
     // sits when no explicit setting names it, and its "Extract into the addon"
     // action needs somewhere to write.
     m_pakBrowser->setAddonDir(m_doc->project()->location());
-    m_pakBrowser->setAddonWritable(true);
+    m_pakBrowser->setAddonWritable(!m_doc->isTemporary());
     m_propModel->setObject(m_doc->root());
     showInspectorTitle(m_doc->root());
-    m_recent->remember(io::toQString(rootFile));
+    if (!m_doc->isTemporary())
+        m_recent->remember(io::toQString(rootFile));
 }
 
 void MainWindow::announceLoadedAddon(const fs::path& rootFile, int errors) {
@@ -1164,7 +1240,9 @@ void MainWindow::announceLoadedAddon(const fs::path& rootFile, int errors) {
     const QString addonName = addon != nullptr && !addon->Name.empty()
                                   ? QString::fromStdString(addon->Name)
                                   : io::toQString(rootFile.filename());
-    setWindowTitle(QStringLiteral("Allods Addon Studio — %1[*]").arg(addonName));
+    setWindowTitle(m_doc->isTemporary()
+                       ? tr("Allods Addon Studio — %1 (temporary archive copy)[*]").arg(addonName)
+                       : QStringLiteral("Allods Addon Studio — %1[*]").arg(addonName));
 
     log(tr("Loaded %1 — tree top-level: %2, inspector rows: %3%4")
             .arg(io::toQString(rootFile))
@@ -1380,7 +1458,9 @@ void MainWindow::syncSelectionViews(model::XdbObject* obj, CanvasSync canvas) {
     }
 
     showInspectorTitle(obj);
-    m_placementBar->setWidget(dynamic_cast<model::Widget*>(obj));
+    m_placementBar->setWidget(m_emuSession != nullptr && m_emuSession->active()
+                                  ? nullptr
+                                  : dynamic_cast<model::Widget*>(obj));
     syncMultiSelection(); // the header just written may be about to say "N widgets"
     // The one place both selection paths pass through -- a click on the tree and
     // a click on the canvas alike -- which is why the plugins' hook hangs here

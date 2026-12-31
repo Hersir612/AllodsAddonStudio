@@ -571,6 +571,15 @@ void PropertyModel::setEditPolicy(EditPolicy policy) {
     endResetModel();
 }
 
+bool PropertyModel::editableObject() const {
+    return m_editPolicy == EditPolicy::Editable && m_object != nullptr && !m_object->isIngame;
+}
+
+bool PropertyModel::editableCollection() const {
+    // A snapshot stores a closure over exactly one document-owned vector.
+    return editableObject() && m_peers.isEmpty();
+}
+
 Qt::ItemFlags PropertyModel::flags(const QModelIndex& index) const {
     if (!index.isValid())
         return Qt::NoItemFlags;
@@ -578,9 +587,8 @@ Qt::ItemFlags PropertyModel::flags(const QModelIndex& index) const {
     const PropertyNode* node = nodeFor(index);
     // A game resource is shown but not edited: it belongs to the client, and a
     // save skips it, so an edit here would look accepted and vanish.
-    const bool editable = m_editPolicy == EditPolicy::Editable &&
-                          (m_object == nullptr || !m_object->isIngame);
-    if (index.column() == 1 && editable && node != nullptr && node->editable && node->setter)
+    if (index.column() == 1 && editableObject() && node != nullptr && node->editable &&
+        node->setter)
         f |= Qt::ItemIsEditable;
     // Over a multi-selection only plain scalars are editable. A Ref carries an
     // href resolved against ONE object's directory, and a collection edit is
@@ -597,9 +605,7 @@ bool PropertyModel::setData(const QModelIndex& index, const QVariant& value, int
         return false;
     if (role != Qt::EditRole || index.column() != 1)
         return false;
-    if (m_editPolicy == EditPolicy::ReadOnly)
-        return false; // a run's graph: see setEditPolicy()
-    if (m_object != nullptr && m_object->isIngame)
+    if (!editableObject())
         return false; // read-only: see flags()
     const PropertyNode* node = nodeFor(index);
     if (node == nullptr)
@@ -736,12 +742,13 @@ model::XdbObject* PropertyModel::loadFile(const QString& file) const {
 
 bool PropertyModel::canAddRefFromFile(const QModelIndex& index) const {
     const PropertyNode* node = nodeFor(index);
-    return node != nullptr && static_cast<bool>(node->vectorAddRef) && static_cast<bool>(m_loader);
+    return editableCollection() && node != nullptr && static_cast<bool>(node->vectorAddRef) &&
+           static_cast<bool>(m_loader);
 }
 
 bool PropertyModel::canAddTextRefFromFile(const QModelIndex& index) const {
     const PropertyNode* node = nodeFor(index);
-    return node != nullptr && static_cast<bool>(node->vectorAddTextRef);
+    return editableCollection() && node != nullptr && static_cast<bool>(node->vectorAddTextRef);
 }
 
 void PropertyModel::addRefFromObject(const QModelIndex& index, model::XdbObject* object) {
@@ -761,18 +768,18 @@ void PropertyModel::addTextRefFromFile(const QModelIndex& index, const QString& 
 
 bool PropertyModel::isResettableLeaf(const QModelIndex& index) const {
     const PropertyNode* node = nodeFor(index);
-    return node != nullptr && node->optionalLike && node->editable &&
+    return editableObject() && node != nullptr && node->optionalLike && node->editable &&
            static_cast<bool>(node->setter) && !node->value.isEmpty();
 }
 
 bool PropertyModel::canAddItem(const QModelIndex& index) const {
     const PropertyNode* node = nodeFor(index);
-    return node != nullptr && static_cast<bool>(node->vectorAdd);
+    return editableCollection() && node != nullptr && static_cast<bool>(node->vectorAdd);
 }
 
 bool PropertyModel::isVectorElement(const QModelIndex& index) const {
     const PropertyNode* node = nodeFor(index);
-    return node != nullptr && node->parent != nullptr &&
+    return editableCollection() && node != nullptr && node->parent != nullptr &&
            static_cast<bool>(node->parent->vectorRemove);
 }
 
@@ -802,6 +809,8 @@ void PropertyModel::moveVectorItem(const QModelIndex& index, int direction) {
 // on the undo stack (before/after copies). Falls back to a plain non-undoable
 // edit for element types that cannot be copied.
 void PropertyModel::pushVectorEdit(PropertyNode* vectorNode, std::function_ref<void()> edit) {
+    if (!editableCollection() || Tasks::writing())
+        return;
     if (vectorNode->vectorSnapshot && vectorNode->vectorRestore) {
         std::any before = vectorNode->vectorSnapshot();
         edit();

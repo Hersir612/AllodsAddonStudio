@@ -32,14 +32,15 @@
 #include "emu/wstring.h"
 
 namespace aoui::emu {
+
+const FixtureShip* shipAt(lua_State* L, int at) {
+    const auto ref = objectIdShipAt(L, at);
+    return ref ? worldOf(L).ships().at(ref->ship) : nullptr;
+}
+
 namespace {
 
 [[nodiscard]] ShipWorld& shipsOf(lua_State* L) { return worldOf(L).ships(); }
-
-[[nodiscard]] const FixtureShip* shipAt(lua_State* L, int at) {
-    const std::optional<ShipRef> ref = objectIdShipAt(L, at);
-    return ref.has_value() ? shipsOf(L).at(ref->ship) : nullptr;
-}
 
 // A device names its ship, so one lookup finds both.
 struct FoundDevice {

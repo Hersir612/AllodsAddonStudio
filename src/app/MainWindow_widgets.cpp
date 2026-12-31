@@ -4,9 +4,13 @@
 // question they all ask first, whether the widget is the addon's to edit.
 
 #include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <iterator>
 #include <memory>
+#include <string>
+#include <string_view>
+#include <unordered_set>
 #include <utility>
 
 #include <QSignalBlocker>
@@ -32,6 +36,7 @@
 #include "model/ref.h"
 #include "model/ui_addon.h"
 #include "model/widget.h"
+#include "render/inherit.h"
 
 namespace aoui::app {
 
@@ -182,6 +187,17 @@ void MainWindow::pasteProperties() {
 }
 
 void MainWindow::attachClone(model::Widget* clone, model::Widget* parent) {
+    // Widget names have sibling scope. A free file name alone does not
+    // distinguish two copies for GetChild or account for inherited children.
+    if (!clone->Name.empty()) {
+        std::unordered_set<std::string_view> taken;
+        for (const auto& child : render::effectiveChildren(*parent))
+            taken.insert(child.widget->Name);
+        const std::string base = clone->Name + "_copy";
+        clone->Name = base;
+        for (std::size_t number = 2; taken.contains(clone->Name); ++number)
+            clone->Name = base + std::to_string(number);
+    }
     // The clone graph is fully linked (cloneTree resolved every ref), so no
     // reload is needed; the clone's files are written by the next Ctrl+S and
     // undo before that leaves no trace on disk.
@@ -219,6 +235,8 @@ void MainWindow::pasteWidget() {
         hint(tr("Select a widget to paste into."));
         return;
     }
+    if (!requireEditable(parent))
+        return;
     // Materialized against the live graph and deep-copied the same way
     // Duplicate does (fresh files, shared layers/textures).
     model::Widget* clone = m_doc->pasteClipboard();
@@ -226,8 +244,6 @@ void MainWindow::pasteWidget() {
         log(tr("The copied widget no longer loads (files changed on disk?)."));
         return;
     }
-    if (!clone->Name.empty())
-        clone->Name += "_copy";
     attachClone(clone, parent);
 }
 
@@ -251,8 +267,6 @@ void MainWindow::duplicateWidget() {
         hint(tr("This widget has no file yet — Save first, then duplicate."));
         return;
     }
-    if (!clone->Name.empty())
-        clone->Name += "_copy";
     attachClone(clone, parent);
 }
 

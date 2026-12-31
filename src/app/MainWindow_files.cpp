@@ -74,12 +74,23 @@ void MainWindow::newAddon() {
         return;
     const QString name = dlg.addonName();
     const fs::path target = io::toPath(dlg.location()) / io::toPath(name);
+    if (m_doc->inExtractionDir(target)) {
+        QMessageBox::warning(this, tr("New addon"),
+                             tr("Choose a permanent folder outside the extracted archive."));
+        return;
+    }
+    const auto form = dlg.addEmptyForm() ? NewForm::Empty : NewForm::None;
+    if (canLeave([this, name, target, form] { createAddon(name, target, form); }))
+        createAddon(name, target, form);
+}
+
+void MainWindow::createAddon(const QString& name, const fs::path& target, NewForm formKind) {
     const auto reload = std::make_shared<PendingProject>(target / "AddonDesc.(UIAddon).xdb");
     schedule(
         this,
         {.title = tr("New addon"),
          .work =
-             [target, name, reload, addForm = dlg.addEmptyForm()](base::Job& job) {
+             [target, name, reload, formKind](base::Job& job) {
                  FileBatch batch(job);
                  const auto location = batch.folder(target.parent_path());
                  const std::string n = name.toStdString();
@@ -103,7 +114,7 @@ void MainWindow::newAddon() {
                  form.PickChildrenOnly = true;
                  form.Placement.X.Align = model::WidgetAlign::WIDGET_ALIGN_BOTH;
                  form.Placement.Y.Align = model::WidgetAlign::WIDGET_ALIGN_BOTH;
-                 if (addForm)
+                 if (formKind == NewForm::Empty)
                      addon.Form.target = &form; // unlinked form isn't written by saveTree
 
                  model::TextRef script;
@@ -138,7 +149,12 @@ void MainWindow::newAddon() {
                  batch.includeTree(location, target);
                  batch.commit([&] { reload->verify(job); });
              },
-         .ready = [this, reload] { installPrepared(*reload); },
+         .ready =
+             [this, reload] {
+                 if (isWindowModified())
+                     dropDraft();
+                 installPrepared(*reload);
+             },
          .access = Access::Document});
 }
 
@@ -158,7 +174,16 @@ void MainWindow::generateAddonDesc() {
     in.version = dlg.version().toStdString();
     in.apiVersion = dlg.apiVersion().toStdString();
     in.preserveOrder = dlg.preserveExistingOrder();
+    if (m_doc->inExtractionDir(in.folder)) {
+        QMessageBox::warning(this, tr("Generate AddonDesc"),
+                             tr("Choose a permanent folder outside the extracted archive."));
+        return;
+    }
+    if (canLeave([this, in] { generateAndOpen(in); }))
+        generateAndOpen(in);
+}
 
+void MainWindow::generateAndOpen(const AddonDescGenInput& in) {
     // From-scratch over an existing order is destructive -- confirm via the UI.
     const auto confirm = [this](std::size_t n) {
         return QMessageBox::question(
@@ -232,6 +257,8 @@ void MainWindow::generateAddonDesc() {
                                                     QString::number(res.texturesGroups),
                                                     QString::number(res.widgetGroups),
                                                     QString::number(res.soundsGroups)));
+                                   if (isWindowModified())
+                                       dropDraft();
                                    installPrepared(*reload);
                                },
                            .access = Access::Document});
@@ -255,23 +282,28 @@ void MainWindow::saveAsync(std::function<void()> done, const QStringList& closin
         return;
     }
     m_render->cancelGesture();
+    if (m_doc->isTemporary()) {
+        saveCopyAs(std::move(done), std::move(aborted));
+        return;
+    }
     const bool graph = closing.isEmpty() || closing.contains(QStringLiteral("graph"));
-    const bool script = closing.contains(QStringLiteral("script"));
-    const auto path = io::toPath(m_scriptEditor->currentFilePath());
-    const auto bytes = script ? m_scriptEditor->encodedBuffer() : std::nullopt;
-    if (script && !bytes) {
+    const bool script = closing.isEmpty() ? m_scriptEditor->hasUnsavedChanges()
+                                          : closing.contains(QStringLiteral("script"));
+    const auto buffer = script ? m_scriptEditor->prepareWrite() : std::nullopt;
+    if (script && !buffer) {
         if (aborted)
             aborted();
         log(tr("Cannot encode the edited script. Check its encoding and save it first."),
             LogLevel::Error);
         return;
     }
-    const auto snapshot = std::make_shared<io::ProjectSnapshot>(*m_doc->project(), *m_doc->root());
+    const auto snapshot =
+        graph ? std::make_shared<io::ProjectSnapshot>(*m_doc->project(), *m_doc->root()) : nullptr;
     const auto saved = std::make_shared<io::SaveResult>();
     suppressWatch();
     schedule(this, {.title = tr("Saving addon…"),
                     .work =
-                        [snapshot, saved, graph, bytes, path](base::Job& job) {
+                        [snapshot, saved, graph, buffer](base::Job& job) {
                             FileBatch batch(job);
                             if (graph) {
                                 *saved = stageProject(*snapshot, batch);
@@ -280,8 +312,9 @@ void MainWindow::saveAsync(std::function<void()> done, const QStringList& closin
                                     return;
                                 }
                             }
-                            if (bytes) {
-                                if (auto result = batch.write(path, *bytes); !result) {
+                            if (buffer) {
+                                if (auto result = batch.write(buffer->path, buffer->bytes);
+                                    !result) {
                                     job.error() = result.error();
                                     return;
                                 }
@@ -289,23 +322,29 @@ void MainWindow::saveAsync(std::function<void()> done, const QStringList& closin
                             batch.commit();
                         },
                     .ready =
-                        [this, snapshot, saved, graph, done = std::move(done), aborted,
+                        [this, snapshot, saved, graph, buffer, done = std::move(done), aborted,
                          revision = m_propModel->undoStack()->index()] {
                             suppressWatch();
-                            if (graph) {
+                            if (graph)
                                 snapshot->publish(*m_doc->project());
-                                if (m_propModel->undoStack()->index() != revision) {
+                            if ((graph && m_propModel->undoStack()->index() != revision) ||
+                                (buffer && !m_scriptEditor->finishWrite(*buffer))) {
+                                if (graph)
                                     m_propModel->undoStack()->resetClean();
-                                    if (aborted)
-                                        aborted();
-                                    return;
-                                }
+                                if (aborted)
+                                    aborted();
+                                return;
+                            }
+                            if (graph) {
                                 m_propModel->undoStack()->setClean();
-                                logSaved(*saved);
+                                if (!buffer || saved->written != 0)
+                                    logSaved(*saved);
                                 if (!m_scriptEditor->hasUnsavedChanges())
                                     dropDraft();
                                 emit addonSaved(io::toQString(m_doc->project()->location()));
                             }
+                            if (buffer)
+                                log(tr("Script saved: %1").arg(io::toQString(buffer->path)));
                             if (done)
                                 done();
                         },
@@ -321,27 +360,45 @@ void MainWindow::saveAsync(std::function<void()> done, const QStringList& closin
 }
 
 void MainWindow::saveAddonAs() {
-    if (!m_doc->isOpen()) {
+    saveCopyAs({}, {});
+}
+
+void MainWindow::saveCopyAs(std::function<void()> done, std::function<void()> aborted) {
+    if (!m_doc->isOpen() || documentBusy()) {
+        if (aborted)
+            aborted();
         log(tr("Nothing to save."));
         return;
     }
+    m_render->cancelGesture();
     const QString dir = QFileDialog::getExistingDirectory(
         this, tr("Save addon as — choose the target folder"));
-    if (dir.isEmpty())
+    if (dir.isEmpty()) {
+        if (aborted)
+            aborted();
         return;
+    }
     const fs::path target = io::toPath(dir);
     const auto source = m_doc->project()->location();
+    if (m_doc->inExtractionDir(target)) {
+        QMessageBox::warning(this, tr("Save As"),
+                             tr("Choose a permanent folder outside the extracted archive."));
+        if (aborted)
+            aborted();
+        return;
+    }
     if (target.lexically_normal() == source.lexically_normal()) {
-        saveAddon();
+        saveAsync(std::move(done), {}, std::move(aborted));
         return;
     }
     const auto snapshot = std::make_shared<io::ProjectSnapshot>(*m_doc->project(), *m_doc->root());
     const auto reload =
         std::make_shared<PendingProject>(target / io::utf8ToPath(snapshot->root()->file));
     const bool dirty = m_scriptEditor->hasUnsavedChanges();
-    const auto script = io::toPath(m_scriptEditor->currentFilePath());
-    const auto bytes = dirty ? m_scriptEditor->encodedBuffer() : std::nullopt;
-    if (dirty && (!bytes || !withinAddon(script, source))) {
+    const auto buffer = dirty ? m_scriptEditor->prepareWrite() : std::nullopt;
+    if (dirty && (!buffer || !withinAddon(buffer->path, source))) {
+        if (aborted)
+            aborted();
         log(tr("Cannot encode the edited script. Check its encoding and save it first."),
             LogLevel::Error);
         return;
@@ -349,7 +406,7 @@ void MainWindow::saveAddonAs() {
     schedule(this,
              {.title = tr("Saving addon…"),
               .work =
-                  [snapshot, target, source, reload, script, bytes](base::Job& job) {
+                  [snapshot, target, source, reload, buffer](base::Job& job) {
                       const auto rel = fs::relative(target, source);
                       if (!rel.empty() && *rel.begin() != "..") {
                           job.error() =
@@ -367,9 +424,9 @@ void MainWindow::saveAddonAs() {
                           return;
                       }
                       batch.includeTree(copy, target);
-                      if (bytes) {
-                          const auto file = target / fs::relative(script, source);
-                          if (auto result = batch.write(file, *bytes); !result) {
+                      if (buffer) {
+                          const auto file = target / fs::relative(buffer->path, source);
+                          if (auto result = batch.write(file, buffer->bytes); !result) {
                               job.error() = result.error();
                               return;
                           }
@@ -377,11 +434,31 @@ void MainWindow::saveAddonAs() {
                       batch.commit([&] { reload->verify(job); });
                   },
               .ready =
-                  [this, reload, dir] {
+                  [this, reload, dir, buffer, done = std::move(done), aborted,
+                   revision = m_propModel->undoStack()->index()] {
+                      if (revision != m_propModel->undoStack()->index() ||
+                          (buffer ? !m_scriptEditor->matchesBuffer(*buffer)
+                                  : m_scriptEditor->hasUnsavedChanges())) {
+                          log(tr("The copy was saved, but newer edits remain open."),
+                              LogLevel::Warning);
+                          if (aborted)
+                              aborted();
+                          return;
+                      }
                       log(tr("Saved as %1").arg(dir));
+                      dropDraft();
                       installPrepared(*reload);
+                      if (done)
+                          done();
                   },
-              .access = Access::Document});
+              .access = Access::Document,
+              // An empty std::function wrapped in a move_only_function can
+              // still be callable at the outer level. Check the original.
+              .aborted =
+                  [aborted = std::move(aborted)] {
+                      if (aborted)
+                          aborted();
+                  }});
 }
 
 void MainWindow::exportAddon() {
@@ -398,7 +475,9 @@ void MainWindow::exportAddon() {
         return;
     const auto profile = choice == profiles.first() ? pack::Profile::Release : pack::Profile::Debug;
     const QString pakFilter = tr("Allods packages (*.pak)");
-    QFileDialog dialog(this, tr("Export addon as"), io::toQString(addonRoot.parent_path()));
+    QFileDialog dialog(this, tr("Export addon as"),
+                       m_doc->isTemporary() ? QDir::homePath()
+                                            : io::toQString(addonRoot.parent_path()));
     dialog.setAcceptMode(QFileDialog::AcceptSave);
     dialog.setNameFilters({tr("Zip archives (*.zip)"), pakFilter});
     dialog.setDefaultSuffix(QStringLiteral("zip"));
@@ -411,6 +490,11 @@ void MainWindow::exportAddon() {
     if (dialog.exec() != QDialog::Accepted || dialog.selectedFiles().isEmpty())
         return;
     const QString out = dialog.selectedFiles().first();
+    if (m_doc->inExtractionDir(io::toPath(out))) {
+        QMessageBox::warning(this, tr("Export addon"),
+                             tr("Choose a permanent folder outside the extracted archive."));
+        return;
+    }
     std::optional<pack::ScriptBuffer> buffer;
     const auto path = io::toPath(m_scriptEditor->currentFilePath());
     if (const auto text = m_scriptEditor->unsavedTextOf(path)) {
@@ -471,10 +555,10 @@ void MainWindow::exportAddon() {
              [this, snapshot, summary, skipped, addonRoot,
               revision = m_propModel->undoStack()->index()] {
                  snapshot->publish(*m_doc->project());
-                 if (revision == m_propModel->undoStack()->index())
-                     m_propModel->undoStack()->setClean();
-                 else
+                 if (revision != m_propModel->undoStack()->index())
                      m_propModel->undoStack()->resetClean();
+                 else if (!m_doc->isTemporary())
+                     m_propModel->undoStack()->setClean();
                  suppressWatch();
                  for (const auto& line : *skipped)
                      log(tr("  export skipped: %1").arg(line));
@@ -496,9 +580,16 @@ void MainWindow::exportCanvasPng() {
     }
     const QString out = QFileDialog::getSaveFileName(
         this, tr("Export canvas as PNG"),
-        io::toQString(m_doc->root()->directory / "canvas.png"), tr("PNG images (*.png)"));
+        m_doc->isTemporary() ? QDir::home().filePath(QStringLiteral("canvas.png"))
+                             : io::toQString(m_doc->root()->directory / "canvas.png"),
+        tr("PNG images (*.png)"));
     if (out.isEmpty())
         return;
+    if (m_doc->inExtractionDir(io::toPath(out))) {
+        QMessageBox::warning(this, tr("Export canvas as PNG"),
+                             tr("Choose a permanent folder outside the extracted archive."));
+        return;
+    }
     // The window's current virtual canvas, rendered 1:1 offscreen — textures,
     // nine-slice, blends and text included (the same draw path as the window).
     QSizeF vs = m_render->currentVirtualSize();

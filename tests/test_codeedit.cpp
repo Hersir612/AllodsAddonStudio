@@ -377,6 +377,8 @@ void TestCodeEdit::trailingWhitespaceOnEditedLinesOnly() {
     tc.movePosition(QTextCursor::EndOfBlock);
     edit.setTextCursor(tc);
     QTest::keyClicks(&edit, QStringLiteral("x   "));
+    QCOMPARE(edit.textForSave(baseline), QStringLiteral("keep   \neditx"));
+    QCOMPARE(edit.toPlainText(), QStringLiteral("keep   \neditx   "));
     edit.stripTrailingWhitespace(baseline);
     // The untouched first line keeps its bytes; the edited one is stripped.
     QCOMPARE(edit.toPlainText(), QStringLiteral("keep   \neditx"));

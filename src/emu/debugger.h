@@ -143,9 +143,7 @@ struct Variable {
     // The Lua type, or the userdata's own apitype ("Widget", "ObjectId",
     // "WString"): what the addon's code calls it, not what C calls it.
     std::string type{};
-    // Already rendered. Strings are the BYTES the script holds -- .lua sources
-    // are loaded untranscoded, so a cp1251 literal is still cp1251 here and is
-    // decoded by whoever shows it.
+    // Already rendered in UTF-8 for all fronts, including quoted strings.
     std::string value{};
     // Non-zero when this is a table that can be opened, and then only until the
     // run resumes: the handle is a registry reference the resume releases.
@@ -155,8 +153,7 @@ struct Variable {
     std::optional<double> number{};
     // The string's own bytes when the value is one, uncut up to a bound the
     // reader sets (`value` is quoted and shortened for a table cell): for a
-    // front that shows escapes or hexadecimal, and for a cp1251 literal that
-    // only a decoder can make readable.
+    // front that shows escapes or hexadecimal in the original encoding.
     std::string bytes{};
     // For an entry of an opened table: whether its key was a number (an array
     // slot), a string (a field), or anything else (a widget, a table).
@@ -315,7 +312,7 @@ public:
 
     // Opens a table handed out as Variable::ref. Empty after the run resumed.
     [[nodiscard]] std::vector<Variable> expand(int ref);
-    // Evaluates `expression` in frame `frameIndex` of the current stop. The
+    // Evaluates UTF-8 `expression` in frame `frameIndex` of the current stop. The
     // frame's locals and upvalues are SNAPSHOT into the expression's
     // environment, so a read sees them and a write does not travel back.
     [[nodiscard]] Variable evaluate(int frameIndex, const std::string& expression);

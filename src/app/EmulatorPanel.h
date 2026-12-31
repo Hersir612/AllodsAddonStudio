@@ -258,6 +258,7 @@ private:
     // The run as data -- the same report --json prints. On demand, like the
     // profile beside it: it is a summary of a run, not a live gauge.
     void refreshReport();
+    void refreshRuntimeModes();
     // The expressions somebody is watching. Filled from the stop rather than
     // polled -- a stop is an event, and between two of them there is nothing
     // new to show.
@@ -385,6 +386,9 @@ private:
     ValueFormats m_formats;
     QComboBox* m_fixture = nullptr;
     QPushButton* m_saveWorld = nullptr;
+    QComboBox* m_luaEncoding = nullptr;
+    QComboBox* m_spellInput = nullptr;
+    QLabel* m_runtimeMode = nullptr;
     QComboBox* m_member = nullptr;
     QPushButton* m_chooseTogether = nullptr;
     QTreeWidget* m_crossings = nullptr;

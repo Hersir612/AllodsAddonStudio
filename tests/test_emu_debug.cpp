@@ -22,7 +22,6 @@
 #include <QByteArray>
 #include <QJsonDocument>
 #include <QtTest/QtTest>
-
 #include <lua.hpp>
 
 #include "emu/addon_runtime.h"
@@ -33,6 +32,7 @@
 #include "emu/lua_vm.h"
 #include "emu/profiler.h" // SiteKind: what a seam breakpoint names
 #include "emu/reaction_bus.h"
+#include "io/lua_text.h"
 #include "model/ref.h"
 #include "model/ui_addon.h"
 #include "model/value_types.h"
@@ -176,6 +176,9 @@ private slots:
     void stepOutOfAnOuterFrameReturnsToItsCaller();
     void aResolvedBreakpointNamesWhatWasObtained();
     void aNumberCarriesItsValueAndAStringItsBytes();
+    void expressionsAndResultsUseTheVmEncoding();
+    void debuggerKeepsChunkNamesAndErrorMessagesInTheirOwnEncodings();
+    void consoleAndDebuggerRefuseLossySource();
     void arrayEntriesAreToldFromNamedOnes();
     void anIncompleteChunkSaysSoWithoutRunning();
     void aTableEvaluatesToASortedInspectDump();
@@ -803,6 +806,92 @@ void TestEmuDebug::aNumberCarriesItsValueAndAStringItsBytes() {
             QCOMPARE(local.bytes, std::string("abc"));
             QCOMPARE(local.value, std::string("\"abc\"")); // the rendering is unchanged
         }
+    }
+}
+
+void TestEmuDebug::expressionsAndResultsUseTheVmEncoding() {
+    // The bytes D0 B8 are both CP1251 for two letters and UTF-8 for just one.
+    // Inferring the display encoding from a single value loses the distinction.
+    for (const auto encoding : {io::LuaEncoding::Cp1251, io::LuaEncoding::Utf8}) {
+        const bool ansi = encoding == io::LuaEncoding::Cp1251;
+        ScriptedFront front;
+        front.watch("held['Рё']");
+        front.open("held");
+        auto stop = atLine("test", 3);
+        stop.condition = "s == 'Рё'";
+        auto trace = atLine("test", 3);
+        trace.logMessage = "значение {held['Рё']}";
+        auto options = watching(front, {trace, stop});
+        options.luaMode.requested = encoding;
+        const auto source =
+            QStringLiteral("local s = string.char(%1)\n"
+                           "local held = {[s] = s}\n"
+                           "LogInfo(s)\n")
+                .arg(ansi ? QStringLiteral("208,184") : QStringLiteral("208,160,209,145"));
+        const auto runtime = start(options, source);
+        QVERIFY2(m_error.isEmpty(), qPrintable(m_error));
+        QCOMPARE(front.stops().size(), std::size_t{1});
+        QCOMPARE(localOf(front.stops().front().frames.front(), "s"), std::string("\"Рё\""));
+        QCOMPARE(front.opened().size(), std::size_t{1});
+        QCOMPARE(front.opened().front().name, std::string("\"Рё\""));
+        QCOMPARE(front.watched().size(), std::size_t{1});
+        QCOMPARE(front.watched().front().value, std::string("\"Рё\""));
+        QCOMPARE(front.watched().front().bytes, ansi ? std::string("\xD0\xB8") : std::string("Рё"));
+        QCOMPARE(runtime->debugger()->log().size(), std::size_t{1});
+        QCOMPARE(runtime->debugger()->log().front(), std::string("значение \"Рё\""));
+
+        QVERIFY(!runtime->evaluate(QStringLiteral("local text = 'Рё'\nLogInfo(text)")));
+        QVERIFY(!runtime->evaluate(QStringLiteral("#'Рё'")));
+        const QStringList expected{QStringLiteral("Рё"), QStringLiteral("Рё"),
+                                   ansi ? QStringLiteral("2") : QStringLiteral("4")};
+        QCOMPARE(testsupport::saidByTheAddon(*runtime), expected);
+        const auto error = runtime->evaluate(QStringLiteral("error('Рё')"));
+        QVERIFY(error.has_value());
+        QCOMPARE(error->message, QStringLiteral("Рё"));
+    }
+}
+
+void TestEmuDebug::debuggerKeepsChunkNamesAndErrorMessagesInTheirOwnEncodings() {
+    for (const auto encoding : {io::LuaEncoding::Cp1251, io::LuaEncoding::Utf8}) {
+        ScriptedFront front;
+        front.watch("fail('Рё')");
+        auto options = watching(front, {atLine("Путь.lua", 2)});
+        options.luaMode.requested = encoding;
+        const auto runtime =
+            testsupport::startAddon(*m_addon, options,
+                                    QStringLiteral("local function fail(s) error(s) end\n"
+                                                   "local mark = 1\n"),
+                                    m_error, "Путь.lua");
+        QVERIFY2(m_error.isEmpty(), qPrintable(m_error));
+        QCOMPARE(front.watched().size(), std::size_t{1});
+        QCOMPARE(front.watched().front().value, std::string("Путь.lua:1: Рё"));
+
+        // Level zero suppresses Lua's location. The apparent location is user text.
+        const auto error = runtime->evaluate(QStringLiteral("error('тест:7: ошибка', 0)"));
+        QVERIFY(error.has_value());
+        QCOMPARE(error->message, QStringLiteral("тест:7: ошибка"));
+    }
+}
+
+void TestEmuDebug::consoleAndDebuggerRefuseLossySource() {
+    ScriptedFront front;
+    front.watch("LogInfo('✓')");
+    auto options = watching(front, {atLine("test", 1)});
+    options.luaMode.requested = io::LuaEncoding::Cp1251;
+    const auto runtime = start(options, QStringLiteral("local i = 1\n"));
+    QVERIFY2(m_error.isEmpty(), qPrintable(m_error));
+    QCOMPARE(front.watched().size(), std::size_t{1});
+    QVERIFY(front.watched().front().value.contains("Windows-1251"));
+    const QString rejected = QStringLiteral("LogInfo('✓')");
+    QCOMPARE(runtime->consoleChunkStatus(rejected), emu::ChunkStatus::Error);
+    const auto error = runtime->evaluate(rejected);
+    QVERIFY(error.has_value());
+    QVERIFY(error->message.contains(QStringLiteral("Windows-1251")));
+    QVERIFY(testsupport::saidByTheAddon(*runtime).isEmpty());
+    QVERIFY(!runtime->touchedTheRun());
+    for (const auto& entry : runtime->journal().entries()) {
+        QCOMPARE_NE(entry.verb, emu::InputEntry::Verb::Eval);
+        QCOMPARE_NE(entry.verb, emu::InputEntry::Verb::Probe);
     }
 }
 

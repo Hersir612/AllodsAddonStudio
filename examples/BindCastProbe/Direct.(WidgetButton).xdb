@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WidgetButton>
+    <Name>Direct</Name>
+    <Children><Item href="Label.(WidgetTextView).xdb"/></Children>
+    <BackLayer href="Fill.(WidgetLayerSimpleTexture).xdb"/>
+    <Placement>
+        <X><Align>WIDGET_ALIGN_LOW</Align><Pos>20</Pos><Size>224</Size></X>
+        <Y><Align>WIDGET_ALIGN_LOW</Align><Pos>174</Pos><Size>42</Size></Y>
+    </Placement>
+    <Visible>true</Visible>
+    <Enabled>true</Enabled>
+    <TransparentInput>false</TransparentInput>
+    <IgnoreDblClick>true</IgnoreDblClick>
+    <Variants>
+        <Item><Reaction>BCP_Direct</Reaction><ReactionOnUp>true</ReactionOnUp></Item>
+    </Variants>
+</WidgetButton>

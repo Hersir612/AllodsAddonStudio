@@ -28,9 +28,10 @@ gather() {
 }
 gather "$OUT/aas.exe"
 PLUG=$MINGW/share/qt6/plugins; [ -d "$PLUG" ] || PLUG=$MINGW/lib/qt6/plugins
-# Support QT_QPA_PLATFORM=offscreen in CI and JPEG previews in addon manifests.
-mkdir -p "$OUT/imageformats"
-for p in platforms/qwindows.dll platforms/qoffscreen.dll imageformats/qico.dll imageformats/qjpeg.dll; do
+# ADS loads its tab and title bar icons from SVG resources at runtime.
+mkdir -p "$OUT/imageformats" "$OUT/iconengines"
+for p in platforms/qwindows.dll platforms/qoffscreen.dll imageformats/qico.dll imageformats/qjpeg.dll \
+         iconengines/qsvgicon.dll imageformats/qsvg.dll; do
   cp "$PLUG/$p" "$OUT/$p"; gather "$OUT/$p"
 done
 [ -f "$PLUG/styles/qmodernwindowsstyle.dll" ] && { cp "$PLUG/styles/qmodernwindowsstyle.dll" "$OUT/styles/"; gather "$OUT/styles/qmodernwindowsstyle.dll"; }

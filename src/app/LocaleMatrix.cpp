@@ -186,7 +186,11 @@ void LocaleMatrix::onCellChanged(QTableWidgetItem* item) {
                             }
                             batch.commit();
                         },
-                    .ready = [this] { emit edited(); },
+                    .ready =
+                        [this] {
+                            emit edited();
+                            emit fileSaved();
+                        },
                     .access = Access::Document,
                     .aborted =
                         [this, item, generation = m_generation, path = it.value().path] {

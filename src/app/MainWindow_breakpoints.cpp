@@ -71,17 +71,21 @@ void MainWindow::moveBreakpointsIn(const QString& absPath, const QList<int>& was
     std::vector<emu::Breakpoint> armed = m_emuSession->breakpoints();
     const std::string chunk = absPath.toStdString();
     bool changed = false;
-    for (qsizetype at = 0; at < was.size(); ++at) {
-        const auto found = std::ranges::find_if(armed, [&chunk, &was, at](const emu::Breakpoint& b) {
-            return b.kind == emu::BreakKind::Line && b.chunk == chunk && b.line == was.at(at);
-        });
-        if (found == armed.end())
+    // Visit each breakpoint once. When lines 2 and 3 move to 3 and 4,
+    // looking up 3 in the updated list would move the first one twice.
+    for (auto dot = armed.begin(); dot != armed.end();) {
+        const auto at =
+            dot->kind == emu::BreakKind::Line && dot->chunk == chunk ? was.indexOf(dot->line) : -1;
+        if (at < 0) {
+            ++dot;
             continue;
+        }
         if (now.at(at) <= 0) {
             log(tr("Breakpoint dropped with its line: %1:%2").arg(absPath).arg(was.at(at)));
-            armed.erase(found);
+            dot = armed.erase(dot);
         } else {
-            found->line = now.at(at);
+            dot->line = now.at(at);
+            ++dot;
         }
         changed = true;
     }

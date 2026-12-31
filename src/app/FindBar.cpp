@@ -2,15 +2,15 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <expected>
 #include <ranges>
 #include <vector>
-
-#include <expected>
 
 #include <QCheckBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QShortcut>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QToolButton>
@@ -84,14 +84,30 @@ FindBar::FindBar(CodeEdit* editor, QWidget* parent)
     connect(next, &QToolButton::clicked, this, [this] { step(Direction::Forward); });
     connect(previous, &QToolButton::clicked, this, [this] { step(Direction::Backward); });
     connect(dismissButton, &QToolButton::clicked, this, &FindBar::dismiss);
+    auto* escape = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+    escape->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(escape, &QShortcut::activated, this, &FindBar::dismiss);
     connect(replaceButton, &QToolButton::clicked, this, &FindBar::replaceCurrent);
     connect(replaceAllButton, &QToolButton::clicked, this, &FindBar::replaceAll);
-    // Typing in the buffer moves every hit after the caret; the bar follows.
+    // The primary view observes all edits to the shared buffer and outlives
+    // any split. Keep this connection there when the active view changes.
     connect(m_editor, &QPlainTextEdit::textChanged, this, [this] {
         if (isVisible())
             refresh();
     });
     hide();
+}
+
+void FindBar::setView(CodeEdit& editor) {
+    AOUI_EXPECTS(m_editor->document() == editor.document());
+    if (m_editor == &editor)
+        return;
+    m_editor->setSearchHighlights({});
+    m_editor = &editor;
+    if (!isHidden()) {
+        highlight();
+        updateLabel();
+    }
 }
 
 io::search::Query FindBar::buildQuery() const {

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WidgetTextView>
+    <Name>State</Name>
+    <Placement>
+        <X><Align>WIDGET_ALIGN_LOW</Align><Pos>20</Pos><Size>696</Size></X>
+        <Y><Align>WIDGET_ALIGN_LOW</Align><Pos>100</Pos><Size>26</Size></Y>
+    </Placement>
+    <Visible>true</Visible>
+    <TransparentInput>true</TransparentInput>
+    <FormatFileRef href="State.txt"/>
+    <TextStyle><Align>ALIGNY_MIDDLE</Align><multiline>true</multiline></TextStyle>
+</WidgetTextView>

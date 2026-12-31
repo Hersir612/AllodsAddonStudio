@@ -24,6 +24,7 @@
 #include <QTimer>
 
 #include "app/addon_context.h"
+#include "app/addon_settings_key.h"
 #include "app/game_root.h"
 #include "app/run_cursor.h"
 #include "app/tasks.h"
@@ -39,6 +40,7 @@
 #include "emu/input_journal.h"
 #include "emu/journal_setup.h"
 #include "emu/load_report.h"
+#include "emu/lua_mode.h"
 #include "emu/lua_vm.h"
 #include "emu/perf_report.h"
 #include "emu/prepared_sandbox.h"
@@ -516,6 +518,12 @@ EmulatorSession::ChosenWorld EmulatorSession::readWorld(const QString& fixturePa
     return chosen;
 }
 
+const emu::LoadReport& EmulatorSession::loadReport() const {
+    if (m_set != nullptr && m_shownMember < m_set->members().size())
+        return m_set->members().at(m_shownMember).load;
+    return m_load;
+}
+
 emu::AddonRuntime* EmulatorSession::runtime() const {
     if (m_set == nullptr)
         return m_runtime.get();
@@ -615,6 +623,8 @@ bool EmulatorSession::startTogether(model::UIAddon& primary,
     m_lastProfile.reset();
     emu::RunOptions options;
     options.commonScriptsDir = commonScriptsDir(primary);
+    options.luaMode.requested = m_luaEncoding;
+    options.spellInputPolicy = m_spellInputPolicy;
     options.stockUi = stockUiSource();
     options.gameRoot = gameRootFor(primary.directory).value_or(std::filesystem::path{});
     ChosenWorld chosen = chooseWorld(options);
@@ -661,6 +671,9 @@ bool EmulatorSession::startTogether(model::UIAddon& primary,
                                                  .arg(io::toQString(descriptor))});
             continue;
         }
+        // Each peer has its own VM and its own per-project encoding.
+        const auto key = addonSettingsKey(project.get(), QLatin1StringView("emuLuaEncoding"));
+        options.luaMode.requested = emu::explicitEncoding(QSettings().value(key).toString());
         if (const std::expected<emu::LoadReport, QString> added = m_set->add(*addon, options);
             !added.has_value()) {
             emit logged(emu::LogLine{.level = emu::LogLine::Level::Warning,
@@ -676,8 +689,15 @@ bool EmulatorSession::startTogether(model::UIAddon& primary,
     // Every member, not only the primary, and only once they are all in: an
     // event delivered to the addon nobody is looking at is still an event the
     // run fired.
-    for (const emu::AddonSet::Member& member : m_set->members())
+    for (const emu::AddonSet::Member& member : m_set->members()) {
         watchRuntime(*member.runtime);
+        if (!member.load.mixedEncodingFiles.isEmpty())
+            emit logged(emu::LogLine{
+                .level = emu::LogLine::Level::Warning,
+                .text = member.name + QStringLiteral(" — ") +
+                        tr("Possible mixed Lua encodings in %1")
+                            .arg(member.load.mixedEncodingFiles.join(QStringLiteral(", ")))});
+    }
     m_shownMember = 0;
     // One window for the whole set, as in the CLI: every member lays out in it.
     applyStartWindow();
@@ -719,7 +739,9 @@ std::expected<void, QString> EmulatorSession::launch(model::UIAddon& addon,
         .profile = m_profiling == Profiling::On ? emu::ProfileMode::Count : emu::ProfileMode::Off,
         .profileDetail =
             m_profiling == Profiling::On ? emu::CallDetail::Functions : emu::CallDetail::Off,
-        .breakpoints = m_breakpoints};
+        .breakpoints = m_breakpoints,
+        .luaMode = {.requested = m_luaEncoding},
+        .spellInputPolicy = m_spellInputPolicy};
     // A replay stands where the recorded run stood -- its world, the window it
     // began in, its CoreScripts folder -- whatever the dock has chosen since:
     // replayed into another world it would be a different run under the same
@@ -796,6 +818,11 @@ std::expected<void, QString> EmulatorSession::launch(model::UIAddon& addon,
         m_front.reset();
         return std::unexpected(message);
     }
+    if (!m_load.mixedEncodingFiles.isEmpty())
+        emit logged(
+            emu::LogLine{.level = emu::LogLine::Level::Warning,
+                         .text = tr("Possible mixed Lua encodings in %1")
+                                     .arg(m_load.mixedEncodingFiles.join(QStringLiteral(", ")))});
     if (m_load.widgetsUnshared > 0)
         emit logged(emu::LogLine{
             .level = emu::LogLine::Level::Info,

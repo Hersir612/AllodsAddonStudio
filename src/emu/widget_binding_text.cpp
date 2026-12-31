@@ -10,7 +10,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -25,6 +24,7 @@
 #include "emu/indexing.h"
 #include "emu/layer_colors.h"
 #include "emu/layer_textures.h"
+#include "emu/lua_string.h"
 #include "emu/sandbox_layout.h"
 #include "emu/text_formats.h"
 #include "emu/text_values.h"
@@ -243,8 +243,7 @@ int wGetEditString(lua_State* L) {
     const auto* const line = dynamic_cast<const model::WidgetEditLine*>(&widget);
     if (line != nullptr && line->isPassword.value_or(false))
         shown = QString(shown.size(), QChar(u'*'));
-    const QByteArray utf8 = shown.toUtf8();
-    lua_pushlstring(L, utf8.constData(), static_cast<std::size_t>(utf8.size()));
+    pushLuaText(L, shown);
     return 1;
 }
 

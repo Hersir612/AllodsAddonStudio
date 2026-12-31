@@ -588,6 +588,10 @@
         <source>Lua source is too large to analyze</source>
         <translation>Исходный код Lua слишком велик для анализа</translation>
     </message>
+    <message>
+        <source>Syntax check failed for %1: %2</source>
+        <translation>Не удалось проверить синтаксис файла %1. %2</translation>
+    </message>
 </context>
 <context>
     <name>RunCursors</name>
@@ -2953,6 +2957,74 @@
         <source>Workshop</source>
         <translation>Мастерская</translation>
     </message>
+    <message>
+        <source>Lua encoding</source>
+        <translation>Кодировка Lua</translation>
+    </message>
+    <message>
+        <source>Lua strings for this addon on the next run. Script files stay unchanged.</source>
+        <translation>Кодировка строк Lua для этого аддона при следующем запуске. Файлы скриптов останутся без изменений.</translation>
+    </message>
+    <message>
+        <source>Spell input</source>
+        <translation>Вызов умения</translation>
+    </message>
+    <message>
+        <source>Compatible</source>
+        <translation>Совместимый</translation>
+    </message>
+    <message>
+        <source>Strict</source>
+        <translation>Строгий</translation>
+    </message>
+    <message>
+        <source>Strict mode requires mouse input outside PvP. Applies on the next run.</source>
+        <translation>В строгом режиме умение можно вызвать только щелчком мыши вне PvP. Режим сменится при следующем запуске.</translation>
+    </message>
+    <message>
+        <source>%1 (requested %2)</source>
+        <translation>%1 (выбрано %2)</translation>
+    </message>
+    <message>
+        <source>Possible mixed encodings</source>
+        <translation>Возможно, кодировки различаются</translation>
+    </message>
+    <message>
+        <source>%1 (manual)</source>
+        <translation>%1 (вручную)</translation>
+    </message>
+    <message>
+        <source>%1 (auto)</source>
+        <translation>%1 (авто)</translation>
+    </message>
+    <message>
+        <source>button bind</source>
+        <translation>бинд через кнопку</translation>
+    </message>
+    <message>
+        <source>mouse button</source>
+        <translation>кнопка мыши</translation>
+    </message>
+    <message>
+        <source>other input</source>
+        <translation>другой ввод</translation>
+    </message>
+    <message>
+        <source>Spell input (%1) passed the input check.</source>
+        <translation>Проверка источника вызова умения (%1) пройдена.</translation>
+    </message>
+    <message>
+        <source>Spell input (%1) refused. A mouse click is required.</source>
+        <translation>Вызов умения (%1) отклонён. Требуется щелчок мыши.</translation>
+    </message>
+    <message>
+        <source>Spell input (%1) refused during a PvP activity.</source>
+        <translation>Вызов умения (%1) отклонён в PvP-активности.</translation>
+    </message>
+    <message>
+        <source>No active button reaction</source>
+        <translation>Нет активной реакции кнопки</translation>
+    </message>
 </context>
 <context>
     <name>aoui::app::EmulatorSession</name>
@@ -3106,6 +3178,10 @@
     <message>
         <source>Resume or stop the debugger before starting another run.</source>
         <translation>Продолжите выполнение или остановите отладчик перед новым запуском.</translation>
+    </message>
+    <message>
+        <source>Possible mixed Lua encodings in %1</source>
+        <translation>Возможно, файлы Lua записаны в разных кодировках (%1)</translation>
     </message>
 </context>
 <context>
@@ -4845,7 +4921,7 @@ You can do it later with View ▸ Reset window layout.</source>
     </message>
     <message>
         <source>Unsaved changes</source>
-        <translation type="vanished">Несохранённые изменения</translation>
+        <translation>Несохранённые изменения</translation>
     </message>
     <message>
         <source>The addon has unsaved changes. Save before closing?</source>
@@ -7127,6 +7203,86 @@ Import with these names?</source>
         <source>RunCursor Drag: cancelled on member switch %1, cancelled on leaving Play %2</source>
         <translation>Перетаскивание курсором отменено при смене аддона %1, при выходе из режима запуска %2</translation>
     </message>
+    <message>
+        <source>Script saved: %1</source>
+        <translation>Скрипт сохранён в %1</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>Сохранить как</translation>
+    </message>
+    <message>
+        <source>Choose a permanent folder outside the extracted archive.</source>
+        <translation>Выберите постоянную папку вне каталога распакованного архива.</translation>
+    </message>
+    <message>
+        <source>The copy was saved, but newer edits remain open.</source>
+        <translation>Копия сохранена. Более поздние изменения остались в редакторе.</translation>
+    </message>
+    <message>
+        <source>Configure the Lua language server…</source>
+        <translation>Настроить языковой сервер Lua…</translation>
+    </message>
+    <message>
+        <source>Cannot start the Lua language server (%1). Click LSP to check its path and try again.</source>
+        <translation>Не удалось запустить языковой сервер Lua (%1). Нажмите LSP, чтобы проверить путь и повторить запуск.</translation>
+    </message>
+    <message>
+        <source>Lua language server exited (%1). A restart is scheduled.</source>
+        <translation>Языковой сервер Lua завершил работу (%1). Запланирован перезапуск.</translation>
+    </message>
+    <message>
+        <source>Lua language server stopped (%1). No more automatic restarts. Click LSP to retry.</source>
+        <translation>Языковой сервер Lua остановлен (%1). Автоматические попытки закончились. Для повтора нажмите LSP.</translation>
+    </message>
+    <message>
+        <source>Use Save As before replacing files in an archive.</source>
+        <translation>Перед заменой в файлах архива выберите «Сохранить как…».</translation>
+    </message>
+    <message>
+        <source>The emulator reads scripts from disk. Save the archive as a permanent copy before running?</source>
+        <translation>Эмулятор читает скрипты с диска. Сохранить распакованный аддон в постоянную папку перед запуском?</translation>
+    </message>
+    <message>
+        <source>The emulator reads scripts from disk. Save the edited script before running?</source>
+        <translation>Эмулятор читает скрипты с диска. Сохранить изменённый скрипт перед запуском?</translation>
+    </message>
+    <message>
+        <source>Allods Addon Studio — %1 (temporary archive copy)[*]</source>
+        <translation>Allods Addon Studio — %1 (временная копия из архива)[*]</translation>
+    </message>
+    <message>
+        <source>Checked the unsaved script in the editor.</source>
+        <translation>Проверен несохранённый текст скрипта в редакторе.</translation>
+    </message>
+    <message>
+        <source>Lua syntax was not checked because luac was not found.</source>
+        <translation>Синтаксис Lua не проверен. Не найден luac.</translation>
+    </message>
+    <message>
+        <source>Language server diagnostics are listed separately in Problems.</source>
+        <translation>Диагностика языкового сервера приведена отдельно на вкладке «Проблемы».</translation>
+    </message>
+    <message>
+        <source>The script changed during validation. Validate again.</source>
+        <translation>Скрипт изменился во время проверки. Повторите проверку.</translation>
+    </message>
+    <message>
+        <source>The addon validator reported no issues.</source>
+        <translation>Валидатор аддона не выявил проблем.</translation>
+    </message>
+    <message>
+        <source>Use Save As to keep changes outside the archive.</source>
+        <translation>Чтобы сохранить изменения вне архива, выберите «Сохранить как…».</translation>
+    </message>
+    <message>
+        <source>Undo the widget edits made after restoring the draft first.</source>
+        <translation>Сначала отмените правки виджетов, сделанные после восстановления черновика.</translation>
+    </message>
+    <message>
+        <source>Undo the current edits before restoring the draft.</source>
+        <translation>Сначала отмените текущие правки, чтобы восстановить черновик.</translation>
+    </message>
 </context>
 <context>
     <name>aoui::app::McpService</name>
@@ -7327,6 +7483,14 @@ Import with these names?</source>
         <location line="+0"/>
         <source>Classes (%1 off)</source>
         <translation>Классы (%1 выкл.)</translation>
+    </message>
+    <message>
+        <source>Locked on the canvas, including resize and arrow keys — click to unlock</source>
+        <translation>На холсте запрещены выбор, перемещение и изменение размера. Нажмите, чтобы снять блокировку.</translation>
+    </message>
+    <message>
+        <source>Lock selection, movement and resizing on the canvas for this widget and its children</source>
+        <translation>Запретить выбор, перемещение и изменение размера на холсте для виджета и всех его потомков.</translation>
     </message>
 </context>
 <context>
@@ -7812,7 +7976,7 @@ Import with these names?</source>
     <message>
         <location line="+2"/>
         <source>High</source>
-        <translation>Дальн</translation>
+        <translation>Конец</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -7828,6 +7992,34 @@ Import with these names?</source>
         <location line="+2"/>
         <source>Y</source>
         <translation>Y</translation>
+    </message>
+    <message>
+        <source>Low</source>
+        <translation>Начало</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Центр</translation>
+    </message>
+    <message>
+        <source>Both</source>
+        <translation>Оба</translation>
+    </message>
+    <message>
+        <source>Low (px)</source>
+        <translation>Начало (пкс)</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>По умолч.</translation>
+    </message>
+    <message>
+        <source>Children</source>
+        <translation>Дочерние</translation>
+    </message>
+    <message>
+        <source>Internal</source>
+        <translation>Внутр.</translation>
     </message>
 </context>
 <context>
@@ -7917,6 +8109,10 @@ Import with these names?</source>
         <location line="+3"/>
         <source>Canceling…</source>
         <translation>Отменяю…</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Закрыть</translation>
     </message>
 </context>
 <context>
@@ -8419,6 +8615,14 @@ Import with these names?</source>
         <source>Scanning addon files…</source>
         <translation>Сканирование файлов аддона…</translation>
     </message>
+    <message>
+        <source>Use Save As to keep changes outside the archive.</source>
+        <translation>Чтобы сохранить изменения вне архива, выберите «Сохранить как…».</translation>
+    </message>
+    <message>
+        <source>The script changed during the save.</source>
+        <translation>Во время сохранения скрипт изменился.</translation>
+    </message>
 </context>
 <context>
     <name>aoui::app::SearchPanel</name>
@@ -8521,6 +8725,10 @@ Import with these names?</source>
         <location line="+1"/>
         <source>“%1” — %2 match(es) in %3 file(s).</source>
         <translation>«%1» — совпадений: %2 в файлах: %3.</translation>
+    </message>
+    <message>
+        <source>%1 match(es) in %2 file(s).</source>
+        <translation>Совпадений %1, файлов %2.</translation>
     </message>
 </context>
 <context>
@@ -9165,6 +9373,10 @@ Import with these names?</source>
         <source>Tab after the keyword expands the body. $1…$9 are Tab stops (equal numbers type together), ${1:default} pre-fills, $0 is the exit. Built-ins (%1) are overridden by an entry with the same keyword.</source>
         <translation>Tab после ключевого слова разворачивает тело. $1…$9 — позиции Tab (одинаковые номера печатаются вместе), ${1:default} заполняется заранее, $0 — точка выхода. Встроенные (%1) перекрываются записью с тем же ключевым словом.</translation>
     </message>
+    <message>
+        <source>No matching settings. Clear the search to see all pages.</source>
+        <translation>Подходящие настройки не найдены. Очистите поиск, чтобы увидеть все разделы.</translation>
+    </message>
 </context>
 <context>
     <name>aoui::app::SoundPlayer</name>
@@ -9697,6 +9909,14 @@ They can also be dropped onto this panel.</source>
         <location line="+15"/>
         <source>These changes are not written yet:</source>
         <translation>Эти изменения ещё не записаны:</translation>
+    </message>
+    <message>
+        <source>Save As…</source>
+        <translation>Сохранить как…</translation>
+    </message>
+    <message>
+        <source>This archive is open in a temporary folder. Save a permanent copy to keep all changes.</source>
+        <translation>Архив открыт во временной папке. Чтобы оставить все изменения, сохраните копию в постоянную папку.</translation>
     </message>
 </context>
 <context>

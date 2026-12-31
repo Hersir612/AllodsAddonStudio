@@ -219,6 +219,10 @@ struct UnstableFields {
                 fields.push_back(field);
         fields.sort();
         for (const QString& field : std::as_const(fields)) {
+            // Older baselines predate the run settings. Once recorded, the
+            // settings participate in comparisons like every other field.
+            if (!old.contains(field) && (field == u"luaEncoding" || field == u"spellInputPolicy"))
+                continue;
             if (unstableHere(field))
                 continue;
             const QJsonValue a = old.value(field);

@@ -22,32 +22,45 @@
 #include <DockWidget.h>
 
 #include <QAction>
+#include <QApplication>
 #include <QByteArray>
 #include <QCoreApplication>
 #include <QCursor>
 #include <QDataStream>
 #include <QDebug>
+#include <QDialogButtonBox>
 #include <QDir>
+#include <QDoubleSpinBox>
 #include <QElapsedTimer>
 #include <QEvent>
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
+#include <QFocusEvent>
 #include <QHostAddress>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QKeyEvent>
 #include <QKeySequence>
+#include <QKeySequenceEdit>
 #include <QLabel>
+#include <QLineEdit>
 #include <QList>
+#include <QListWidget>
 #include <QMenuBar>
 #include <QMouseEvent>
+#include <QPushButton>
+#include <QScreen>
 #include <QSet>
 #include <QSettings>
+#include <QStackedWidget>
 #include <QString>
 #include <QStringList>
 #include <QTcpSocket>
 #include <QTemporaryDir>
+#include <QTextBlock>
+#include <QTextCursor>
 #include <QTimer>
 #include <QToolBar>
 #include <QTreeWidget>
@@ -62,6 +75,7 @@
 #include "app/Dialogs.h"
 #include "app/EmulatorPanel.h"
 #include "app/EmulatorSession.h"
+#include "app/FindBar.h"
 #include "app/IssuesPanel.h"
 #include "app/MainWindow.h"
 #include "app/McpService.h"
@@ -69,11 +83,14 @@
 #include "app/PinnedValue.h"
 #include "app/PluginService.h"
 #include "app/PropertyModel.h"
+#include "app/RecentFiles.h"
 #include "app/RenderView.h"
 #include "app/ScriptEditor.h"
+#include "app/SettingsDialog.h"
 #include "app/SoundPlayer.h"
 #include "app/addon_sounds.h"
 #include "app/autosave.h"
+#include "app/demo_scenes.h"
 #include "app/dock_util.h"
 #include "app/graph_commands.h"
 #include "app/path_util.h"
@@ -275,6 +292,28 @@ bool MainWindow::editDuringRunIsRefused() {
         log(tr("EditGuard: no addon open."), LogLevel::Error);
         return false;
     }
+    // Two duplicates of the same original must remain independently
+    // addressable, and all three unsaved commands must outlive the run.
+    model::Widget* const parent = targetParentWidget();
+    if (!parent)
+        return false;
+    const auto added = m_doc->quickAddWidget("WidgetPanel");
+    if (!added)
+        return false;
+    const auto initial = parent->Children.size();
+    QUndoStack* const stack = m_propModel->undoStack();
+    stack->push(new AttachWidgetCommand(*added, parent, graphCommandRefresh()));
+    duplicateWidget();
+    const auto* first = dynamic_cast<const model::Widget*>(m_treePanel->currentObject());
+    m_treePanel->select(*added);
+    duplicateWidget();
+    const auto* second = dynamic_cast<const model::Widget*>(m_treePanel->currentObject());
+    if (!first || !second || first->Name != (*added)->Name + "_copy" ||
+        second->Name != (*added)->Name + "_copy2" || parent->Children.size() != initial + 3) {
+        log(QStringLiteral("EditGuard: duplicate names collided."), LogLevel::Error);
+        return false;
+    }
+    const int before = stack->count();
     startEmulator();
     const emu::AddonRuntime* const run = m_emuSession->runtime();
     if (!m_emuSession->active() || run == nullptr) {
@@ -293,8 +332,6 @@ bool MainWindow::editDuringRunIsRefused() {
         return false;
     }
 
-    const QUndoStack* const stack = m_propModel->undoStack();
-    const int before = stack->count();
     m_treePanel->select(victim);
     // Exactly what a person can reach: Ctrl+] , Delete, and the style brush.
     reorderSelectedWidget(ReorderMove::Raise);
@@ -302,12 +339,27 @@ bool MainWindow::editDuringRunIsRefused() {
     if (m_doc->hasPropertyClipboard())
         onObjectSelected(victim);
     const int after = stack->count();
-    const bool refused = after == before;
+    const bool refused = after == before && !m_historyDock->isEnabled() &&
+                         !m_actUndo->isEnabled() &&
+                         m_propModel->editPolicy() == PropertyModel::EditPolicy::ReadOnly;
+    stopEmulator();
+    const bool retained = stack->count() == before && !stack->isClean() && stack->canUndo() &&
+                          m_historyDock->isEnabled() && m_actUndo->isEnabled() &&
+                          m_propModel->editPolicy() == PropertyModel::EditPolicy::Editable;
+    stack->undo();
+    const bool undone = parent->Children.size() == initial + 2;
+    stack->redo();
+    const bool redone = parent->Children.size() == initial + 3;
+    stack->setIndex(0);
+    if (!retained || !undone || !redone || !stack->isClean() ||
+        parent->Children.size() != initial) {
+        log(QStringLiteral("EditGuard: run lost the unsaved history."), LogLevel::Error);
+        return false;
+    }
     log(refused ? tr("EditGuard: the run's graph refused %1 edit(s).").arg(3)
                 : tr("EditGuard: %1 command(s) were recorded against the run's graph.")
                       .arg(after - before),
         refused ? LogLevel::Info : LogLevel::Error);
-    stopEmulator();
     return refused;
 }
 
@@ -487,11 +539,35 @@ bool MainWindow::perspectivesArrangeTheWindow() {
     setPerspective(Perspective::Editing);
     showDock(m_usagesDock);
 
+    // The column widths are part of the saved job, too. The factory
+    // overlays left and right panels around a wider editor. A zero-sized
+    // seed restores with the opposite proportions.
+    const auto editorHasRoom = [this] {
+        const QList<int> widths = m_dockManager->splitterSizes(m_treeDock->dockAreaWidget());
+        return widths.size() == 3 && widths.at(1) > widths.first() && widths.at(1) > widths.last();
+    };
+    setPerspective(Perspective::Running);
+    const bool runningHasRoom = editorHasRoom();
+
+    // A user-chosen asymmetric layout must survive. Then reproduce the
+    // exact split 0.50.2 left in a profile after the first F5 at 150%.
+    auto* const treeArea = m_treeDock->dockAreaWidget();
+    m_dockManager->setSplitterSizes(treeArea, {280, 60, 932});
+    const QList<int> custom = m_dockManager->splitterSizes(treeArea);
+    repairCollapsedPerspective();
+    const bool customKept = custom == m_dockManager->splitterSizes(treeArea);
+    m_dockManager->setSplitterSizes(treeArea, {606, 60, 606});
+    m_dockManager->setSplitterSizes(m_editorDock->dockAreaWidget(), {354, 354});
+    repairCollapsedPerspective();
+    const bool recovered = editorHasRoom();
+
     setPerspective(Perspective::Stopped);
+    const bool stoppedHasRoom = editorHasRoom();
     const bool debugBarShown = m_debugBar != nullptr && m_debugBar->isVisibleTo(this);
     const bool stoppedOpensTheStack = !m_emuDock->isClosed() && !m_scriptDock->isClosed();
 
     setPerspective(Perspective::Profile);
+    const bool profileHasRoom = editorHasRoom();
     const bool debugBarHidden = m_debugBar != nullptr && !m_debugBar->isVisibleTo(this);
     const bool profileOpensTheTable = !m_emuDock->isClosed();
 
@@ -505,7 +581,19 @@ bool MainWindow::perspectivesArrangeTheWindow() {
         if (dock != nullptr && dock->dockAreaWidget() == nullptr)
             ++homeless;
 
-    const bool ok = allFour && debugBarShown && stoppedOpensTheStack && debugBarHidden &&
+    const bool room = runningHasRoom && stoppedHasRoom && profileHasRoom && editorHasRoom() &&
+                      customKept && recovered;
+    if (!room)
+        log(QStringLiteral("Perspectives: running %1, stopped %2, profile %3, editing %4, "
+                           "custom %5, repaired %6")
+                .arg(int{runningHasRoom})
+                .arg(int{stoppedHasRoom})
+                .arg(int{profileHasRoom})
+                .arg(int{editorHasRoom()})
+                .arg(int{customKept})
+                .arg(int{recovered}),
+            LogLevel::Error);
+    const bool ok = allFour && room && debugBarShown && stoppedOpensTheStack && debugBarHidden &&
                     profileOpensTheTable && keptTheHandmadeOne && homeless == 0;
     log(tr("Perspectives: four %1, debugger bar on %2 off %3, stopped %4, profile %5, "
            "kept %6, homeless %7%8")
@@ -575,8 +663,11 @@ bool MainWindow::layoutKeepsTheTree() {
     }
     const int total = static_cast<int>(docks.size());
 
-    const bool ok = alone && permanent && bottomOpen == kBottomTabs && keyKeepsIt && reopened &&
-                    everyJobHasIt && listed == total;
+    const bool fullTabs =
+        ads::CDockManager::testConfigFlag(ads::CDockManager::DisableTabTextEliding) &&
+        ads::CDockManager::testConfigFlag(ads::CDockManager::DockAreaHasTabsMenuButton);
+    const bool ok = alone && permanent && fullTabs && bottomOpen == kBottomTabs && keyKeepsIt &&
+                    reopened && everyJobHasIt && listed == total;
     log(tr("Layout: tree alone %1, permanent %2, bottom tabs %3/%4, key keeps it %5, "
            "reopened %6, in every job %7, panels listed %8/%9%10")
             .arg(int{alone})
@@ -972,7 +1063,36 @@ bool MainWindow::corpusRunsFromTheWindow() {
         }
     }
 
-    const bool ok = idleAtStart && ran && reported && selfCompare;
+    // Exercise the red row's action on an independent addon. The signal
+    // passes through the real asynchronous open and per-addon settings.
+    const QTemporaryDir sample;
+    if (!sample.isValid() || !buildDemoAddon(io::toPath(sample.path())))
+        return false;
+    const auto requestDebug = [this, &sample] {
+        QEventLoop opened;
+        connect(this, &MainWindow::addonOpened, &opened, &QEventLoop::quit);
+        QTimer::singleShot(std::chrono::seconds{10}, &opened, &QEventLoop::quit);
+        emit m_corpusPanel->debugRequested(sample.path());
+        opened.exec();
+        return m_doc->isOpen() && m_emuSession->debugging() == EmulatorSession::Debugging::On &&
+               std::ranges::any_of(m_emuSession->breakpoints(), [](const emu::Breakpoint& at) {
+                   return at.kind == emu::BreakKind::Error &&
+                          at.armed == emu::Breakpoint::Armed::Yes && at.condition.empty();
+               });
+    };
+    const bool armed = requestDebug();
+    bool rearmed = false;
+    if (armed) {
+        auto disabled = emu::Breakpoint::onError();
+        disabled.armed = emu::Breakpoint::Armed::No;
+        m_emuSession->setBreakpoints({emu::Breakpoint::onLine("Scripts/Demo.lua", 2), disabled});
+        saveBreakpoints();
+        m_emuSession->setDebugging(EmulatorSession::Debugging::Off);
+        rearmed = requestDebug() && m_emuSession->breakpoints().size() == 2 &&
+                  m_emuSession->breakpoints().front().kind == emu::BreakKind::Line;
+    }
+
+    const bool ok = idleAtStart && ran && reported && selfCompare && armed && rearmed;
     // The outcome is spelled out rather than folded into pass/fail: a probe
     // that printed "raised" for an addon it never found would send whoever
     // reads the failure looking in the wrong place.
@@ -1007,7 +1127,7 @@ bool MainWindow::unsavedIsItemized() {
     }
     // Nothing unsaved: nothing to ask about. A dialog that comes up over a
     // saved document is the failure mode this replaces, not an improvement on it.
-    const bool quietWhenClean = unsavedItems().empty();
+    const bool quietWhenClean = unsavedItems().empty() && !isWindowModified();
 
     const QString script = m_scriptEditor->currentFilePath();
     if (script.isEmpty()) {
@@ -1021,6 +1141,7 @@ bool MainWindow::unsavedIsItemized() {
     QString typed = io::readLuaText(io::toPath(script)).text;
     typed += QStringLiteral("\nlocal neverSaved = 1\n");
     const bool buffered = m_scriptEditor->restoreDraftText(io::toPath(script), typed);
+    const bool scriptStar = isWindowModified();
     m_propModel->undoStack()->resetClean(); // ...and an unsaved graph beside it
 
     const std::vector<UnsavedDialog::Item> items = unsavedItems();
@@ -1036,26 +1157,69 @@ bool MainWindow::unsavedIsItemized() {
     // Every row must survive a round trip through the dialog's own model --
     // what is checked is what Save writes, and an id that does not come back
     // is a row that silently would not be saved.
-    const UnsavedDialog dialog(items, this);
-    const QStringList checked = dialog.checkedIds();
+    const UnsavedDialog preview(items, this);
+    const QStringList checked = preview.checkedIds();
     const bool allChecked = checked.size() == static_cast<qsizetype>(items.size()) &&
                             checked.contains(QStringLiteral("script")) &&
                             checked.contains(QStringLiteral("graph"));
 
-    // Put the document back to saved. Not tidiness: QApplication::quit() runs
-    // closeAllWindows(), so leaving anything unsaved would raise the very
-    // dialog under test on the way out -- modal, headless, and nobody to press
-    // a button. (Measured: the probe hung until it was killed.) A refused
-    // write is not lost here: it leaves the script row in `leftover` below.
-    static_cast<void>(m_scriptEditor->saveCurrentFile());
-    m_propModel->undoStack()->setClean();
+    // A project switch must settle the exact same rows as closing the window.
+    const auto rootFile = m_doc->root()->fullPath();
+    const auto answer = [this](QDialogButtonBox::StandardButton choice) {
+        QTimer::singleShot(0, this, [choice] {
+            auto* dialog = qobject_cast<UnsavedDialog*>(QApplication::activeModalWidget());
+            if (!dialog)
+                return;
+            if (const auto* box = dialog->findChild<QDialogButtonBox*>()) {
+                if (auto* button = box->button(choice)) {
+                    button->click();
+                    return;
+                }
+            }
+            dialog->reject();
+        });
+    };
+    answer(QDialogButtonBox::Cancel);
+    bool canceled = false;
+    openProjectAsync(rootFile, [&canceled](bool ok) { canceled = !ok; });
+    const bool editsKept = canceled && isWindowModified() && unsavedItems().size() == 2 &&
+                           m_scriptEditor->unsavedTextOf(io::toPath(script)) == typed;
+    answer(QDialogButtonBox::Save);
+    bool switched = false;
+    openProjectAsync(rootFile, [&switched](bool ok) { switched = ok; });
+    const bool persisted =
+        switched && !isWindowModified() && io::readLuaText(io::toPath(script)).text == typed;
+    const auto extra = typed + QStringLiteral("-- Ctrl+S\n");
+    const bool edited = m_scriptEditor->restoreDraftText(io::toPath(script), extra);
+    m_actSave->trigger();
+    const bool saveKey =
+        edited && !isWindowModified() && io::readLuaText(io::toPath(script)).text == extra;
+    // An old recent-list entry may use native separators or a redundant dot.
+    const auto path = io::toQString(rootFile);
+    const auto alias =
+        QDir::toNativeSeparators(io::toQString(rootFile.parent_path() / "." / rootFile.filename()));
+    const auto before = RecentFiles::files();
+    QSettings().setValue(QStringLiteral("recent/files"), QStringList{alias, path} + before);
+    const bool normalized = RecentFiles::files() == before;
+    m_recent->remember(alias);
+    m_recent->remember(path);
+    const bool unique =
+        normalized && RecentFiles::files() == before && before.count(QDir::cleanPath(path)) == 1;
     QStringList leftover;
     for (const UnsavedDialog::Item& item : unsavedItems())
         leftover << item.id;
     const bool cleanedUp = leftover.isEmpty();
 
     const bool ok = quietWhenClean && buffered && bothListed && scriptHasDiff && graphHasNoDiff &&
-                    allChecked && cleanedUp;
+                    allChecked && cleanedUp && scriptStar && editsKept && persisted && saveKey &&
+                    unique;
+    if (!ok) {
+        qWarning() << "Unsaved probe: star, kept, persisted, Ctrl+S, recent:" << scriptStar
+                   << editsKept << persisted << saveKey << unique;
+        // A failing synchronous probe must not block headless shutdown.
+        m_propModel->undoStack()->setClean();
+        m_closeSaved = true;
+    }
     log(tr("Unsaved: quiet-when-clean %1, rows %2, script diff %3, graph has none %4, "
            "checked %5, left over [%6]%7")
             .arg(int{quietWhenClean})
@@ -1116,6 +1280,65 @@ bool MainWindow::sessionComesBackWithTheAddon() {
     return ok;
 }
 
+namespace {
+
+// The isolated gui_watch fixture lets the real dialog write its settings.
+// Opening a page by its locator title must land on the corresponding page,
+// and an empty search must not leave the previous page editable.
+[[nodiscard]] bool optionsPagesAreReachable(SettingsDialog& dialog) {
+    auto* const search = dialog.findChild<QLineEdit*>(Qt::FindDirectChildrenOnly);
+    const auto* const list = dialog.findChild<QListWidget*>(Qt::FindDirectChildrenOnly);
+    const auto* const pages = dialog.findChild<QStackedWidget*>(Qt::FindDirectChildrenOnly);
+    if (search == nullptr || list == nullptr || pages == nullptr || dialog.screen() == nullptr)
+        return false;
+    const QStringList titles = SettingsDialog::pageTitles();
+    if (titles.size() != 9 || list->count() != titles.size() ||
+        dialog.size().boundedTo(dialog.screen()->availableGeometry().size()) != dialog.size())
+        return false;
+    for (const QString& title : titles) {
+        dialog.showPage(title);
+        if (list->currentItem() == nullptr || list->currentItem()->text() != title ||
+            list->currentRow() != pages->currentIndex())
+            return false;
+    }
+    search->setText(QStringLiteral("no-matching-options-page"));
+    const bool empty = list->currentItem() == nullptr && pages->currentIndex() == list->count();
+    search->clear();
+    return empty && pages->currentIndex() == 0;
+}
+
+// A menu entry that Apply destroys is enough to reproduce the crash. The
+// second Apply and OK must both see the rebuilt menu. A surviving command
+// must keep an override set before the rebuild.
+[[nodiscard]] bool repeatedApplyWorks(const SettingsDialog& dialog, const QAction& command) {
+    const auto* const buttons = dialog.findChild<QDialogButtonBox*>();
+    auto* const edit = dialog.findChild<QKeySequenceEdit*>();
+    if (buttons == nullptr || edit == nullptr)
+        return false;
+    const QString name = command.text().remove(QLatin1Char('&'));
+    const QString temporary = QStringLiteral("temporary-menu-command");
+    for (QTreeWidget* const tree : dialog.findChildren<QTreeWidget*>()) {
+        if (tree->findItems(temporary, Qt::MatchContains).isEmpty())
+            continue;
+        const auto entries = tree->findItems(name, Qt::MatchEndsWith);
+        if (entries.isEmpty())
+            return false;
+        tree->setCurrentItem(entries.first());
+        const QKeySequence shortcut(Qt::CTRL | Qt::ALT | Qt::Key_F11);
+        edit->setKeySequence(shortcut);
+        buttons->button(QDialogButtonBox::Apply)->click();
+        if (!tree->findItems(temporary, Qt::MatchContains).isEmpty() ||
+            command.shortcut() != shortcut)
+            return false;
+        buttons->button(QDialogButtonBox::Apply)->click();
+        buttons->button(QDialogButtonBox::Ok)->click();
+        return dialog.result() == QDialog::Accepted && command.shortcut() == shortcut;
+    }
+    return false;
+}
+
+} // namespace
+
 bool MainWindow::autoReloadFollowsTheSetting() {
     if (!m_doc->isOpen() || m_watchAction == nullptr) {
         log(tr("Watch: no addon open."), LogLevel::Error);
@@ -1130,7 +1353,17 @@ bool MainWindow::autoReloadFollowsTheSetting() {
     // has to follow, and the open addon has to be watched now, not from the
     // next time it is opened.
     QSettings().setValue(kWatchFilesKey, true);
-    applyOptions();
+    m_externalMenu->addAction(QStringLiteral("temporary-menu-command"));
+    SettingsDialog options(menuBar(), {}, this);
+    connect(&options, &SettingsDialog::settingsApplied, this, &MainWindow::applyOptions);
+    options.show();
+    const bool pages = optionsPagesAreReachable(options);
+    const bool applied = repeatedApplyWorks(options, *m_watchAction);
+    if (!pages || !applied)
+        log(QStringLiteral("Options: pages %1, repeated Apply %2")
+                .arg(int{pages})
+                .arg(int{applied}),
+            LogLevel::Error);
     const bool onFromOptions = m_watchAction->isChecked() && m_fileWatch->watching();
 
     // ...and the menu turns it off again, writing the setting as it does.
@@ -1138,7 +1371,7 @@ bool MainWindow::autoReloadFollowsTheSetting() {
     const bool offFromMenu =
         !m_watchAction->isChecked() && !m_fileWatch->watching() && !watchFilesSetting();
 
-    const bool ok = offAtStart && onFromOptions && offFromMenu;
+    const bool ok = offAtStart && pages && applied && onFromOptions && offFromMenu;
     log(tr("Watch: off at start %1, on from Options %2, off from the menu %3%4")
             .arg(int{offAtStart})
             .arg(int{onFromOptions})
@@ -1183,13 +1416,15 @@ bool MainWindow::aFailedScriptSaveKeepsTheEdit() {
     constexpr char16_t kNoCp1251Byte = 0x2192; // RIGHTWARDS ARROW
     const QByteArray before = bytesOf(demo);
     const QString typed = io::readLuaText(io::toPath(demo)).text + QStringLiteral("\n-- ") +
-                          QChar(kNoCp1251Byte) + QStringLiteral("\n");
+                          QChar(kNoCp1251Byte) + QStringLiteral("  \t\n");
     const bool buffered = m_scriptEditor->restoreDraftText(io::toPath(demo), typed);
 
     // The close question answered "Save": the window must stay.
-    const bool closeRefused = !writeChosen({QStringLiteral("script")});
-    const bool keptOnClose =
-        m_scriptEditor->hasUnsavedChanges() && bufferHas(kNoCp1251Byte) && bytesOf(demo) == before;
+    bool closeRefused = false;
+    saveAsync({}, {QStringLiteral("script")}, [&closeRefused] { closeRefused = true; });
+    const bool keptOnClose = m_scriptEditor->hasUnsavedChanges() &&
+                             m_scriptEditor->unsavedTextOf(io::toPath(demo)) == typed &&
+                             bytesOf(demo) == before;
 
     // Another file selected, the switch question answered "Save": no switch.
     const bool switchRefused =
@@ -1266,10 +1501,81 @@ bool MainWindow::bookmarksStayWithTheirFile() {
         other.isValid() &&
         io::writeBytes(io::toQString(otherScript), "local a = 1\nlocal b = 2\nlocal c = 3\n", why);
     m_scriptEditor->setAddon(m_doc->root(), io::toPath(other.path()));
+    // The Windows directory iterator may mix native and Qt path separators.
     const bool otherIsBare =
         otherWritten &&
-        m_scriptEditor->currentFilePath() == io::toQString(otherScript.lexically_normal()) &&
+        QFileInfo(m_scriptEditor->currentFilePath()) == QFileInfo(io::toQString(otherScript)) &&
         view->bookmarks().isEmpty();
+
+    // F9 and Find belong to the last active pane, including while the
+    // find strip owns keyboard focus. A drag must update the opposite gutter.
+    showDock(m_scriptDock);
+    auto* const split = m_scriptEditor->findChild<QPushButton*>(QStringLiteral("splitScript"));
+    auto* const bar = m_scriptEditor->findChild<FindBar*>();
+    if (split == nullptr || bar == nullptr)
+        return false;
+    split->click();
+    QCoreApplication::processEvents();
+    const auto panes = m_scriptEditor->findChildren<CodeEdit*>();
+    if (panes.size() != 2)
+        return false;
+    CodeEdit* const right = panes.front() == view ? panes.back() : panes.front();
+    const auto saved = m_emuSession->breakpoints();
+    m_emuSession->setBreakpoints({});
+    view->setTextCursor(QTextCursor(view->document()));
+    right->setFocus();
+    // A background self-test window only records the pending focus widget.
+    // Exercise the same FocusIn handler as a click in the active window.
+    if (!right->isActiveWindow()) {
+        QFocusEvent focus(QEvent::FocusIn, Qt::MouseFocusReason);
+        QCoreApplication::sendEvent(right, &focus);
+    }
+    QTextCursor caret(right->document()->findBlockByNumber(2));
+    caret.select(QTextCursor::WordUnderCursor);
+    right->setTextCursor(caret);
+    toggleBreakpoint();
+    const auto singleDot = [this](int line) {
+        const auto& dots = m_emuSession->breakpoints();
+        return dots.size() == 1 && dots.front().line == line;
+    };
+    const bool set = singleDot(3);
+    right->moveBreakpointMark(3, 2);
+    const bool moved = singleDot(2);
+    view->moveBreakpointMark(2, 3);
+    const bool mirrored = singleDot(3);
+    toggleBreakpoint();
+    const bool removed = m_emuSession->breakpoints().empty();
+
+    // Adjacent breakpoints keep their own conditions when the right pane
+    // inserts a line and the left pane undoes the same edit.
+    const auto chunk = m_scriptEditor->currentFilePath().toStdString();
+    auto first = emu::Breakpoint::onLine(chunk, 2);
+    first.condition = "a == 1";
+    m_emuSession->setBreakpoints({first, emu::Breakpoint::onLine(chunk, 3)});
+    showBreakpointsInEditor();
+    const auto adjacent = [this](int line) {
+        const auto& dots = m_emuSession->breakpoints();
+        return dots.size() == 2 && dots.front().line == line && dots.back().line == line + 1 &&
+               dots.front().condition == "a == 1";
+    };
+    right->moveCursor(QTextCursor::Start);
+    right->insertPlainText(QStringLiteral("\n"));
+    const bool inserted = adjacent(3);
+    view->undo();
+    const bool restored = adjacent(2);
+    m_emuSession->setBreakpoints(saved);
+    showBreakpointsInEditor();
+    saveBreakpoints();
+    right->setTextCursor(caret);
+    m_scriptEditor->showFindBar();
+    m_scriptEditor->findPreviousMatch();
+    const bool found = bar->matchCount() == 3 && m_scriptEditor->currentLine() == 2 &&
+                       m_scriptEditor->selectedText() == QStringLiteral("local") &&
+                       view->textCursor().blockNumber() == 0;
+    split->click();
+    bar->dismiss();
+    const bool splitOk = set && moved && mirrored && removed && inserted && restored && found &&
+                         m_scriptEditor->currentLine() == 1;
 
     // The demo back: its script finds its own mark again.
     m_scriptEditor->setAddon(m_doc->root(), location);
@@ -1279,7 +1585,7 @@ bool MainWindow::bookmarksStayWithTheirFile() {
     m_scriptEditor->goToLine(kMarkedLine);
     view->toggleBookmark(); // on the marked line, so this clears it
 
-    const bool ok = placed && otherIsBare && cameBack;
+    const bool ok = placed && otherIsBare && cameBack && splitOk;
     log(tr("Bookmarks: placed %1, other addon's file bare %2, came back %3%4")
             .arg(int{placed})
             .arg(int{otherIsBare})
@@ -1299,9 +1605,9 @@ bool MainWindow::aCutShortDragLeavesNoEdit() {
     // the picks and the camera a frame would leave behind.
     constexpr QSize kCanvas{1280, 800};
     m_render->layOutForTest(kCanvas);
-    const model::Widget* target = nullptr;
+    model::Widget* target = nullptr;
     QPointF press;
-    for (const model::Widget* const kid : emu::WidgetRegistry::childrenOf(*form))
+    for (model::Widget* const kid : emu::WidgetRegistry::childrenOf(*form))
         if (const std::optional<QPointF> at = m_render->pickPointOf(kid)) {
             target = kid;
             press = *at;
@@ -1346,7 +1652,59 @@ bool MainWindow::aCutShortDragLeavesNoEdit() {
     const bool noEdit = !m_emuSession->active() && samePlace(target->Placement, before) &&
                         m_propModel->undoStack()->count() <= undoBefore;
 
-    const bool ok = moved && restored && noEdit;
+    // Even a selection made in the tree cannot move a descendant of a
+    // locked parent. Exercise the keyboard and the resize handle directly.
+    m_treePanel->select(target);
+    m_render->layOutForTest(kCanvas);
+    const auto rects = m_render->selectionRects();
+    if (rects.empty())
+        return false;
+    const QPointF handle = m_render->virtualToWidget(rects.front()).bottomRight();
+    const auto nudge = [this] {
+        QKeyEvent event(QEvent::KeyPress, Qt::Key_Right, Qt::ShiftModifier);
+        QCoreApplication::sendEvent(m_render, &event);
+    };
+    m_render->setEditorFlags({}, {form});
+    m_render->layOutForTest(kCanvas);
+    nudge();
+    mouse(QEvent::MouseButtonPress, handle, Qt::LeftButton);
+    mouse(QEvent::MouseMove, handle + kDrag, Qt::LeftButton);
+    mouse(QEvent::MouseButtonRelease, handle + kDrag, Qt::NoButton);
+    QUndoStack* const stack = m_propModel->undoStack();
+    const bool locked = samePlace(target->Placement, before) && stack->count() == undoBefore;
+    m_render->setEditorFlags({}, {});
+    m_treePanel->select(target);
+    m_render->layOutForTest(kCanvas);
+
+    // A nudge changes the displayed placement. The next size edit must
+    // preserve that move, including any inherited fields and exact floats.
+    const auto* pos = findChild<QDoubleSpinBox*>(QStringLiteral("placementXPos"));
+    auto* size = findChild<QDoubleSpinBox*>(QStringLiteral("placementXSize"));
+    if (!pos || !size)
+        return false;
+    const double x = pos->value();
+    const double width = size->value();
+    nudge();
+    const auto nudged = target->Placement;
+    const bool synced = pos->value() == x + 10.0 && !samePlace(nudged, before);
+    auto resized = nudged;
+    resized.X.Size = static_cast<float>(width + 11.0);
+    size->setValue(width + 11.0);
+    const bool sized = samePlace(target->Placement, resized);
+    stack->undo();
+    const bool undidSize = samePlace(target->Placement, nudged) && size->value() == width;
+    stack->undo();
+    const bool undidMove = samePlace(target->Placement, before) && pos->value() == x;
+    const bool ok =
+        moved && restored && noEdit && locked && synced && sized && undidSize && undidMove;
+    if (!ok)
+        log(QStringLiteral("Gesture: locked %1, synced %2, sized %3, undo size %4, undo move %5")
+                .arg(int{locked})
+                .arg(int{synced})
+                .arg(int{sized})
+                .arg(int{undidSize})
+                .arg(int{undidMove}),
+            LogLevel::Error);
     log(tr("Gesture: dragged %1, put back by the run start %2, no edit after the run %3%4")
             .arg(int{moved})
             .arg(int{restored})

@@ -30,10 +30,15 @@
 #include <QMenuBar>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QScreen>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include <QSplitter>
 #include <QStackedWidget>
+#include <QStyle>
 #include <QToolButton>
 #include <QTreeWidget>
 #include <QUrl>
@@ -62,7 +67,8 @@ constexpr auto kToolsArray = "externalTools";
 
 // Every triggerable action of the menu bar with its display path.
 struct ActionRow {
-    QString path; // "Tools/Validate Addon"
+    QString path{};
+    QString text{};
     QAction* action = nullptr;
 };
 
@@ -82,14 +88,73 @@ struct ActionRow {
                      path.isEmpty() ? text : path + QLatin1Char('/') + text);
                 continue;
             }
-            rows.push_back({.path = path, .action = action});
+            rows.push_back({.path = path, .text = text, .action = action});
         }
     };
     walk(bar->actions(), {});
     return rows;
 }
 
+[[nodiscard]] QLabel* explanation(const QString& text, QWidget* parent) {
+    auto* label = new QLabel(text, parent);
+    label->setWordWrap(true);
+    return label;
+}
+
+// CodeEdit claims Ctrl+D in ShortcutOverride before the window shortcut
+// map runs. The script action and canvas action can therefore coexist.
+[[nodiscard]] QString conflictKey(const QTreeWidgetItem& item) {
+    QString seq = item.text(1);
+    if (item.data(1, Qt::UserRole + 1).toInt() == Qt::WidgetWithChildrenShortcut &&
+        QKeySequence(seq, QKeySequence::NativeText) == QKeySequence(Qt::CTRL | Qt::Key_D))
+        seq.prepend(QStringLiteral("widget/"));
+    return seq;
+}
+
+void markConflicts(const QTreeWidget& tree) {
+    QHash<QString, int> counts;
+    for (int i = 0; i < tree.topLevelItemCount(); ++i)
+        counts[conflictKey(*tree.topLevelItem(i))]++;
+    const QColor danger = colorSchemeOf(tree.palette()) == Qt::ColorScheme::Dark
+                              ? QColor(255, 139, 135)
+                              : QColor(183, 28, 28);
+    for (int i = 0; i < tree.topLevelItemCount(); ++i) {
+        QTreeWidgetItem* item = tree.topLevelItem(i);
+        const bool clash = !item->text(1).isEmpty() && counts.value(conflictKey(*item)) > 1;
+        // An unset brush follows the live theme, including a change while the dialog is open.
+        item->setForeground(1, clash ? QBrush(danger) : QBrush());
+    }
+}
+
+// Plugin and external-tool actions can be destroyed on every Apply. Only
+// values cross that boundary, never the action or its position in the menu.
+void reloadShortcuts(QTreeWidget& tree, const QMenuBar& menuBar) {
+    const QString selected = tree.currentItem() == nullptr
+                                 ? QString()
+                                 : tree.currentItem()->data(0, Qt::UserRole).toString();
+    const int scroll = tree.verticalScrollBar()->value();
+    tree.clear();
+    for (const ActionRow& row : collectActions(&menuBar)) {
+        const QString key = shortcutSettingsKey(row.path, row.text);
+        const QString shortcut = row.action->shortcut().toString(QKeySequence::NativeText);
+        auto* item = new QTreeWidgetItem(&tree, {row.path + QLatin1Char('/') + row.text, shortcut});
+        item->setData(0, Qt::UserRole, key);
+        item->setData(1, Qt::UserRole, shortcut);
+        item->setData(1, Qt::UserRole + 1, static_cast<int>(row.action->shortcutContext()));
+        if (key == selected)
+            tree.setCurrentItem(item);
+    }
+    markConflicts(tree);
+    tree.verticalScrollBar()->setValue(scroll);
+}
+
 } // namespace
+
+QString savedRhiBackend() {
+    const QString api =
+        QSettings().value(QStringLiteral("ui/rhiBackend"), QStringLiteral("auto")).toString();
+    return api == QLatin1String("gl") ? QStringLiteral("opengl") : api;
+}
 
 QString shortcutSettingsKey(const QString& menuPath, const QString& text) {
     QString clean = text;
@@ -105,7 +170,7 @@ QString shortcutSettingsKey(const QString& menuPath, const QString& text) {
 void applyShortcutOverrides(QMenuBar* menuBar) {
     const QSettings settings;
     for (const ActionRow& row : collectActions(menuBar)) {
-        const QString key = shortcutSettingsKey(row.path, row.action->text());
+        const QString key = shortcutSettingsKey(row.path, row.text);
         if (settings.contains(key))
             row.action->setShortcut(
                 QKeySequence(settings.value(key).toString(), QKeySequence::PortableText));
@@ -144,68 +209,60 @@ void saveExternalTools(const std::vector<ExternalTool>& tools) {
 
 // --- dialog -------------------------------------------------------------
 
+std::vector<SettingsDialog::PageSpec> SettingsDialog::pageSpecs() {
+    return {{.title = tr("General"), .build = &SettingsDialog::buildGeneralPage},
+            {.title = tr("Keyboard"), .build = &SettingsDialog::buildShortcutsPage},
+            {.title = tr("Editor"), .build = &SettingsDialog::buildEditorPage},
+            {.title = tr("Game data"), .build = &SettingsDialog::buildGameDataPage},
+            {.title = tr("Emulator"), .build = &SettingsDialog::buildEmulatorPage},
+            {.title = tr("MCP server"), .build = &SettingsDialog::buildMcpPage},
+            {.title = tr("Plugins"), .build = &SettingsDialog::buildPluginsPage},
+            {.title = tr("External Tools"), .build = &SettingsDialog::buildToolsPage},
+            {.title = tr("Snippets"), .build = &SettingsDialog::buildSnippetsPage}};
+}
+
+QStringList SettingsDialog::pageTitles() {
+    QStringList titles;
+    for (const PageSpec& spec : pageSpecs())
+        titles.push_back(spec.title);
+    return titles;
+}
+
 SettingsDialog::SettingsDialog(QMenuBar* menuBar,
                                std::vector<std::pair<QString, QString>> variables, QWidget* parent)
-    : QDialog(parent), m_search(new QLineEdit(this)), m_categories(new QListWidget(this)),
-      m_stack(new QStackedWidget(this)), m_variables(std::move(variables)) {
+    : QDialog(parent), m_menuBar(menuBar), m_search(new QLineEdit(this)),
+      m_categories(new QListWidget(this)), m_stack(new QStackedWidget(this)),
+      m_variables(std::move(variables)) {
     setWindowTitle(tr("Options"));
-    resize(760, 480);
+    constexpr QSize kPreferredSize(880, 560);
+    const QScreen* const monitor = parent != nullptr ? parent->screen() : screen();
+    resize(monitor == nullptr
+               ? kPreferredSize
+               : kPreferredSize.boundedTo(monitor->availableGeometry().size() * 0.9));
 
     m_search->setPlaceholderText(tr("Search settings…"));
     m_search->setClearButtonEnabled(true);
     connect(m_search, &QLineEdit::textChanged, this, &SettingsDialog::refilter);
 
-    m_categories->setMaximumWidth(180);
     connect(m_categories, &QListWidget::currentRowChanged, this, [this](int row) {
         if (row >= 0)
             m_stack->setCurrentIndex(m_categories->item(row)->data(Qt::UserRole).toInt());
     });
 
-    {
-        Page page;
-        page.widget = buildGeneralPage(page);
+    for (const PageSpec& spec : pageSpecs()) {
+        Page page{.title = spec.title};
+        page.widget = (this->*spec.build)(page);
         addPage(std::move(page));
     }
-    {
-        Page page;
-        page.widget = buildShortcutsPage(page, menuBar);
-        addPage(std::move(page));
-    }
-    {
-        Page page;
-        page.widget = buildEditorPage(page);
-        addPage(std::move(page));
-    }
-    {
-        Page page;
-        page.widget = buildGameDataPage(page);
-        addPage(std::move(page));
-    }
-    {
-        Page page;
-        page.widget = buildEmulatorPage(page);
-        addPage(std::move(page));
-    }
-    {
-        Page page;
-        page.widget = buildMcpPage(page);
-        addPage(std::move(page));
-    }
-    {
-        Page page;
-        page.widget = buildPluginsPage(page);
-        addPage(std::move(page));
-    }
-    {
-        Page page;
-        page.widget = buildToolsPage(page);
-        addPage(std::move(page));
-    }
-    {
-        Page page;
-        page.widget = buildSnippetsPage(page);
-        addPage(std::move(page));
-    }
+    // Leave room for a scroll bar even before the categories become scrollable.
+    const int categoryWidth = m_categories->sizeHintForColumn(0) + 2 * m_categories->frameWidth() +
+                              style()->pixelMetric(QStyle::PM_ScrollBarExtent);
+    m_categories->setFixedWidth(std::max(categoryWidth, m_search->sizeHint().width()));
+    auto* noMatches =
+        new QLabel(tr("No matching settings. Clear the search to see all pages."), m_stack);
+    noMatches->setAlignment(Qt::AlignCenter);
+    noMatches->setWordWrap(true);
+    m_stack->addWidget(noMatches);
     m_categories->setCurrentRow(0);
 
     auto* buttons = new QDialogButtonBox(
@@ -238,8 +295,14 @@ void SettingsDialog::showPage(const QString& title) {
 }
 
 void SettingsDialog::addPage(Page page) {
+    // A wide or tall page may scroll independently. The category list and
+    // confirmation buttons always stay within the dialog.
+    auto* scroll = new QScrollArea(m_stack);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidgetResizable(true);
+    scroll->setWidget(page.widget);
     auto* item = new QListWidgetItem(page.title, m_categories);
-    item->setData(Qt::UserRole, m_stack->addWidget(page.widget));
+    item->setData(Qt::UserRole, m_stack->addWidget(scroll));
     m_pages.push_back(std::move(page));
 }
 
@@ -248,6 +311,12 @@ void SettingsDialog::applyAll() {
         if (page.apply)
             page.apply();
     emit settingsApplied();
+    // The host has finished rebuilding its menus. Pick up additions, removals
+    // and replacements, then repaint conflict colours for the current palette.
+    if (m_menuBar) {
+        applyShortcutOverrides(m_menuBar);
+        reloadShortcuts(*m_shortcuts, *m_menuBar);
+    }
 }
 
 void SettingsDialog::refilter(const QString& needle) {
@@ -268,13 +337,15 @@ void SettingsDialog::refilter(const QString& needle) {
         if (matches && firstVisible < 0)
             firstVisible = i;
     }
-    if (firstVisible >= 0 &&
-        (m_categories->currentItem() == nullptr || m_categories->currentItem()->isHidden()))
+    if (firstVisible < 0) {
+        m_categories->setCurrentRow(-1);
+        m_stack->setCurrentIndex(m_stack->count() - 1); // no-match message
+    } else if (m_categories->currentItem() == nullptr || m_categories->currentItem()->isHidden()) {
         m_categories->setCurrentRow(firstVisible);
+    }
 }
 
 QWidget* SettingsDialog::buildGeneralPage(Page& page) {
-    page.title = tr("General");
     page.keywords = {tr("language").toLower(),   QStringLiteral("язык"),
                      QStringLiteral("lsp"),      QStringLiteral("lua"),
                      tr("theme").toLower(),      QStringLiteral("тема"),
@@ -289,6 +360,7 @@ QWidget* SettingsDialog::buildGeneralPage(Page& page) {
 
     auto* widget = new QWidget(this);
     auto* form = new QFormLayout(widget);
+    form->setRowWrapPolicy(QFormLayout::WrapLongRows);
     const QSettings settings;
 
     auto* language = new QComboBox(widget);
@@ -374,18 +446,14 @@ QWidget* SettingsDialog::buildGeneralPage(Page& page) {
     form->addRow(inlayHints);
 
     auto* backend = new QComboBox(widget);
-    for (const auto& [label, value] :
-         std::initializer_list<std::pair<QString, QString>>{
+    for (const auto& [label, value] : std::initializer_list<std::pair<QString, QString>>{
              {tr("Automatic"), QStringLiteral("auto")},
-             {QStringLiteral("OpenGL"), QStringLiteral("gl")},
+             {QStringLiteral("OpenGL"), QStringLiteral("opengl")},
              {QStringLiteral("Vulkan"), QStringLiteral("vulkan")},
              {QStringLiteral("Direct3D 11"), QStringLiteral("d3d11")},
              {QStringLiteral("Direct3D 12"), QStringLiteral("d3d12")}})
         backend->addItem(label, value);
-    backend->setCurrentIndex(std::max(
-        0, backend->findData(
-               settings.value(QStringLiteral("ui/rhiBackend"), QStringLiteral("auto"))
-                   .toString())));
+    backend->setCurrentIndex(std::max(0, backend->findData(savedRhiBackend())));
     form->addRow(tr("Graphics backend (restart):"), backend);
 
     page.apply = [language, theme, watch, reloadQuiet, reopen, autosave, autosaveEvery, popup,
@@ -393,8 +461,10 @@ QWidget* SettingsDialog::buildGeneralPage(Page& page) {
         QSettings s;
         s.setValue(QStringLiteral("ui/language"), language->currentData().toString());
         const QString themeId = theme->currentData().toString();
-        s.setValue(QStringLiteral("ui/theme"), themeId);
-        applyThemeById(themeId);
+        if (themeId != savedThemeId()) {
+            s.setValue(QStringLiteral("ui/theme"), themeId);
+            applyThemeById(themeId);
+        }
         s.setValue(kWatchFilesKey, watch->isChecked());
         s.setValue(QStringLiteral("files/reloadUnmodified"), reloadQuiet->isChecked());
         s.setValue(QStringLiteral("files/reopenLastAddon"), reopen->isChecked());
@@ -418,7 +488,6 @@ QWidget* SettingsDialog::buildGeneralPage(Page& page) {
 // the toggles are about reading it, and each one is off in the widget until
 // this page pushes it in (ScriptEditor::applyEditorSettings).
 QWidget* SettingsDialog::buildEditorPage(Page& page) {
-    page.title = tr("Editor");
     page.keywords = {
         QStringLiteral("editor"),    QStringLiteral("редактор"), QStringLiteral("whitespace"),
         QStringLiteral("пробелы"),   QStringLiteral("margin"),   QStringLiteral("поле"),
@@ -428,6 +497,7 @@ QWidget* SettingsDialog::buildEditorPage(Page& page) {
 
     auto* widget = new QWidget(this);
     auto* form = new QFormLayout(widget);
+    form->setRowWrapPolicy(QFormLayout::WrapLongRows);
     const QSettings settings;
 
     auto* currentLine = new QCheckBox(tr("Highlight the line the caret is on"), widget);
@@ -502,7 +572,6 @@ QWidget* SettingsDialog::buildEditorPage(Page& page) {
 }
 
 QWidget* SettingsDialog::buildGameDataPage(Page& page) {
-    page.title = tr("Game data");
     page.keywords = {QStringLiteral("game"),      QStringLiteral("игра"),
                      QStringLiteral("resources"), QStringLiteral("ресурсы"),
                      QStringLiteral("ingame"),    QStringLiteral("mods"),
@@ -515,6 +584,7 @@ QWidget* SettingsDialog::buildGameDataPage(Page& page) {
 
     auto* widget = new QWidget(this);
     auto* form = new QFormLayout(widget);
+    form->setRowWrapPolicy(QFormLayout::WrapLongRows);
     const QSettings settings;
 
     auto* row = new QHBoxLayout;
@@ -531,13 +601,13 @@ QWidget* SettingsDialog::buildGameDataPage(Page& page) {
     });
     row->addWidget(browse);
     form->addRow(tr("Game resources folder:"), row);
-    form->addRow(new QLabel(
-        tr("The folder an addon's \"/Mods/…\" references point into: the game's data "
-           "folder (the one holding Mods/), or the official sample package, which is "
-           "the content of that Mods folder. Without it, widgets built on the client's "
-           "own layers and prototypes load with those references missing. Reopen the "
-           "addon after changing this."),
-        widget));
+    form->addRow(
+        explanation(tr("The folder an addon's \"/Mods/…\" references point into: the game's data "
+                       "folder (the one holding Mods/), or the official sample package, which is "
+                       "the content of that Mods folder. Without it, widgets built on the client's "
+                       "own layers and prototypes load with those references missing. Reopen the "
+                       "addon after changing this."),
+                    widget));
 
     auto* packsRow = new QHBoxLayout;
     auto* packs = new QLineEdit(widget);
@@ -557,7 +627,7 @@ QWidget* SettingsDialog::buildGameDataPage(Page& page) {
     connect(rebuild, &QPushButton::clicked, this, [] { resetPakIndex(); });
     packsRow->addWidget(rebuild);
     form->addRow(tr("Game .pak folder:"), packsRow);
-    form->addRow(new QLabel(
+    form->addRow(explanation(
         tr("Where the client keeps its resource archives — normally Packs/ inside the "
            "folder above. The Game Paks panel browses them: stock textures, scripts and "
            "sounds, extractable into an addon. Note that paks carry no descriptors, so a "
@@ -573,7 +643,7 @@ QWidget* SettingsDialog::buildGameDataPage(Page& page) {
            "out of the pak and reconstructs the descriptor the game strips. Turn it off "
            "to see exactly what a bare addon folder sees. Reopen the addon after changing "
            "this."));
-    form->addRow(QString(), usePaks);
+    form->addRow(usePaks);
 
     page.apply = [dir, packs, usePaks] {
         QSettings s;
@@ -587,7 +657,6 @@ QWidget* SettingsDialog::buildGameDataPage(Page& page) {
 }
 
 QWidget* SettingsDialog::buildEmulatorPage(Page& page) {
-    page.title = tr("Emulator");
     page.keywords = {
         QStringLiteral("emulator"),     QStringLiteral("эмулятор"), QStringLiteral("fixture"),
         QStringLiteral("фикстура"),     QStringLiteral("world"),    QStringLiteral("мир"),
@@ -598,6 +667,7 @@ QWidget* SettingsDialog::buildEmulatorPage(Page& page) {
 
     auto* widget = new QWidget(this);
     auto* form = new QFormLayout(widget);
+    form->setRowWrapPolicy(QFormLayout::WrapLongRows);
     const QSettings settings;
 
     auto* row = new QHBoxLayout;
@@ -614,12 +684,12 @@ QWidget* SettingsDialog::buildEmulatorPage(Page& page) {
     });
     row->addWidget(browse);
     form->addRow(tr("Common scripts folder:"), row);
-    form->addRow(new QLabel(
-        tr("The folder holding CoreScripts/ and Scripts/ from the client's own UI "
-           "(shipped as SampleCommon with the official addon samples). Left empty, "
-           "a run looks for one next to the addon; without it only the native API "
-           "layer is available."),
-        widget));
+    form->addRow(
+        explanation(tr("The folder holding CoreScripts/ and Scripts/ from the client's own UI "
+                       "(shipped as SampleCommon with the official addon samples). Left empty, "
+                       "a run looks for one next to the addon; without it only the native API "
+                       "layer is available."),
+                    widget));
 
     auto* fixtureRow = new QHBoxLayout;
     auto* fixture = new QLineEdit(widget);
@@ -635,7 +705,7 @@ QWidget* SettingsDialog::buildEmulatorPage(Page& page) {
     });
     fixtureRow->addWidget(browseFixture);
     form->addRow(tr("World fixture:"), fixtureRow);
-    form->addRow(new QLabel(
+    form->addRow(explanation(
         tr("A JSON file describing the situation a run happens in: the avatar, its target, "
            "the zone and the group. Copy the built-in one to start from "
            "(resources/emu/world_default.json in the sources)."),
@@ -686,7 +756,6 @@ QWidget* SettingsDialog::buildEmulatorPage(Page& page) {
 // switch a person can guess at; the URL with the token in it is the one thing
 // they cannot, and a feature nobody can connect to is a feature nobody has.
 QWidget* SettingsDialog::buildMcpPage(Page& page) {
-    page.title = tr("MCP server");
     page.keywords = {QStringLiteral("mcp"),    QStringLiteral("agent"), QStringLiteral("агент"),
                      QStringLiteral("claude"), QStringLiteral("token"), QStringLiteral("токен"),
                      QStringLiteral("port"),   QStringLiteral("порт"),  QStringLiteral("server"),
@@ -700,10 +769,10 @@ QWidget* SettingsDialog::buildMcpPage(Page& page) {
     enabled->setChecked(settings.value(McpService::kEnabledKey, false).toBool());
     box->addWidget(enabled);
     box->addWidget(
-        new QLabel(tr("The editor answers MCP on 127.0.0.1 only, and only with the token below. "
-                      "Off by default: an editor every local process can steer is a decision, not "
-                      "a default."),
-                   widget));
+        explanation(tr("The editor answers MCP on 127.0.0.1 only, and only with the token below. "
+                       "Off by default: an editor every local process can steer is a decision, not "
+                       "a default."),
+                    widget));
 
     auto* form = new QFormLayout;
     auto* port = new QSpinBox(widget);
@@ -755,10 +824,10 @@ QWidget* SettingsDialog::buildMcpPage(Page& page) {
     writes->setChecked(settings.value(McpService::kAllowWritesKey, false).toBool());
     box->addWidget(writes);
     box->addWidget(
-        new QLabel(tr("Off, the tools that edit are not offered at all rather than refused — an "
-                      "agent never sees a door it may not open. Every edit goes on the same undo "
-                      "stack as your own."),
-                   widget));
+        explanation(tr("Off, the tools that edit are not offered at all rather than refused — an "
+                       "agent never sees a door it may not open. Every edit goes on the same undo "
+                       "stack as your own."),
+                    widget));
 
     // One row per tool, so a person can switch off exactly the one they do not
     // want offered. The idea is Qt Creator's tool table; the descriptions are
@@ -794,8 +863,7 @@ QWidget* SettingsDialog::buildMcpPage(Page& page) {
     return widget;
 }
 
-QWidget* SettingsDialog::buildShortcutsPage(Page& page, QMenuBar* menuBar) {
-    page.title = tr("Keyboard");
+QWidget* SettingsDialog::buildShortcutsPage(Page& page) {
     page.keywords = {tr("shortcut").toLower(), QStringLiteral("шорткат"),
                      QStringLiteral("hotkey"), QStringLiteral("клавиш"),
                      QStringLiteral("бинд")};
@@ -808,30 +876,9 @@ QWidget* SettingsDialog::buildShortcutsPage(Page& page, QMenuBar* menuBar) {
     tree->setRootIsDecorated(false);
     tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
 
-    const std::vector<ActionRow> rows = collectActions(menuBar);
-    for (const ActionRow& row : rows) {
-        QString text = row.action->text();
-        text.remove(QLatin1Char('&'));
-        // NB: apply() below pairs tree rows with `rows` BY INDEX — the tree
-        // is never sorted, so the correspondence holds by construction.
-        new QTreeWidgetItem(tree,
-                            {row.path + QLatin1Char('/') + text,
-                             row.action->shortcut().toString(QKeySequence::NativeText)});
-    }
-
-    // Two actions sharing a non-empty sequence paint red.
-    const auto markConflicts = [tree] {
-        QHash<QString, int> counts;
-        for (int i = 0; i < tree->topLevelItemCount(); ++i)
-            counts[tree->topLevelItem(i)->text(1)]++;
-        for (int i = 0; i < tree->topLevelItemCount(); ++i) {
-            QTreeWidgetItem* item = tree->topLevelItem(i);
-            const bool clash = !item->text(1).isEmpty() && counts[item->text(1)] > 1;
-            item->setForeground(1, clash ? QBrush(QColor(220, 60, 60))
-                                         : tree->palette().text());
-        }
-    };
-    markConflicts();
+    m_shortcuts = tree;
+    if (m_menuBar)
+        reloadShortcuts(*m_shortcuts, *m_menuBar);
 
     auto* editRow = new QHBoxLayout;
     auto* edit = new QKeySequenceEdit(widget);
@@ -843,52 +890,43 @@ QWidget* SettingsDialog::buildShortcutsPage(Page& page, QMenuBar* menuBar) {
 
     connect(tree, &QTreeWidget::currentItemChanged, widget,
             [edit](QTreeWidgetItem* current, QTreeWidgetItem*) {
+                const QSignalBlocker block(edit);
                 edit->setKeySequence(current == nullptr
                                          ? QKeySequence()
                                          : QKeySequence(current->text(1),
                                                         QKeySequence::NativeText));
             });
-    const auto setCurrent = [tree, markConflicts](const QKeySequence& seq) {
+    const auto setCurrent = [tree](const QKeySequence& seq) {
         QTreeWidgetItem* item = tree->currentItem();
         if (item == nullptr)
             return;
         item->setText(1, seq.toString(QKeySequence::NativeText));
-        markConflicts();
+        markConflicts(*tree);
     };
-    connect(edit, &QKeySequenceEdit::editingFinished, widget,
-            [edit, setCurrent] { setCurrent(edit->keySequence()); });
-    connect(clear, &QPushButton::clicked, widget, [edit, setCurrent] {
-        edit->clear();
-        setCurrent(QKeySequence());
-    });
+    connect(edit, &QKeySequenceEdit::keySequenceChanged, widget, setCurrent);
+    connect(clear, &QPushButton::clicked, edit, &QKeySequenceEdit::clear);
 
     box->addWidget(tree, 1);
     box->addLayout(editRow);
-    box->addWidget(new QLabel(
-        tr("Overrides follow the UI language; switching languages keeps the "
-           "defaults until re-bound."),
-        widget));
+    box->addWidget(explanation(tr("Overrides follow the UI language; switching languages keeps the "
+                                  "defaults until re-bound."),
+                               widget));
 
-    page.apply = [tree, rows] {
+    page.apply = [tree] {
         QSettings settings;
-        for (int i = 0;
-             i < tree->topLevelItemCount() && std::cmp_less(i, rows.size()); ++i) {
+        for (int i = 0; i < tree->topLevelItemCount(); ++i) {
             const QTreeWidgetItem* item = tree->topLevelItem(i);
-            // The loop condition holds `i` inside `rows`.
-            const ActionRow& row = std::span{rows}.subspan(static_cast<std::size_t>(i)).front();
-            const QKeySequence seq(item->text(1), QKeySequence::NativeText);
-            const QString key = shortcutSettingsKey(row.path, row.action->text());
-            if (seq == row.action->shortcut())
+            if (item->text(1) == item->data(1, Qt::UserRole).toString())
                 continue; // unchanged: don't turn a default into an override
-            settings.setValue(key, seq.toString(QKeySequence::PortableText));
-            row.action->setShortcut(seq);
+            const QKeySequence seq(item->text(1), QKeySequence::NativeText);
+            settings.setValue(item->data(0, Qt::UserRole).toString(),
+                              seq.toString(QKeySequence::PortableText));
         }
     };
     return widget;
 }
 
 QWidget* SettingsDialog::buildPluginsPage(Page& page) {
-    page.title = tr("Plugins");
     page.keywords = {QStringLiteral("plugin"),    QStringLiteral("плагин"),
                      QStringLiteral("extension"), QStringLiteral("расширение"),
                      QStringLiteral("lua"),       QStringLiteral("макрос"),
@@ -901,7 +939,7 @@ QWidget* SettingsDialog::buildPluginsPage(Page& page) {
     auto* enabled = new QCheckBox(tr("Load plugins"), widget);
     enabled->setChecked(settings.value(PluginService::kEnabledKey, true).toBool());
     box->addWidget(enabled);
-    box->addWidget(new QLabel(
+    box->addWidget(explanation(
         tr("A plugin is a folder with a name.lua inside it. It gets the same five Lua "
            "libraries an addon gets — there is no io, no os, no package and no debug — and it "
            "reads and writes files only inside its own folder and the open addon. Everything "
@@ -989,7 +1027,7 @@ QWidget* SettingsDialog::buildPluginsPage(Page& page) {
     for (int column = 0; column < table->columnCount(); ++column)
         table->resizeColumnToContents(column);
     box->addWidget(table, 1);
-    box->addWidget(new QLabel(
+    box->addWidget(explanation(
         tr("The folder is re-read when you press OK or Apply. A plugin that keeps failing is "
            "switched off after three aborted calls and says so in the Output dock; "
            "aas --no-plugins starts without any of them."),
@@ -1018,7 +1056,6 @@ QWidget* SettingsDialog::buildPluginsPage(Page& page) {
 }
 
 QWidget* SettingsDialog::buildToolsPage(Page& page) {
-    page.title = tr("External Tools");
     page.keywords = {tr("tool").toLower(),     QStringLiteral("инструмент"),
                      QStringLiteral("команда"), QStringLiteral("запуск"),
                      QStringLiteral("process")};
@@ -1112,9 +1149,8 @@ QWidget* SettingsDialog::buildToolsPage(Page& page) {
     box->addWidget(list, 1);
     box->addLayout(form);
     box->addLayout(btnRow);
-    box->addWidget(new QLabel(
-        tr("Variables expand when the tool runs; output lands in the Output log."),
-        widget));
+    box->addWidget(explanation(
+        tr("Variables expand when the tool runs; output lands in the Output log."), widget));
 
     page.apply = [tools, storeCurrent] {
         storeCurrent();
@@ -1124,7 +1160,6 @@ QWidget* SettingsDialog::buildToolsPage(Page& page) {
 }
 
 QWidget* SettingsDialog::buildSnippetsPage(Page& page) {
-    page.title = tr("Snippets");
     page.keywords = {tr("snippet").toLower(), QStringLiteral("сниппет"),
                      QStringLiteral("шаблон"), QStringLiteral("tab"),
                      QStringLiteral("placeholder")};

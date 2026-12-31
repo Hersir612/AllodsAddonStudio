@@ -114,11 +114,21 @@ public:
             }
             if (!error.isEmpty()) {
                 qWarning().noquote() << error;
-                if (!canceled || op->task.access == Access::Document)
-                    pendingErrors_.append(error);
+                if (!canceled || op->task.access == Access::Document) {
+                    emit toast_->operationFailed(error);
+                    if (op->task.access == Access::Document)
+                        documentErrors_.append(error);
+                    else
+                        pendingErrors_.append(error);
+                }
             }
             if (op->owner) {
                 if (!canceled && error.isEmpty()) {
+                    // A fast retry can finish before the progress delay elapsed.
+                    if (op->task.access == Access::Document) {
+                        documentErrors_.clear();
+                        toast_->dismissFailure();
+                    }
                     if (op->task.ready)
                         op->task.ready();
                 } else if (op->task.aborted)
@@ -126,9 +136,10 @@ public:
             }
             // A short write may fail while another panel still owns the
             // progress card. Preserve diagnostics until the card is free.
-            if (active_.empty() && !pendingErrors_.isEmpty()) {
-                toast_->fail(pendingErrors_.join(u'\n'));
+            if (active_.empty() && (!pendingErrors_.isEmpty() || !documentErrors_.isEmpty())) {
+                toast_->fail((pendingErrors_ + documentErrors_).join(u'\n'));
                 pendingErrors_.clear();
+                documentErrors_.clear();
             }
             if (closing_ && active_.empty()) {
                 closing_ = false;
@@ -216,6 +227,7 @@ private:
     QTimer timer_;
     bool closing_ = false;
     QStringList pendingErrors_;
+    QStringList documentErrors_;
     std::vector<std::shared_ptr<Pending>> active_;
     std::shared_ptr<Pending> shown_;
     QThreadPool reads_;

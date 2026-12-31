@@ -16,6 +16,7 @@
 #include <QFileInfo>
 #include <QObject>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QSet>
 #include <QStandardPaths>
 #include <QString>
@@ -203,7 +204,7 @@ void checkResourceNames(const model::XdbObject& obj, std::vector<Issue>& out) {
 // and park their sources in a folder the descriptor never lists, so neither
 // the compiled substitution nor those sources may be reported as a problem.
 void checkScripts(const model::UIAddon& addon, const fs::path& addonRoot,
-                  std::vector<Issue>& out) {
+                  const script::EditedScript& edited, std::vector<Issue>& out) {
     const QString cat = QObject::tr("Scripts");
     std::unordered_set<std::string> listed; // lowercased absolute paths
     const auto lowered = [](const fs::path& p) {
@@ -215,6 +216,44 @@ void checkScripts(const model::UIAddon& addon, const fs::path& addonRoot,
     QString luac = QStandardPaths::findExecutable(QStringLiteral("luac5.1"));
     if (luac.isEmpty())
         luac = QStandardPaths::findExecutable(QStringLiteral("luac"));
+    bool checkedBuffer = false;
+    const auto checkSyntax = [&](const fs::path& file, const QString& shown) {
+        if (luac.isEmpty() || base::canceled())
+            return;
+        const bool fromBuffer = edited.matches(file);
+        if (fromBuffer) {
+            if (checkedBuffer)
+                return;
+            checkedBuffer = true;
+        }
+        const auto target = io::toQString(file);
+        QProcess p;
+        p.start(luac, {QStringLiteral("-p"), fromBuffer ? QStringLiteral("-") : target});
+        if (fromBuffer) {
+            p.write(edited.text.toUtf8());
+            p.closeWriteChannel();
+        }
+        if (!p.waitForFinished(5000) || p.exitStatus() != QProcess::NormalExit) {
+            out.push_back(
+                {.severity = Issue::Severity::Warning,
+                 .category = cat,
+                 .message =
+                     QObject::tr("Syntax check failed for %1: %2").arg(shown, p.errorString()),
+                 .target = target});
+        } else if (p.exitCode() != 0) {
+            auto err = QString::fromUtf8(p.readAllStandardError()).section(u'\n', 0, 0).trimmed();
+            static const QRegularExpression location(QStringLiteral(":(\\d+):"));
+            const int line = location.match(err).captured(1).toInt();
+            if (fromBuffer)
+                err.replace(QStringLiteral("stdin:"), shown + u':');
+            out.push_back(
+                {.severity = Issue::Severity::Warning,
+                 .category = cat,
+                 .message = QObject::tr("syntax (per %1): %2").arg(QFileInfo(luac).fileName(), err),
+                 .target = target,
+                 .line = line});
+        }
+    };
     std::unordered_set<std::string> compiledStems; // basenames served by bytecode
     int completed = 0;
     for (const model::TextRef& ref : addon.ScriptFileRefs) {
@@ -246,23 +285,15 @@ void checkScripts(const model::UIAddon& addon, const fs::path& addonRoot,
                            .category = cat,
                            .message = QObject::tr("script listed twice: %1").arg(shown),
                            .target = io::toQString(ref.fullPath())});
-        } else if (!luac.isEmpty() && !compiled) {
+        } else if (!compiled) {
             // luac parses source only; a dump would just make it complain.
-            QProcess p;
-            p.start(luac,
-                    {QStringLiteral("-p"), io::toQString(*resolved)});
-            if (p.waitForFinished(5000) && p.exitCode() != 0) {
-                const QString err =
-                    QString::fromUtf8(p.readAllStandardError()).section(u'\n', 0, 0).trimmed();
-                out.push_back(
-                    {.severity = Issue::Severity::Warning,
-                     .category = cat,
-                     .message =
-                         QObject::tr("syntax (per %1): %2").arg(QFileInfo(luac).fileName(), err),
-                     .target = io::toQString(ref.fullPath())});
-            }
+            checkSyntax(*resolved, shown);
         }
     }
+    // The editor also opens unlisted files and source copies shipped next
+    // to bytecode. Check the visible edit without adding it to the load list.
+    if (!edited.file.empty() && !checkedBuffer)
+        checkSyntax(edited.file, io::toQString(edited.file.lexically_relative(addonRoot)));
     // .lua files on disk that AddonDesc never lists -> the game will not run them.
     std::error_code ec;
     for (fs::recursive_directory_iterator it(addonRoot, ec), end; it != end && !base::canceled();
@@ -294,7 +325,8 @@ using base::toLower;
 // script-mention guard keeps resources that Lua loads at runtime (by name, not
 // through the XDB graph) from being flagged -- the common case in real addons.
 void checkDeadResources(const std::unordered_set<model::XdbObject*>& reachableObjs,
-                        const fs::path& addonRoot, std::vector<Issue>& out) {
+                        const fs::path& addonRoot, const script::EditedScript& edited,
+                        std::vector<Issue>& out) {
     const auto norm = [](const fs::path& p) { return toLower(io::pathToUtf8(p.lexically_normal())); };
 
     // Every file the loaded graph points at: each object's own .xdb + texture .bins.
@@ -317,6 +349,10 @@ void checkDeadResources(const std::unordered_set<model::XdbObject*>& reachableOb
         if (ec)
             break;
         if (it->is_regular_file(ec) && hasExtension(it->path(), ".lua")) {
+            if (edited.matches(it->path())) {
+                luaText += toLower(edited.text.toUtf8().toStdString());
+                continue;
+            }
             QFile f(io::toQString(it->path()));
             if (f.open(QIODevice::ReadOnly))
                 luaText += toLower(f.readAll().toStdString());
@@ -599,10 +635,11 @@ std::vector<Issue> validateAddon(model::XdbObject* root, const io::Project& proj
     // 3. Script list + dead-resource checks (AddonDesc roots only, where a
     // meaningful addon directory exists to scan).
     if (const auto* addon = dynamic_cast<const model::UIAddon*>(root)) {
-        detail::checkScripts(*addon, root->directory, out);
+        const script::EditedScript edited{.file = editedFile, .text = buffer};
+        detail::checkScripts(*addon, root->directory, edited, out);
         for (const auto& file : script::luaFilesUnder(root->directory)) {
             const auto source =
-                file == editedFile ? buffer.toString() : script::readLuaSource(file);
+                edited.matches(file) ? buffer.toString() : script::readLuaSource(file);
             if (!source.contains(u"pcall"))
                 continue;
             for (const auto& use : io::lua::violations(source, io::lua::policyFor(file, source))) {
@@ -623,7 +660,7 @@ std::vector<Issue> validateAddon(model::XdbObject* root, const io::Project& proj
         // checker has no dataflow, and GetChildChecked may target a widget the
         // script builds by other means.
         for (const script::UnknownName& u :
-             script::unknownNamesInScripts(root, root->directory)) {
+             script::unknownNamesInScripts(root, root->directory, edited)) {
             out.push_back(
                 {.severity = Issue::Severity::Warning,
                  .category = QObject::tr("Script widget names"),
@@ -634,7 +671,7 @@ std::vector<Issue> validateAddon(model::XdbObject* root, const io::Project& proj
                  .target = io::toQString(u.file),
                  .line = u.use.line});
         }
-        detail::checkDeadResources(seen, root->directory, out);
+        detail::checkDeadResources(seen, root->directory, edited, out);
         detail::checkLocales(*addon, out);
         if (const auto* form = dynamic_cast<const model::Widget*>(addon->Form.target)) {
             detail::checkForm(*form, out);

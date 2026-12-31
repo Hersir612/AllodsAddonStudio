@@ -31,12 +31,14 @@
 #include "emu/layer_colors.h"
 #include "emu/layer_textures.h"
 #include "emu/load_report.h"
+#include "emu/lua_mode.h"
 #include "emu/lua_vm.h"
 #include "emu/profiler.h"
 #include "emu/reaction_bus.h"
 #include "emu/reaction_map.h"
 #include "emu/run_styles.h"
 #include "emu/sandbox_layout.h"
+#include "emu/spell_input.h"
 #include "emu/text_formats.h"
 #include "emu/text_values.h"
 #include "emu/texture_ids.h"
@@ -124,6 +126,8 @@ struct RunOptions {
     // resources configured, and then those ids carry no picture, as before.
     // The resolver's answers must outlive the run (texture_ids.h).
     GameTextureResolver gameTexture{};
+    LuaMode luaMode{};
+    SpellInputPolicy spellInputPolicy = SpellInputPolicy::Compatible;
 };
 
 class AddonRuntime {
@@ -633,7 +637,7 @@ private:
     void installWorld(const Options& options);
     void indexApiForInstruments();
     void declareMainForm();
-    void detectEncoding(const std::vector<ScriptFile>& scripts);
+    void detectEncoding(const std::vector<ScriptFile>& scripts, LoadReport& report);
     void runAddonScripts(const std::vector<ScriptFile>& scripts, LoadReport& report);
 
     // The halves of a click, without the journal entry: click(), press() and
@@ -667,6 +671,12 @@ private:
     // reaction's `active` field ("true - появился, false - исчез").
     enum class Activity : std::uint8_t { Off, On };
     void deliverReaction(const DeclaredReaction& reaction, ReactionParams params);
+    // Both logical and physical input use this lookup. Only their public
+    // entry points write to the journal.
+    enum class BindLookup : std::uint8_t { Name, Key };
+    [[nodiscard]] std::optional<DeclaredReaction> resolveBind(BindLookup by,
+                                                               const QString& value) const;
+    [[nodiscard]] bool deliverBind(BindLookup by, const QString& value);
     void deliverOwn(model::Widget& widget, ReactionTrigger trigger, Activity activity);
     // The engine scrolls a list under the cursor even when nothing declared a
     // wheel reaction; false when there is no scrollable container there.

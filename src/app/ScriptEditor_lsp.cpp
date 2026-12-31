@@ -38,7 +38,6 @@
 #include <QToolTip>
 
 #include "app/CodeEdit.h"
-#include "app/FindBar.h"
 #include "app/LspClient.h"
 #include "app/LuaHighlighter.h"
 #include "app/ScriptEditor.h"
@@ -318,11 +317,6 @@ void ScriptEditor::wireLspSignatureHelp() {
         else
             m_signatureRefresh->start();
     });
-    connect(m_edit, &CodeEdit::escapePressed, this, [this] {
-        hideSignatureTip();
-        if (m_findBar->isVisible()) // Esc closes the bar, as it does everywhere
-            m_findBar->dismiss();
-    });
 }
 
 void ScriptEditor::wireLspRename() {
@@ -432,7 +426,7 @@ void ScriptEditor::wireLspFormatting() {
     const auto requestFormat = [this] {
         if (!m_lsp->ready() || !m_edit->isEnabled())
             return;
-        const QTextCursor tc = m_edit->textCursor();
+        const QTextCursor tc = m_activeEdit->textCursor();
         if (tc.hasSelection()) {
             const QTextBlock from =
                 m_edit->document()->findBlock(tc.selectionStart());
@@ -555,7 +549,7 @@ void ScriptEditor::wireQuickFixBulb() {
         // Where a person was when they last changed something -- the one place
         // Ctrl+Shift+Backspace is meant to bring them back to.
         m_lastEditFile = currentFilePath();
-        m_lastEditLine = m_edit->textCursor().blockNumber() + 1;
+        m_lastEditLine = m_activeEdit->textCursor().blockNumber() + 1;
     });
     connect(m_lsp, &LspClient::serverReady, this, [this] { m_edit->setActionStripVisible(true); });
     connect(m_lsp, &LspClient::stateChanged, this, [this](LspClient::State state, const QString&) {

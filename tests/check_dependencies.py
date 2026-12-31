@@ -112,6 +112,26 @@ def check_init(root):
     run(folder, "install", "--offline", fail=True)
 
 
+def check_xdb_fragments(root):
+    folder = addon(root, "Fragments")
+    desc = folder / DESC
+    resource = folder / "StockMarks.(UIRelatedTextures).xdb"
+    resource.write_bytes(b"<UIRelatedTextures/>")
+    href = resource.name + "#xpointer(/UIRelatedTextures)"
+    group = (f'<texturesGroups><Item><groupName>Stock</groupName>'
+             f'<textures href="{href}"/></Item></texturesGroups>')
+    desc.write_text(desc.read_text(encoding="utf-8").replace("</UIAddon>", group + "</UIAddon>"),
+                    encoding="utf-8")
+    original = desc.read_bytes()
+    run(folder, "init")
+    assert load(folder / "forge.json")["texturesGroups"]["Stock"] == href
+    run(folder, "check")
+    run(folder, "install", "--offline")
+    assert desc.read_bytes() == original
+    resource.unlink()
+    run(folder, "check", fail=True)
+
+
 def check_encoding(root):
     for encoding in ("windows-1251", "UTF-16"):
         folder = addon(root, encoding)
@@ -133,7 +153,7 @@ def check_install(root, legacy):
     library = {"type": "Library", "version": "v2", "name": "Debug",
                "files" if legacy else "ScriptFileRefs": {
                    "/Mods/SampleCommon/CoreScripts/AddonBase.lua": 100, "lib.lua": 20},
-               "styleSheets": ["styles.xdb"],
+               "styleSheets": ["styles.xdb#xpointer(/WidgetCss)"],
                "textsGroups": {"rus": "ru.xdb"},
                "execute": {"unpack": ["lib.lua", "COPYING.txt"]}}
     locked = dict(library, tag=PROJECT, version=VERSION, sha=RELEASE)
@@ -150,7 +170,8 @@ def check_install(root, legacy):
     assert '  <Custom><Item key="unrelated">сохранить</Item></Custom>' in (
         folder / DESC).read_text(encoding="utf-8")
     assert desc.findtext("userAddonInfo/useCommonScripts") == "true"
-    assert desc.find("styleSheets/Item").get("href") == "Packages/Author/Debug/styles.xdb"
+    assert desc.find("styleSheets/Item").get("href") == (
+        "Packages/Author/Debug/styles.xdb#xpointer(/WidgetCss)")
     assert desc.findtext("textsGroups/Item/groupName") == "rus"
     assert desc.find("textsGroups/Item/texts").get("href") == "Packages/Author/Debug/ru.xdb"
     script = folder / SCRIPT
@@ -332,6 +353,7 @@ backend:RegisterReactions()
 with tempfile.TemporaryDirectory() as work:
     root = Path(work)
     check_init(root)
+    check_xdb_fragments(root)
     check_encoding(root)
     check_install(root, legacy=False)
     check_install(root, legacy=True)

@@ -5,6 +5,7 @@
 #include <vector>
 
 #include <QDialog>
+#include <QPointer>
 #include <QString>
 #include <QStringList>
 
@@ -12,6 +13,7 @@ class QLineEdit;
 class QListWidget;
 class QMenuBar;
 class QStackedWidget;
+class QTreeWidget;
 
 namespace aoui::app {
 
@@ -34,6 +36,9 @@ public:
                             std::vector<std::pair<QString, QString>> variables,
                             QWidget* parent = nullptr);
 
+    // Translated once by the same page definitions both the dialog and locator use.
+    [[nodiscard]] static QStringList pageTitles();
+
     // Open on the page with this title (the locator's "Options: …" entries).
     void showPage(const QString& title);
 
@@ -44,18 +49,24 @@ signals:
 
 private:
     struct Page {
-        QString title;
-        QStringList keywords; // searchable, lowercase
+        QString title{};
+        QStringList keywords{}; // searchable, lowercase
         QWidget* widget = nullptr;
-        std::function<void()> apply;
+        std::function<void()> apply{};
     };
+
+    struct PageSpec {
+        QString title{};
+        QWidget* (SettingsDialog::*build)(Page&) = nullptr;
+    };
+    [[nodiscard]] static std::vector<PageSpec> pageSpecs();
 
     void addPage(Page page);
     void applyAll();
     void refilter(const QString& needle);
 
     QWidget* buildGeneralPage(Page& page);
-    QWidget* buildShortcutsPage(Page& page, QMenuBar* menuBar);
+    QWidget* buildShortcutsPage(Page& page);
     QWidget* buildEditorPage(Page& page);
     QWidget* buildGameDataPage(Page& page);
     QWidget* buildEmulatorPage(Page& page);
@@ -64,12 +75,18 @@ private:
     QWidget* buildToolsPage(Page& page);
     QWidget* buildSnippetsPage(Page& page);
 
+    QPointer<QMenuBar> m_menuBar;
+    QTreeWidget* m_shortcuts = nullptr;
     QLineEdit* m_search = nullptr;
     QListWidget* m_categories = nullptr;
     QStackedWidget* m_stack = nullptr;
     std::vector<Page> m_pages;
     std::vector<std::pair<QString, QString>> m_variables; // %{} chooser content
 };
+
+// Read the backend selected in either the menu or Options, including the
+// shorter OpenGL spelling used by earlier versions of the dialog.
+[[nodiscard]] QString savedRhiBackend();
 
 // The stable-ish id the shortcut overrides are stored under: the action's
 // menu path with accelerators stripped ("Tools/Validate Addon"). NB the ids

@@ -56,6 +56,7 @@ class ScriptEditor : public QWidget {
 
 public:
     explicit ScriptEditor(QWidget* parent = nullptr);
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
     // Point at the freshly loaded addon graph; rebuilds the file list, the
     // valid-name set and the completion vocabulary. Null root clears the dock.
@@ -64,14 +65,22 @@ public:
         QSet<QString> assigned;
     };
     [[nodiscard]] static Index indexFiles(const std::filesystem::path& root);
-    [[nodiscard]] std::optional<QByteArray> encodedBuffer() const;
+    struct BufferWrite {
+        std::filesystem::path path;
+        QByteArray bytes;
+        int revision;
+    };
+    [[nodiscard]] std::optional<BufferWrite> prepareWrite();
+    [[nodiscard]] bool matchesBuffer(const BufferWrite& pending) const;
+    [[nodiscard]] bool finishWrite(const BufferWrite& pending);
+    void setTemporary(bool temporary) { m_temporary = temporary; }
     void prepareIndex(Index index) { m_prepared = std::move(index); }
     void setAddon(model::XdbObject* root, const std::filesystem::path& addonRoot);
 
     // What to do with an edited buffer when another file is selected: put the
     // question to the user (what the file list does), or an answer given
     // beforehand.
-    enum class EditedBuffer : std::uint8_t { Ask, Save, Discard };
+    enum class EditedBuffer : std::uint8_t { Ask, Save, Discard, Cancel };
     // How a request to show a script ended. The two refusals differ for the
     // caller: a file the addon does not have may go to the system's editor; a
     // kept buffer must not -- the user is looking at an edit that could not
@@ -174,7 +183,10 @@ public:
     void setIssueMarks(const std::vector<std::pair<int, int>>& marks);
 
     // The status-bar widget's "restart the language server" action.
-    void restartLspServer() { m_lsp->restart(); }
+    void restartLspServer() {
+        if (m_root != nullptr)
+            m_lsp->restart(LspClient::findServer());
+    }
 
     // Navigation history: every jump (file switch, go-to-line, definition)
     // records the spot it left; Alt+Left/Right walk back and forward.
@@ -202,6 +214,8 @@ public:
 
 signals:
     void helpRequested(const QString& symbol); // F1 on an API identifier
+    void modificationChanged();
+    void permanentCopyRequested();
     void fileSaved();                          // the window suppresses its file watch
     void currentFileChanged(const QString& absPath); // a different script loaded
     // The gutter's breakpoint strip was clicked. Carries the file as well as
@@ -238,9 +252,8 @@ protected:
     void changeEvent(QEvent* event) override;
 
 private:
-    // The view a text action works on: the split's second pane when the
-    // keyboard is in it, the main one otherwise.
-    [[nodiscard]] CodeEdit* activeEdit() const;
+    void wireView(CodeEdit* view);
+    void activateView(CodeEdit* view);
     // The constructor's steps, in the order it takes them: the widgets first,
     // then the wiring between them, then the language server's features with
     // the file's context actions among them (wireFileActions, between rename
@@ -252,8 +265,7 @@ private:
     // The Split button: a second view over the same document.
     void wireSplitView();
     // The buffer, the file list and the encoding switch, wired to each other:
-    // the name re-check timer, the pins, Save, F1 help, and the gutter's
-    // breakpoint clicks passed on with the file they landed in.
+    // the name re-check timer, the pins and Save.
     void wireBufferAndFileList();
     // lua-language-server: diagnostics, completion (and its lazy documentation)
     // and hover.
@@ -270,7 +282,7 @@ private:
     void wireLspRename();
     // The file itself, from the editor's context menu (its path, reveal),
     // and Pin / Unpin Value.
-    void wireFileActions();
+    void wireFileActions(CodeEdit* view);
     // Quick fixes (Ctrl+.) and the edits the server pushes after a command.
     void wireLspCodeActions();
     // Formatting: the whole script or the selected lines.
@@ -334,6 +346,8 @@ private:
     // cursor; undo, saving and the LSP sync are document-level and shared).
     // The in-editor LSP marks stay on the primary view.
     CodeEdit* m_edit2 = nullptr;
+    // A menu or the find bar temporarily takes focus away from both panes.
+    CodeEdit* m_activeEdit = m_edit;
     QSplitter* m_split = nullptr;
     FindBar* m_findBar = nullptr; // find/replace inside the loaded script
     LuaHighlighter* m_highlighter = nullptr;
@@ -346,6 +360,7 @@ private:
     std::optional<Index> m_prepared;
     QSet<QString> m_diskAssignedNames; // SetName literals across all scripts on disk
     bool m_loading = false;
+    bool m_temporary = false;
     int m_currentIndex = -1; // file the buffer holds (combo may already point elsewhere)
     // How the buffer is decoded and encoded back -- the rules themselves live in
     // io/lua_text.h, shared with the global search's replace so the two cannot

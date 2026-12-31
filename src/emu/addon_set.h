@@ -13,6 +13,7 @@
 #include "emu/global_constants.h"
 #include "emu/host_world.h"
 #include "emu/peer_widgets.h"
+#include "io/lua_text.h"
 #include "model/ui_addon.h"
 
 namespace aoui::emu {
@@ -144,8 +145,10 @@ private:
     struct Pending {
         std::string event;
         QString from;
-        lua_State* sender = nullptr; // whose transcript a refusal belongs in
-        int payload = 0;             // a registry ref in the holding state
+        // The holding state mixes payloads from VMs with different encodings.
+        // Only the preview decodes strings. Listeners get the original bytes.
+        io::LuaEncoding encoding = io::LuaEncoding::Utf8;
+        int payload = 0; // a registry ref in the holding state
     };
     PeerWidgets peerWidgets_;
     std::vector<Pending> pending_;

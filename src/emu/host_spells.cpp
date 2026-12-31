@@ -29,6 +29,7 @@
 #include "emu/world_ids.h"
 #include "emu/world_items.h"
 #include "emu/world_mounts.h"
+#include "emu/world_queue.h"
 #include "emu/world_roster.h"
 #include "emu/world_services.h"
 #include "emu/world_sheet.h"
@@ -211,11 +212,25 @@ int spellCanRunAvatar(lua_State* L) {
 // not let it throw -- a disabled spell fails, and the card says so outright
 // ("если false, то спел не удастся").
 
-// The four ways a spell is thrown differ only in what they are aimed at.
+// The activity comes from the current instance, not a character's PvP flag,
+// a joined queue or an outdoor zone that happens to allow combat.
+[[nodiscard]] bool spellInputAllowed(lua_State* L) {
+    const auto& queues = worldOf(L).queues();
+    const auto current = queues.currentBattle();
+    const auto* event = current ? queues.event(*current) : nullptr;
+    using enum LuaInputScope::Activity;
+    return LuaInputScope::allowsSpell(L, event != nullptr && !event->pve ? PvP : Ordinary);
+}
+
+// RunTargetSpell has its own contract. Only the two documented entry points
+// below share PrepareSpell's mouse-input requirement.
 enum class SpellAim : std::uint8_t { Default, Target, Point };
 
 template <SpellAim Aim>
 int avatarRunSpell(lua_State* L) {
+    if constexpr (Aim != SpellAim::Target)
+        if (!spellInputAllowed(L))
+            return 0;
     const auto spellIndex = spellIndexAt(L, 1);
     if (!spellIndex)
         return 0;
@@ -253,6 +268,8 @@ void reportPrepared(WorldHost& world, const FixtureSpell& spell, Preparation sta
 }
 
 int avatarPrepareSpell(lua_State* L) {
+    if (!spellInputAllowed(L))
+        return 0;
     const FixtureSpell* const spell = spellAt(L, 1);
     if (spell == nullptr || !spell->enabled || spell->launchWhenReady ||
         !worldOf(L).prepareSpell(spell->sysName))

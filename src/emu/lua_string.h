@@ -1,7 +1,7 @@
 #pragma once
 
+#include <expected>
 #include <optional>
-#include <span>
 
 #include <QByteArray>
 #include <QByteArrayView>
@@ -23,11 +23,11 @@ struct lua_State;
 // back UTF-8 that never equalled the addon's own cp1251 keys.
 //
 // The encoding is the ADDON's, decided once before its first script runs
-// (detectScriptEncoding) and kept in the VM's registry, so both directions
+// (AddonRuntime::detectEncoding) and kept in the VM's registry, so both directions
 // agree for the whole run: a string FromWString gives out and a literal typed
 // next to it concatenate into one valid cp1251 string, which a per-string
 // guess could not promise (a short cp1251 word can be valid UTF-8 by chance --
-// «Ри» is D0 B8, which UTF-8 reads as «и»).
+// «Рё» is D0 B8, which UTF-8 reads as «и»).
 //
 // Everything that turns a Lua string into text for the addon's eyes, or text
 // into a Lua string, goes through here; WStrings are text already and do not.
@@ -37,16 +37,14 @@ namespace aoui::emu {
 void setScriptEncoding(lua_State* L, io::LuaEncoding encoding);
 [[nodiscard]] io::LuaEncoding scriptEncoding(lua_State* L);
 
-// cp1251 as soon as one of the addon's SOURCE scripts is not valid UTF-8 (the
-// rule io::decodeLuaBytes applies to a single file); UTF-8 otherwise. Compiled
-// chunks do not vote: bytecode is binary and never valid UTF-8, so an addon
-// shipped as .luac alone keeps the UTF-8 the emulator always gave it.
-[[nodiscard]] io::LuaEncoding detectScriptEncoding(std::span<const QByteArray> sources);
-
 // Bytes of a plain Lua string <-> text, in the VM's encoding. A character
 // cp1251 has no byte for becomes '?', as the Windows ANSI conversion does.
 [[nodiscard]] QString textFromLuaBytes(lua_State* L, QByteArrayView bytes);
 [[nodiscard]] QByteArray luaBytesFromText(lua_State* L, QStringView text);
+
+// Host-supplied Lua code must survive encoding exactly. Substituting a '?' in
+// a literal or identifier would run a different program in the addon's VM.
+[[nodiscard]] std::expected<QByteArray, QString> encodeLuaSource(lua_State* L, QStringView source);
 
 // The string at `index` as text, or nullopt when it is not a string. Numbers
 // count, as lua_tolstring converts them -- the forgiving reading the client's

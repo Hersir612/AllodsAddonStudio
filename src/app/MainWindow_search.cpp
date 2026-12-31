@@ -139,6 +139,10 @@ void MainWindow::applySearchReplace(const std::vector<io::search::Match>& matche
     if (!m_doc->isOpen() || matches.empty())
         return;
 
+    if (m_doc->isTemporary()) {
+        hint(tr("Use Save As before replacing files in an archive."), LogLevel::Warning);
+        return;
+    }
     const auto isXdb = [](const io::search::Match& m) {
         return io::search::fileKindOf(m.file) == io::search::FileKind::Xdb;
     };
@@ -274,6 +278,10 @@ void MainWindow::applySearchReplace(const std::vector<io::search::Match>& matche
 }
 
 void MainWindow::renameWidget() {
+    if (m_doc->isTemporary()) {
+        hint(tr("Use Save As to keep changes outside the archive."), LogLevel::Warning);
+        return;
+    }
     const auto* w = dynamic_cast<model::Widget*>(m_treePanel->currentObject());
     if (w == nullptr || !m_doc->isOpen()) {
         hint(tr("Select a widget to rename."));

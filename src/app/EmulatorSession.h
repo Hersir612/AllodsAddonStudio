@@ -23,6 +23,8 @@
 #include "emu/load_report.h"
 #include "emu/lua_vm.h"
 #include "emu/perf_report.h"
+#include "emu/spell_input.h"
+#include "io/lua_text.h"
 
 class QEventLoop;
 class QTimer;
@@ -193,7 +195,11 @@ public:
     // What loading the addon amounted to -- the errors and the script counts a
     // report is built from. Kept because a report is asked for LATER (a tab a
     // person opens), and by then the load is long over.
-    [[nodiscard]] const emu::LoadReport& loadReport() const { return m_load; }
+    [[nodiscard]] const emu::LoadReport& loadReport() const;
+    [[nodiscard]] std::optional<io::LuaEncoding> luaEncoding() const { return m_luaEncoding; }
+    void setLuaEncoding(std::optional<io::LuaEncoding> encoding) { m_luaEncoding = encoding; }
+    [[nodiscard]] emu::SpellInputPolicy spellInputPolicy() const { return m_spellInputPolicy; }
+    void setSpellInputPolicy(emu::SpellInputPolicy policy) { m_spellInputPolicy = policy; }
 
     // Manual stepping, available whether running or paused: one frame, or a
     // whole virtual second frame by frame (so per-frame handlers see the same
@@ -469,6 +475,8 @@ private:
     // outlives the call that produced it, and the tab that shows it opens
     // whenever somebody clicks.
     emu::LoadReport m_load;
+    std::optional<io::LuaEncoding> m_luaEncoding{};
+    emu::SpellInputPolicy m_spellInputPolicy = emu::SpellInputPolicy::Compatible;
     // The nested loop the current stop is sitting in, or null. Also the flag
     // that says whether resumeWith has anything to answer.
     QEventLoop* m_breakLoop = nullptr;

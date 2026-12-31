@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<UIRelatedTexts>
+    <items>
+        <Item><name>Previous</name><resource href="Previous.txt"/></Item>
+        <Item><name>Next</name><resource href="Next.txt"/></Item>
+        <Item><name>Direct</name><resource href="Direct.txt"/></Item>
+        <Item><name>Pushing</name><resource href="Pushing.txt"/></Item>
+        <Item><name>Mouse</name><resource href="Mouse.txt"/></Item>
+        <Item><name>Cast</name><resource href="Cast.txt"/></Item>
+        <Item><name>Finish</name><resource href="Finish.txt"/></Item>
+        <Item><name>Reset</name><resource href="Reset.txt"/></Item>
+        <Item><name>Choose</name><resource href="Choose.txt"/></Item>
+        <Item><name>Unbound</name><resource href="Unbound.txt"/></Item>
+        <Item><name>Empty</name><resource href="Empty.txt"/></Item>
+    </items>
+</UIRelatedTexts>

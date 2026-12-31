@@ -15,6 +15,7 @@
 #include <QByteArray>
 #include <QTemporaryDir>
 
+#include "app/addon_path.h"
 #include "app/game_root.h"
 #include "app/path_util.h"
 #include "app/widget_ops.h"
@@ -60,6 +61,8 @@ void AddonDocument::load(const fs::path& location, const fs::path& rootFile) {
     m_owned.clear();
     m_propClip.reset();
     m_claimedFiles.clear();
+    if (!inExtractionDir(location))
+        m_archiveDir.reset();
     m_project = std::make_unique<io::Project>(location, io::LoadedDocuments::Remember);
     // References into the game's own resources ("/Mods/...") resolve against
     // the configured data root, if there is one; without it they stay
@@ -72,13 +75,26 @@ void AddonDocument::adoptProject(std::unique_ptr<io::Project> project, model::Xd
     m_owned.clear();
     m_propClip.reset();
     m_claimedFiles.clear();
+    // A verified edit can reload the same temporary tree. Only release it
+    // when the replacement no longer refers to that extraction.
+    if (!project || !inExtractionDir(project->location()))
+        m_archiveDir.reset();
     m_project = std::move(project);
     m_root = root;
 }
 
 void AddonDocument::setInMemoryRoot(model::XdbObject* root) {
     m_project.reset();
+    m_archiveDir.reset();
     m_root = root;
+}
+
+bool AddonDocument::inExtractionDir(const fs::path& path) const {
+    if (!m_archiveDir)
+        return false;
+    const auto root = io::toPath(m_archiveDir->path());
+    std::error_code ec;
+    return fs::equivalent(path, root, ec) || withinAddon(path, root);
 }
 
 void AddonDocument::adoptArchive(std::unique_ptr<QTemporaryDir> dir) {

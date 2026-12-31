@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WidgetButton>
+    <Name>Previous</Name>
+    <Children><Item href="Label.(WidgetTextView).xdb"/></Children>
+    <BackLayer href="Fill.(WidgetLayerSimpleTexture).xdb"/>
+    <Placement>
+        <X><Align>WIDGET_ALIGN_LOW</Align><Pos>20</Pos><Size>104</Size></X>
+        <Y><Align>WIDGET_ALIGN_LOW</Align><Pos>54</Pos><Size>42</Size></Y>
+    </Placement>
+    <Visible>true</Visible>
+    <Enabled>true</Enabled>
+    <TransparentInput>false</TransparentInput>
+    <IgnoreDblClick>true</IgnoreDblClick>
+    <Variants>
+        <Item><Reaction>BCP_Previous</Reaction><ReactionOnUp>true</ReactionOnUp></Item>
+    </Variants>
+</WidgetButton>

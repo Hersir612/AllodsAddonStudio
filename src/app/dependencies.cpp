@@ -138,12 +138,21 @@ constexpr int defaultPriority = 10;
         return safe(path.mid(1)) ? path : QString{};
     return safe(path) ? base + path : QString{};
 }
+// A stylesheet or group href can carry an XDB fragment. Only its file
+// component is a path in an archive or on disk. Keep the fragment verbatim
+// for the descriptor, even when adding a package prefix.
+[[nodiscard]] QString hrefFor(const QString& href, const QString& base) {
+    const auto file = href.section('#', 0, 0);
+    const auto path = pathFor(file, base);
+    return path.isEmpty() ? QString{} : path + href.mid(file.size());
+}
 [[nodiscard]] QStringList resources(const Object& pkg) {
-    QStringList files = list(object(pkg, "execute"), "unpack") +
-                        object(pkg, scriptKey(pkg)).keys() + list(pkg, styles);
+    QStringList files = list(object(pkg, "execute"), "unpack") + object(pkg, scriptKey(pkg)).keys();
+    for (const auto& sheet : list(pkg, styles))
+        files << sheet.section('#', 0, 0);
     for (const auto* group : groups)
         for (const auto& value : object(pkg, group))
-            files << value.toString();
+            files << value.toString().section('#', 0, 0);
     QStringList out;
     for (const auto& name : files) {
         const auto file = pathFor(name);
@@ -213,12 +222,12 @@ struct Layout {
             weights.insert(path, priority(path, ok && std::isfinite(n) ? n : defaultPriority));
         }
         for (const auto& sheet : list(pkg, styles))
-            sheets << pathFor(sheet, base);
+            sheets << hrefFor(sheet, base);
         sheets.removeDuplicates();
         for (const auto* key : groups) {
             const auto group = object(pkg, key);
             for (auto it = group.begin(); it != group.end(); ++it)
-                maps[key].insert(it.key(), pathFor(it.value().toString(), base));
+                maps[key].insert(it.key(), hrefFor(it.value().toString(), base));
         }
         useCommon = useCommon || object(pkg, "require").value("useCommonScripts").toBool();
     }
@@ -485,7 +494,7 @@ void Planner::syncXml() {
     auto sheets = hrefs(root.firstChildElement(styles));
     for (auto it = old.begin(); it != old.end(); ++it)
         for (const auto& sheet : list(it.value(), styles))
-            sheets.removeAll(pathFor(sheet, prefix(it.value())));
+            sheets.removeAll(hrefFor(sheet, prefix(it.value())));
     sheets.append(layout.sheets);
     sheets.removeDuplicates();
     writeItems(styles, sheets);
@@ -496,7 +505,7 @@ void Planner::syncXml() {
         for (const auto& pkg : std::as_const(old)) {
             const auto owned = object(pkg, key);
             for (auto it = owned.begin(); it != owned.end(); ++it)
-                if (text(items, it.key()) == pathFor(it.value().toString(), prefix(pkg)))
+                if (text(items, it.key()) == hrefFor(it.value().toString(), prefix(pkg)))
                     items.remove(it.key());
         }
         const auto wanted = layout.maps.value(key);

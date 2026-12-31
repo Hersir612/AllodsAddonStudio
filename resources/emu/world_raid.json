@@ -1,5 +1,6 @@
 {
   "_comment": "A raid of 25 in five subgroups in front of Бартош, the last boss of Raid_16_0. The zone carries its SYSTEM names as well as its readable ones: an addon that arms one boss module and not another gates on those. The avatar is in the first group and is never listed -- it is always there. Pair it with scenario_raidboss.json, which names these creatures and this boss abilities.",
+  "options": { "useDefaultPages": true },
   "zone": {
     "name": "Дворец Садрок",
     "subZone": "Тронный зал",

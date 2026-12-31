@@ -334,6 +334,74 @@ private slots:
         store.discard();
     }
 
+    void undoRemovesNewFilesTogetherWithRestoringReplacedOnes() {
+        const QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        const fs::path root = io::toPath(tmp.path()) / "Addon";
+        buildAddon(root);
+        const auto formFile = root / "Widgets" / "Form.(WidgetForm).xdb";
+        const auto panelFile = root / "Widgets" / "Panel.(WidgetPanel).xdb";
+        const auto original = fileText(formFile);
+
+        io::Project project{root};
+        auto* loaded =
+            dynamic_cast<model::UIAddon*>(project.load(root / "AddonDesc.(UIAddon).xdb"));
+        QVERIFY(loaded);
+        auto* form = dynamic_cast<model::Widget*>(loaded->Form.target);
+        QVERIFY(form);
+        form->Name = "Restored";
+        const app::DraftStore store{root};
+        QVERIFY(store.write(&project, loaded, {}, {}).ok);
+        QVERIFY(fs::remove(panelFile));
+        const auto restored = store.restoreGraph();
+        QVERIFY(restored.ok);
+        QCOMPARE(restored.files, 2);
+        const QString replaced = fileText(formFile);
+        const QString created = fileText(panelFile);
+        QVERIFY(replaced != original && !created.isEmpty());
+
+        // A subsequent script draft drops the graph mirror, but keeps undo.
+        {
+            base::Job job;
+            const QScopedValueRollback scope(base::currentJob(), &job);
+            QVERIFY(store
+                        .write(nullptr, nullptr, io::toQString(root / "Main.lua"),
+                               QStringLiteral("-- another draft"))
+                        .ok);
+        }
+        QVERIFY(!fs::exists(store.dir() / "graph"));
+        {
+            base::Job job;
+            const QScopedValueRollback scope(base::currentJob(), &job);
+            const auto failed = store.undoRestore([&] {
+                QCOMPARE(fileText(formFile), original);
+                QVERIFY(!fs::exists(panelFile));
+                job.cancel();
+            });
+            QVERIFY(!failed.ok);
+        }
+        QCOMPARE(fileText(formFile), replaced);
+        QCOMPARE(fileText(panelFile), created);
+
+        // An external edit to either file must prevent the whole undo.
+        QString error;
+        for (const auto& file : {formFile, panelFile}) {
+            const auto edited = fileText(file) + QStringLiteral("<!-- by hand -->");
+            QVERIFY(io::writeText(io::toQString(file), edited, error));
+            QVERIFY(!store.undoRestore().ok);
+            QCOMPARE(fileText(formFile), file == formFile ? edited : replaced);
+            QCOMPARE(fileText(panelFile), file == panelFile ? edited : created);
+            QVERIFY(
+                io::writeText(io::toQString(file), file == formFile ? replaced : created, error));
+        }
+        const auto undone = store.undoRestore();
+        QVERIFY(undone.ok);
+        QCOMPARE(undone.files, 2);
+        QCOMPARE(fileText(formFile), original);
+        QVERIFY(!fs::exists(panelFile));
+        store.discard();
+    }
+
     void aScriptDraftIsTextAndComesBackAsText() {
         const QTemporaryDir tmp;
         QVERIFY(tmp.isValid());

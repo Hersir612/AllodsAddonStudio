@@ -36,6 +36,9 @@ inline void applyDockConfigFlags() {
     // A close button on every tab, not just the active one: closing a panel
     // should not require making it current first.
     CDockManager::setConfigFlag(CDockManager::AllTabsHaveCloseButton, true);
+    // Scroll a crowded tab strip instead of reducing Properties and
+    // Prototypes to the same "Pr…". The tabs menu lists all names.
+    CDockManager::setConfigFlag(CDockManager::DisableTabTextEliding, true);
     // The close button in the area's corner closes the current tab. Without
     // this it closes the whole area -- ten panels at once, from one click on
     // what looks like "close this panel".

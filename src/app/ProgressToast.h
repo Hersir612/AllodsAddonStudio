@@ -27,9 +27,11 @@ public:
     [[nodiscard]] bool wasCanceled() const { return m_canceled; }
     void finish(const QString& message = {});
     void fail(const QString& message);
+    void dismissFailure();
 
 signals:
     void cancelRequested();
+    void operationFailed(const QString& message);
 
 public:
     // QObject declares eventFilter() public; the override keeps that visibility.
@@ -48,6 +50,7 @@ private:
     QTimer* m_hideTimer = nullptr;
     QWidget* m_host = nullptr; // the main window (this toast is a top-level Tool)
     bool m_canceled = false;
+    bool m_failed = false;
 };
 
 } // namespace aoui::app

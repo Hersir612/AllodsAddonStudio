@@ -13,11 +13,15 @@
 #include <utility>
 #include <vector>
 
+#include <QByteArrayView>
+#include <QString>
+#include <QStringView>
 #include <lua.hpp>
 
 #include "base/contracts.h"
 #include "emu/api_index.h"
 #include "emu/host_common.h"
+#include "emu/lua_string.h"
 #include "emu/lua_vm.h"
 #include "emu/profiler.h" // SiteKind: the seams a breakpoint can name
 #include "emu/wstring.h"
@@ -27,7 +31,7 @@ namespace {
 
 // How much of a value a snapshot shows before it stops being an answer and
 // becomes a wall of text.
-constexpr std::size_t kMaxRenderedLength = 160;
+constexpr qsizetype kMaxRenderedLength = 160;
 // How many of a string's own bytes travel with the value for a front that
 // shows them escaped or in hexadecimal. Bounded, because a script can hold a
 // megabyte in one string and a stop must stay cheap.
@@ -62,12 +66,12 @@ constexpr const char* kNoLinesRefusal = "no line numbers in this chunk: it is st
     return name;
 }
 
-[[nodiscard]] std::string shortened(std::string text) {
-    if (text.size() <= kMaxRenderedLength)
-        return text;
-    text.resize(kMaxRenderedLength);
-    text += "...";
-    return text;
+// Shorten the decoded text so a byte boundary cannot split a UTF-8 character.
+[[nodiscard]] std::string quotedText(QStringView text) {
+    auto shown = text.left(kMaxRenderedLength);
+    if (!shown.isEmpty() && shown.back().isHighSurrogate())
+        shown.chop(1);
+    return "\"" + shown.toString().toStdString() + (shown.size() < text.size() ? "...\"" : "\"");
 }
 
 } // namespace
@@ -521,8 +525,8 @@ Variable Debugger::readValue(lua_State* state, int index, std::string name) {
         std::size_t length = 0;
         // Safe on a string: no conversion happens, so no traversal is broken.
         const char* const text = lua_tolstring(state, index, &length);
-        out.value = "\"" + shortened(std::string(text, length)) + "\"";
         out.bytes.assign(text, std::min(length, kMaxRawBytes));
+        out.value = quotedText(textFromLuaBytes(state, QByteArrayView(out.bytes)));
         break;
     }
     case LUA_TFUNCTION:
@@ -576,7 +580,7 @@ Variable Debugger::readValue(lua_State* state, int index, std::string name) {
         out.value = out.type;
         if (type == LUA_TUSERDATA)
             if (const auto text = asWString(state, index))
-                out.value = "\"" + text->left(kMaxRenderedLength).toStdString() + "\"";
+                out.value = quotedText(*text);
         break;
     }
     }
@@ -642,7 +646,7 @@ std::vector<StackFrame> Debugger::captureFrames(lua_State* state, int fromLevel)
         frame.chunk = chunkOf(ar.source);
         frame.line = ar.currentline > 0 ? ar.currentline : 0;
         frame.definedLine = ar.linedefined > 0 ? ar.linedefined : 0;
-        frame.name = ar.name != nullptr ? ar.name : "";
+        frame.name = textFromLuaBytes(state, ar.name).toStdString();
         frame.what = ar.what != nullptr ? ar.what : "";
 
         for (int slot = 1;; ++slot) {
@@ -652,7 +656,8 @@ std::vector<StackFrame> Debugger::captureFrames(lua_State* state, int fromLevel)
             // Names in parentheses are the compiler's own ("(temporary)"): they
             // are not anything the author wrote and only crowd the view out.
             if (*local != '(')
-                frame.locals.push_back(readValue(state, -1, local));
+                frame.locals.push_back(
+                    readValue(state, -1, textFromLuaBytes(state, local).toStdString()));
             lua_pop(state, 1);
         }
         if (lua_getinfo(state, "f", &ar) != 0) {
@@ -660,7 +665,8 @@ std::vector<StackFrame> Debugger::captureFrames(lua_State* state, int fromLevel)
                 const char* const name = lua_getupvalue(state, -1, slot);
                 if (name == nullptr)
                     break;
-                frame.upvalues.push_back(readValue(state, -1, name));
+                frame.upvalues.push_back(
+                    readValue(state, -1, textFromLuaBytes(state, name).toStdString()));
                 lua_pop(state, 1);
             }
             lua_pop(state, 1);
@@ -692,17 +698,28 @@ Debugger::Evaluated Debugger::evaluateInFrame(lua_State* state, std::optional<in
     out.value.value = "nil";
     if (expression.empty())
         return out;
+    // Breakpoint conditions, logpoint interpolations and interactive watches
+    // all arrive as UTF-8. Keep that spelling for the journal and the UI.
+    if (!QByteArrayView(expression).isValidUtf8()) {
+        out.value.value = "Invalid UTF-8 in debugger expression";
+        return out;
+    }
+    const auto source = encodeLuaSource(state, QString::fromStdString(expression));
+    if (!source) {
+        out.value.value = source.error().toStdString();
+        return out;
+    }
     touched_ = true;
     if (recorder_)
         recorder_(expression);
 
     const int base = lua_gettop(state);
-    const std::string asExpression = "return " + expression;
+    const auto statement = source->toStdString();
+    const std::string asExpression = "return " + statement;
     if (luaL_loadbuffer(state, asExpression.data(), asExpression.size(), "=(debug)") != 0) {
         lua_pop(state, 1);
-        if (luaL_loadbuffer(state, expression.data(), expression.size(), "=(debug)") != 0) {
-            out.value.value = lua_tostring(state, -1) != nullptr ? lua_tostring(state, -1)
-                                                                 : "does not compile";
+        if (luaL_loadbuffer(state, statement.data(), statement.size(), "=(debug)") != 0) {
+            out.value.value = luaErrorText(state, -1, u"does not compile").toStdString();
             lua_settop(state, base);
             return out;
         }
@@ -746,8 +763,7 @@ Debugger::Evaluated Debugger::evaluateInFrame(lua_State* state, std::optional<in
 
     const LuaInputScope input{state};
     if (lua_pcall(state, 0, 1, 0) != 0) {
-        const char* const message = lua_tostring(state, -1);
-        out.value.value = message != nullptr ? message : "raised";
+        out.value.value = luaErrorText(state, -1, u"raised").toStdString();
         lua_settop(state, base);
         return out;
     }

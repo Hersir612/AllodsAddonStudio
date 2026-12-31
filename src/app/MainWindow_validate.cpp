@@ -9,6 +9,7 @@
 #include <vector>
 
 #include <QMessageBox>
+#include <QStandardPaths>
 
 #include "app/AddonDocument.h"
 #include "app/EmulatorSession.h"
@@ -98,17 +99,33 @@ void MainWindow::validateAddon() {
                                                         buffer.value_or(QString{}));
                   },
               .ready =
-                  [this, issues] {
+                  [this, issues, path, buffer] {
+                      if (m_scriptEditor->unsavedTextOf(path) != buffer ||
+                          (m_scriptEditor->hasUnsavedChanges() && !buffer)) {
+                          hint(tr("The script changed during validation. Validate again."),
+                               LogLevel::Warning);
+                          return;
+                      }
                       const auto counts = showValidation(std::move(*issues));
-                      if (counts.errors == 0 && counts.warnings == 0)
-                          QMessageBox::information(this, tr("Validate Addon"),
-                                                   tr("No problems found."));
+                      const bool clean = counts.errors == 0 && counts.warnings == 0;
+                      QString summary =
+                          clean ? tr("The addon validator reported no issues.")
+                                : tr("%1 error(s), %2 warning(s).\nSee the Output log for details.")
+                                      .arg(counts.errors)
+                                      .arg(counts.warnings);
+                      if (buffer)
+                          summary += u'\n' + tr("Checked the unsaved script in the editor.");
+                      if (QStandardPaths::findExecutable(QStringLiteral("luac5.1")).isEmpty() &&
+                          QStandardPaths::findExecutable(QStringLiteral("luac")).isEmpty())
+                          summary +=
+                              u'\n' + tr("Lua syntax was not checked because luac was not found.");
+                      summary +=
+                          u'\n' +
+                          tr("Language server diagnostics are listed separately in Problems.");
+                      if (clean)
+                          QMessageBox::information(this, tr("Validate Addon"), summary);
                       else
-                          QMessageBox::warning(
-                              this, tr("Validate Addon"),
-                              tr("%1 error(s), %2 warning(s).\nSee the Output log for details.")
-                                  .arg(counts.errors)
-                                  .arg(counts.warnings));
+                          QMessageBox::warning(this, tr("Validate Addon"), summary);
                   },
               .key = QStringLiteral("validation")});
 }

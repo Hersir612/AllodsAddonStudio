@@ -47,6 +47,7 @@
 #include "app/RenderView.h"
 #include "app/RulerBar.h"
 #include "app/ScriptEditor.h"
+#include "app/SettingsDialog.h"
 #include "app/StatesStrip.h"
 #include "app/UsagesView.h"
 #include "app/addon_tools.h"
@@ -588,7 +589,16 @@ void MainWindow::addLanguageBackendAndThemeMenus(QMenu& view) {
     // preference and asks for a restart (the menus/strings are built only once).
     QMenu* langMenu = view.addMenu(tr("&Language"));
     auto* langGroup = new QActionGroup(this);
-    const QString curLang = QSettings().value(QStringLiteral("ui/language")).toString();
+    // Options can change any of these without going through a menu action.
+    // Re-read the checked choice whenever a submenu opens.
+    const auto refreshChoice = [](QMenu* menu, const QString& value) {
+        for (QAction* action : menu->actions())
+            action->setChecked(action->data().toString() == value);
+    };
+    const auto refreshLanguage = [langMenu, refreshChoice] {
+        refreshChoice(langMenu, QSettings().value(QStringLiteral("ui/language")).toString());
+    };
+    connect(langMenu, &QMenu::aboutToShow, this, refreshLanguage);
     struct Lang { const char* label; const char* code; };
     for (const Lang& l : {Lang{.label = QT_TR_NOOP("System default"), .code = ""},
                           Lang{.label = "English", .code = "en"},
@@ -599,7 +609,7 @@ void MainWindow::addLanguageBackendAndThemeMenus(QMenu& view) {
         QAction* a =
             langMenu->addAction(code.isEmpty() ? tr(l.label) : QString::fromUtf8(l.label));
         a->setCheckable(true);
-        a->setChecked(curLang == code);
+        a->setData(code);
         a->setActionGroup(langGroup);
         connect(a, &QAction::triggered, this, [this, code] {
             QSettings().setValue(QStringLiteral("ui/language"), code);
@@ -608,15 +618,18 @@ void MainWindow::addLanguageBackendAndThemeMenus(QMenu& view) {
         });
     }
 
+    refreshLanguage();
+
     // Graphics backend: QRhiWidget's API must be set before the first frame, so
     // a switch persists the choice and takes effect after a restart. "Auto" is
     // the platform default (Direct3D 11 on Windows); OpenGL is the fallback the
     // app also selects itself when a session dies inside the graphics driver.
     QMenu* rhiMenu = view.addMenu(tr("&Graphics backend"));
     auto* rhiGroup = new QActionGroup(this);
-    const QString curRhi = QSettings()
-                               .value(QStringLiteral("ui/rhiBackend"), QStringLiteral("auto"))
-                               .toString();
+    const auto refreshBackend = [rhiMenu, refreshChoice] {
+        refreshChoice(rhiMenu, savedRhiBackend());
+    };
+    connect(rhiMenu, &QMenu::aboutToShow, this, refreshBackend);
     struct Backend { const char* label; const char* code; };
     for (const Backend& b :
          {Backend{.label = QT_TR_NOOP("Auto (platform default)"), .code = "auto"},
@@ -627,7 +640,7 @@ void MainWindow::addLanguageBackendAndThemeMenus(QMenu& view) {
         QAction* a = rhiMenu->addAction(qstrcmp(b.code, "auto") == 0 ? tr(b.label)
                                                                      : QString::fromUtf8(b.label));
         a->setCheckable(true);
-        a->setChecked(curRhi == QLatin1String(b.code));
+        a->setData(QString::fromLatin1(b.code));
         a->setActionGroup(rhiGroup);
         const QString code = QString::fromLatin1(b.code);
         connect(a, &QAction::triggered, this, [this, code] {
@@ -638,22 +651,28 @@ void MainWindow::addLanguageBackendAndThemeMenus(QMenu& view) {
         });
     }
 
+    refreshBackend();
+
     view.addSeparator();
     // Themes are INI token files (built-in + <config>/themes/*.ini) applied
     // live — Fusion palettes swap without a restart.
     QMenu* themeMenu = view.addMenu(tr("T&heme"));
     auto* themeGroup = new QActionGroup(this);
-    const QString currentTheme = savedThemeId();
+    const auto refreshTheme = [themeMenu, refreshChoice] {
+        refreshChoice(themeMenu, savedThemeId());
+    };
+    connect(themeMenu, &QMenu::aboutToShow, this, refreshTheme);
     for (const ThemeSpec& spec : availableThemes()) {
         QAction* a = themeMenu->addAction(spec.name);
         a->setCheckable(true);
         a->setActionGroup(themeGroup);
-        a->setChecked(spec.id == currentTheme);
+        a->setData(spec.id);
         connect(a, &QAction::triggered, this, [id = spec.id] {
             QSettings().setValue(QStringLiteral("ui/theme"), id);
             applyThemeById(id);
         });
     }
+    refreshTheme();
 }
 
 void MainWindow::addWatchAndPerspectiveMenus(QMenu& view) {
@@ -962,16 +981,22 @@ void MainWindow::buildDebugToolbarHelpMenuAndPlacementBar() {
     m_updater->startAuto();
 
     m_placementBar = new PlacementToolbar(this);
+    addToolBarBreak();
     addToolBar(m_placementBar);
-    // A toolbar edit becomes one undoable placement change; re-sync so the
-    // now-set own fields clear their inherited tints.
-    connect(m_placementBar, &PlacementToolbar::placementCommitted, this,
-            [this](model::Widget* w, model::WidgetPlacementXY before,
-                   model::WidgetPlacementXY after) {
-                m_propModel->undoStack()->push(
-                    new MoveWidgetCommand(m_render, w, std::move(before), std::move(after)));
-                m_placementBar->setWidget(w);
-            });
+    // Refresh from the actual placement after a drag, property change,
+    // undo or redo, even when the selection has not changed.
+    connect(m_propModel->undoStack(), &QUndoStack::indexChanged, this,
+            [this] { m_placementBar->refresh(); });
+    connect(
+        m_placementBar, &PlacementToolbar::placementCommitted, this,
+        [this](model::Widget* w, model::WidgetPlacementXY before, model::WidgetPlacementXY after) {
+            if (!requireEditable(w)) {
+                m_placementBar->refresh();
+                return;
+            }
+            m_propModel->undoStack()->push(
+                new MoveWidgetCommand(m_propModel, w, std::move(before), std::move(after)));
+        });
 }
 
 namespace {
@@ -1134,9 +1159,7 @@ void MainWindow::addCommandLocatorFilter() {
         QStringLiteral(">"), tr("Menu commands"), LocatorFilter::DefaultScope::OptIn,
         [this] {
             QList<LocatorFilter::Candidate> out = commandCandidates(menuBar());
-            for (const QString& title :
-                 {tr("General"), tr("Keyboard"), tr("Emulator"), tr("External Tools"),
-                  tr("Snippets")})
+            for (const QString& title : SettingsDialog::pageTitles())
                 out.push_back({.display = tr("Options: %1").arg(title),
                                .extra = tr("settings page"),
                                .accept = [this, title] { openOptionsAt(title); }});

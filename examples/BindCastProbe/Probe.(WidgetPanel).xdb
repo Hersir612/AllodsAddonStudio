@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WidgetPanel>
+    <Name>Probe</Name>
+    <Children>
+        <Item href="Previous.(WidgetButton).xdb"/>
+        <Item href="Next.(WidgetButton).xdb"/>
+        <Item href="Direct.(WidgetButton).xdb"/>
+        <Item href="Pushing.(WidgetButton).xdb"/>
+        <Item href="Mouse.(WidgetButton).xdb"/>
+        <Item href="Cast.(WidgetButton).xdb"/>
+        <Item href="Finish.(WidgetButton).xdb"/>
+        <Item href="Reset.(WidgetButton).xdb"/>
+        <Item href="Heading.(WidgetTextView).xdb"/>
+        <Item href="Spell.(WidgetTextView).xdb"/>
+        <Item href="State.(WidgetTextView).xdb"/>
+        <Item href="Bindings.(WidgetTextView).xdb"/>
+        <Item href="Counts.(WidgetTextView).xdb"/>
+        <Item href="Log.(WidgetTextView).xdb"/>
+    </Children>
+    <BackLayer href="Fill.(WidgetLayerSimpleTexture).xdb"/>
+    <Placement>
+        <X><Align>WIDGET_ALIGN_CENTER</Align><Pos>0</Pos><Size>736</Size></X>
+        <Y><Align>WIDGET_ALIGN_LOW</Align><Pos>42</Pos><Size>494</Size></Y>
+    </Placement>
+    <Visible>true</Visible>
+    <Enabled>true</Enabled>
+    <PickChildrenOnly>true</PickChildrenOnly>
+</WidgetPanel>

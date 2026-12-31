@@ -66,6 +66,28 @@ private slots:
         QCOMPARE(bar.currentMatch(), 3); // and back the other way
     }
 
+    void followsTheCaretAcrossTwoViewsOfOneDocument() {
+        CodeEdit left;
+        left.setPlainText(QString::fromUtf8(kScript));
+        CodeEdit right;
+        right.setDocument(left.document());
+        FindBar bar(&left);
+        bar.setView(right);
+        bar.activate(QStringLiteral("tag"), FindBar::Mode::Find);
+        bar.step(FindBar::Direction::Forward);
+        QCOMPARE(right.textCursor().selectedText(), QStringLiteral("tag"));
+        QVERIFY(!left.textCursor().hasSelection());
+        QCOMPARE(right.extraSelections().size(), 3);
+
+        bar.setView(left);
+        QCOMPARE(right.extraSelections().size(), 0);
+        QCOMPARE(left.extraSelections().size(), 3);
+        bar.step(FindBar::Direction::Backward);
+        QCOMPARE(bar.currentMatch(), 3);
+        QCOMPARE(left.textCursor().blockNumber(), 2);
+        QCOMPARE(right.textCursor().blockNumber(), 0);
+    }
+
     void replaceAllIsOneUndoStep() {
         CodeEdit editor;
         const QString original = QString::fromUtf8(kScript);

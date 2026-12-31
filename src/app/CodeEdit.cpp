@@ -1,24 +1,26 @@
 #include "app/CodeEdit.h"
 
-#include <chrono>
 #include <algorithm>
-#include <functional>
+#include <chrono>
 #include <cstddef>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <optional>
 #include <ranges>
-#include <utility>
 #include <span>
+#include <utility>
 #include <vector>
+
+#include <syntaxhighlighter.h>
 
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QClipboard>
 #include <QCompleter>
 #include <QContextMenuEvent>
-#include <QKeyEvent>
 #include <QHelpEvent>
+#include <QKeyEvent>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
@@ -26,16 +28,15 @@
 #include <QRegularExpression>
 #include <QScrollBar>
 #include <QStringList>
-#include <QWheelEvent>
 #include <QTextBlock>
 #include <QTimer>
-
-#include <syntaxhighlighter.h>
+#include <QWheelEvent>
 
 #include "app/breakpoint_look.h"
 #include "app/camel_case.h"
 #include "app/script_check.h"
 #include "app/snippets.h"
+#include "base/contracts.h"
 #include "highlightscrollbarcontroller.h"
 
 namespace aoui::app {
@@ -1196,23 +1197,39 @@ void CodeEdit::refreshBookmarkMarks() {
     m_lineArea->update();
 }
 
-void CodeEdit::stripTrailingWhitespace(int baselineRevision) {
-    QTextCursor cursor(document());
-    cursor.beginEditBlock();
-    for (QTextBlock block = document()->firstBlock(); block.isValid(); block = block.next()) {
+namespace {
+// Visit right to left so earlier positions stay valid for both the string
+// snapshot and the live document. Retain the whitespace in untouched lines.
+template <typename Remove>
+void trimEditedLines(const QTextDocument* doc, int baselineRevision, Remove remove) {
+    for (QTextBlock block = doc->lastBlock(); block.isValid(); block = block.previous()) {
         if (block.revision() <= baselineRevision)
-            continue; // untouched line: keep the file's bytes as they were
+            continue;
         const QString text = block.text();
         qsizetype keep = text.size();
         while (keep > 0 && (text.at(keep - 1) == u' ' || text.at(keep - 1) == u'\t'))
             --keep;
-        if (keep == text.size())
-            continue;
-        cursor.setPosition(block.position() + static_cast<int>(keep));
-        cursor.setPosition(block.position() + static_cast<int>(text.size()),
-                           QTextCursor::KeepAnchor);
-        cursor.removeSelectedText();
+        if (keep < text.size())
+            remove(block.position() + static_cast<int>(keep), static_cast<int>(text.size() - keep));
     }
+}
+} // namespace
+
+QString CodeEdit::textForSave(int baselineRevision) const {
+    QString text = toPlainText();
+    trimEditedLines(document(), baselineRevision,
+                    [&text](int start, int count) { text.remove(start, count); });
+    return text;
+}
+
+void CodeEdit::stripTrailingWhitespace(int baselineRevision) {
+    QTextCursor cursor(document());
+    cursor.beginEditBlock();
+    trimEditedLines(document(), baselineRevision, [&cursor](int start, int count) {
+        cursor.setPosition(start);
+        cursor.setPosition(start + count, QTextCursor::KeepAnchor);
+        cursor.removeSelectedText();
+    });
     cursor.endEditBlock();
 }
 
@@ -1294,6 +1311,13 @@ void CodeEdit::setBreakpointMarks(const std::vector<BreakpointMark>& marks) {
             riding.look = marks.at(at).look;
     }
     refreshRidingMarks();
+}
+
+void CodeEdit::mirrorDebuggerMarks(const CodeEdit& other) {
+    AOUI_EXPECTS(document() == other.document());
+    m_breakMarks = other.m_breakMarks;
+    refreshRidingMarks();
+    setExecutionLine(other.m_executionBlock + 1);
 }
 
 void CodeEdit::moveBreakpointMark(int from, int to) {
